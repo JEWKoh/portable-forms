@@ -183,3 +183,29 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-DATA-001 | NF-DATA-01 | contract | ids `a`, `B`, `_`, `é`, `10`, `9` | same order in PostgreSQL, MongoDB and memory |
 | T-API-001 | NF-API-01 | API | every endpoint, success and error | response matches `openapi.yaml` |
 | T-SUP-001 | NF-SUP-01 | CI | clean checkout | `npm ci` and `npm audit --audit-level=high` pass, no version with a range |
+
+### End-to-end tests without an earlier ID
+
+These are Playwright tests in `e2e/tests`. They run in Chromium and WebKit, at phone size (390 by 844) and desktop size (1280 by 800). Server mode uses the built server with the memory store. Device mode uses `vite preview` of a device build. Every screen state in a test is also checked with axe (T-A11Y-001).
+
+| T-ID | F-ID or journey | Mode | Given | When | Then |
+|---|---|---|---|---|---|
+| T-E2E-01 | F-FRM-02, F-QST-01, F-QST-02, F-FRM-04 (J-1 to J-4) | server | forms list | create with an empty title, then a title, add three questions, publish | the title error, the editor, three rows, the share link |
+| T-E2E-02 | F-CND-01, F-CND-04 (J-3) | server | a choice question and a dependent text question | choose No, type, choose Yes, choose No | shown, hidden, shown with the typed text back |
+| T-E2E-03 | F-ANS-02 (J-7) | server | two answers | delete one and confirm | one is left, Cancel keeps it |
+| T-E2E-04 | F-FRM-05 (J-9) | server | published form | close it, open the link | "This form takes no more answers." |
+| T-E2E-05 | F-FRM-06 (J-10) | server | form with an answer | delete from the editor and confirm | gone from the list, the link says it is not available |
+| T-E2E-06 | F-QST-07 | server | 99 questions | add the 100th | add button off with the reason, count shown |
+| T-E2E-07 | F-QST-06 | server | a question added | Undo, Redo | row gone, row back |
+| T-E2E-08 | F-QST-08 | server | editor | type, cut the save request, restore it | Unsaved changes, Saving..., All changes saved, Not saved. Trying again., All changes saved |
+| T-E2E-09 | F-ANS-01 (J-6) | server | no answer, then one | open Answers | "No answers yet.", then the answer with question labels |
+
+### Technical end-to-end tests
+
+| T-ID | NF-ID | Case | Expected |
+|---|---|---|---|
+| T-TEC-01 | F-STO-01, NF-DATA-01 | Server on PostgreSQL, form stored, server stopped and started again | the form is still there. Runs in CI only |
+| T-TEC-02 | F-STO-05 | Server started on an empty PostgreSQL database | it stops with a non-zero code and the message about the step, and never listens. Runs in CI only |
+| T-TEC-03 | NF-SEC-01 | Request with Host `evil.example` to the running server | 403 E_HOST_FORBIDDEN |
+| T-TEC-04 | NF-SEC-02 | Open the app and walk a journey | the CSP header is on the page and the browser reports no violation |
+| T-TEC-05 | NF-A11Y-01 | Create a form, add a question and publish with the keyboard only | every step works without a pointer |
