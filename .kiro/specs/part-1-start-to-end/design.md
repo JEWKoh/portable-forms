@@ -96,8 +96,9 @@ Settings (environment): `PF_DATABASE` (`postgres` or `mongo`), `PF_POSTGRES_URL`
 | F-FIL-04 | Sending twice stores one | features/fill.feature | 1 |
 | F-FIL-05 | Not published and closed | features/fill.feature | 1 |
 | F-FIL-06 | Versions | features/fill.feature | 1 |
-| F-ANS-01 | List answers | features/answers.feature | 1 |
-| F-ANS-02 | Delete an answer | features/answers.feature | 1 |
+| F-FIL-07 | Options in columns | features/fill.feature | 1 |
+| F-ANS-01 | List responses | features/answers.feature | 1 |
+| F-ANS-02 | Delete a response | features/answers.feature | 1 |
 | F-STO-01 | Server mode | features/storage-modes.feature | 1 |
 | F-STO-02 | Device mode | features/storage-modes.feature | 1 |
 | F-STO-03 | One contract for every store | features/storage-modes.feature | 1 |
@@ -120,6 +121,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-FRM-005 | F-FRM-03 | API | form at revision 2 | replace with If-Match "1", and with none | E_CONFLICT, E_PRECONDITION_REQUIRED, stored form unchanged |
 | T-FRM-006 | F-FRM-04 | API | valid draft | publish twice with a change between | versions 1 and 2, version 1 unchanged |
 | T-FRM-007 | F-FRM-04 | API | draft with a broken condition | publish | E_VALIDATION listing the question |
+| T-FRM-013 | F-FRM-04 | unit | a question with no text, at place 2 | publish | E_VALIDATION "Question 2 has no text yet.", nothing is published, no `untitled_question` is frozen |
 | T-FRM-008 | F-FRM-05 | API | published, and draft | close each | closed, E_FORM_NOT_PUBLISHED |
 | T-FRM-009 | F-FRM-06 | API | form with versions and answers | delete | all gone, a delete repeated after a stop halfway removes the rest, a delete with nothing left E_NOT_FOUND |
 | T-FRM-010 | F-FRM-04 | unit | question published once | label changes, publish again | data name is the same |
@@ -129,6 +131,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-QST-010 | F-QST-02 | unit | a form published once, a question added after | rename it, publish, rename again | the name follows the label until that publish, then stays |
 | T-QST-011 | F-QST-02 | unit | a published question "Mail", then deleted | add a question "Mail" | its data name is `mail_2` |
 | T-QST-012 | F-QST-02 | unit | options "18 or over", "Under 18" and a clash | derive values, publish, edit labels, delete and add | digit start allowed, unique, frozen, never reused |
+| T-QST-013 | F-QST-02, F-FRM-04 | e2e | a new question and a new choice question | look at the fields, type, clear, press Publish | empty fields with the placeholders "Untitled question" and "Option 1", clearing brings the placeholder back, Publish names "Question 2 has no text yet.", the button "Responses" shows only after publishing |
 | T-QST-004 | F-QST-03 | unit | a question with options | copy | new ids, copy right after, no link from others |
 | T-QST-005 | F-QST-04 | unit | a question in a chain | delete | removed from children, dependants flagged |
 | T-QST-006 | F-QST-05 | unit | three questions | move one down, and the last one down | one id moved, second is refused |
@@ -140,6 +143,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-QST-012 | F-QST-08 | component | server answers E_CONFLICT | change | saving stops, local copy kept, reload asked |
 | T-LAY-001 | F-LAY-01 | e2e | phone size | tap a row | the question covers the screen, Back returns |
 | T-LAY-002 | F-LAY-01 | e2e | desktop size | click a row | the question stands beside the list |
+| T-LAY-005 | F-FIL-07 | e2e | "Male", "Female", "Unknown", and a set with one option of 39 letters | open the fill page at 320, 440 and 1280 px | the short options stand in 2, 3 and 3 columns, the set with the long option in 1, the page never wider than the screen, no axe violation |
 | T-CND-001 | F-CND-01 | unit | choice, text questions | evaluate each of the three rules | shown and hidden as defined, text offers only "given" |
 | T-CND-002 | F-CND-02 | unit | chain of three | change the first answer | second and third follow |
 | T-CND-003 | F-CND-03 | unit | hidden required question | check the answer | no mistake, value not in the result |
@@ -159,6 +163,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-FIL-006 | F-FIL-05 | API | draft form | fetch and answer | E_FORM_NOT_PUBLISHED |
 | T-FIL-007 | F-FIL-05 | API | closed form | answer | E_FORM_CLOSED |
 | T-FIL-008 | F-FIL-06 | API | version 2 published after version 1 was opened | send for version 1 | stored with version 1 |
+| T-FIL-009 | F-FIL-07 | unit | the options "Male", "Female", "Unknown"; "Monday", "Friday evening"; two Chinese texts; one option of 39 letters | choose the column class | the narrowest of 8, 12, 18 and 30 letters that holds the longest option, wide signs count two, over 30 letters gives one column |
 | T-ANS-001 | F-ANS-01 | API | answers to two versions | list | newest first, labels of each version |
 | T-ANS-002 | F-ANS-01 | API | 30 answers | list with limit 10 | cursor pages cover all without repeats |
 | T-ANS-003 | F-ANS-02 | API | two answers | delete one | only that one is gone |
@@ -204,7 +209,7 @@ These are Playwright tests in `e2e/tests`. They run in Chromium and WebKit, at p
 | T-E2E-06 | F-QST-07 | server | 99 questions | add the 100th | add button off with the reason, count shown |
 | T-E2E-07 | F-QST-06 | server | a question added | Undo, Redo | row gone, row back |
 | T-E2E-08 | F-QST-08 | server | editor | type, cut the save request, restore it | Unsaved changes, Saving..., All changes saved, Not saved. Trying again., All changes saved |
-| T-E2E-09 | F-ANS-01 (J-6) | server | no answer, then one | open Answers | "No answers yet.", then the answer with question labels |
+| T-E2E-09 | F-ANS-01 (J-6) | server | no answer, then one | open Responses | "No responses yet.", then the response with question labels |
 
 ### Technical end-to-end tests
 

@@ -31,10 +31,11 @@ The smallest version that works from start to end.
 - A data name follows the label until the question has been published once. From then on the name belongs to that question for good, also after the question is deleted: a new question with the same label gets the next free name (`mail_2`). A name published for one question is never given to another, and a deleted question that returns keeps its name. The form keeps these names in `frozenNames`, which the store owns and a client cannot change.
 - Each option has a value made from its label (`18 or over` becomes `18_or_over`, it may start with a digit). The value follows the label until the question has been published, then it is frozen and never used again in that question, also after the option is deleted. Answers hold values. Conditions keep option ids.
 - In the editor a conditional question is indented and a line ties it to the question above, in words such as: If "Did you enjoy it?" is No. Deleting or moving the earlier question is allowed. The editor says what is affected, and publishing waits until it is corrected.
-- Fill page: one long page, opened by a link. All mistakes show at once, each beside its question. Nothing typed is lost after a mistake, a reload or a lost connection.
+- A new question and a new option show an empty field with the placeholder "Untitled question" or "Option 1", so nothing has to be deleted before typing. Clearing the field brings the placeholder back. Publish refuses a question that still has no text and names it ("Question 2 has no text yet."), because its data name would be frozen for good as `untitled_question`.
+- Fill page: one long page, opened by a link. Short options of a choice question stand side by side in columns, as many as the screen has room for. One long option (over 30 letters) puts all one below the other. All mistakes show at once, each beside its question. Nothing typed is lost after a mistake, a reload or a lost connection.
 - Versions: publishing saves a numbered copy of the form that never changes. An old answer keeps the version it was given for, and whoever began a form with version 1 finishes it with version 1. Changes to the form reach the link only after publishing again. Part 1 has no edit history, only the published versions.
-- Answers are listed newest first, with labels. One answer can be deleted.
-- Two ways to run: with the server and a database, or on the device only, where forms and answers stay in the browser. The second is published on GitHub Pages after a merge to main, so that it opens on an iPhone.
+- Responses are listed newest first, with labels. One response can be deleted. The designer reads "responses" (what was sent), a person who fills in a form reads "answer" (one reply to one question), and the API and the code keep the name `answer` (D-42). The button Responses shows once the form was published.
+- Two ways to run: with the server and a database, or on the device only, where forms and responses stay in the browser. The second is published on GitHub Pages after a merge to main, so that it opens on an iPhone.
 
 Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
@@ -42,9 +43,9 @@ Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, 
 
 The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
 
-- Sections that open and close. A section is one level deep, sits in the top container and holds questions only. A form has at most 50 sections and still at most 100 questions in all. Open or closed is a state of the screen and is not stored in the form. A section has no data name and no answer: answers stay flat. Copy one of my forms as a start: a new draft with a new id and the title "Copy of ...", without published version, frozen names, answers, closing date and answer limit.
-- Drag and drop. Holding a question shrinks the form to short rows, so that a long form fits on a phone. A finger pulls the handle (44 px wide) at once or rests on it for 250 ms, a label follows it, the nearest place is marked, and the page scrolls near its edges. A drop up to 30 px beside a place counts for it. The question lands with a short movement, and an Undo button appears.
-- Pick up and place without dragging: tap Move, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command. A move is never refused because of a condition: the editor says which questions now depend on a later one.
+- Sections that open and close. A section is one level deep, sits in the top container and holds questions only. A form has at most 50 sections and still at most 100 questions in all. Open or closed is a state of the screen and is not stored in the form. A section has no data name and no answer: answers stay flat. Copy one of my forms as a start: a new draft with a new id and the title "Copy of ...", without published version, frozen names, responses, closing date and response limit.
+- Drag and drop. Holding a question lights the places between the rows, and nothing else on the page moves: the rows keep their size, no section opens, and the bars "Moved" and "Choose a place" lie over the lower edge of the screen. A finger pulls the handle (44 px wide) at once or rests on it for 250 ms, a label follows it, the nearest place is marked, and the page scrolls near its edges. A drop up to 64 px above or below a place, or 30 px beside it, counts for it. The question lands with a short movement, and an Undo button appears.
+- Pick up and place without dragging: tap Move, the list shrinks to short rows, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command. A move is never refused because of a condition: the editor says which questions now depend on a later one.
 - The Add question menu is a list. Each row shows a small picture of the control, the name of the input and one help line: "Short text", "One line, such as a name"; "Message box", "Several lines of text"; "Email", "Checks that it looks like an email address"; "Single choice", "People pick one answer" (round buttons); "Multiple choice", "People pick one or more answers" (tick boxes). The whole row is one tap of 44 px or more. The picture and the help line are columns of the table of inputs in the editor, so an input of a later Part cannot be added without them.
 - Limits of a question, all optional, in a section "Limits" that is closed at first. Short text and message box have a fewest and a most characters (`minLength`, `maxLength`). Without `maxLength` the most is 500 for short text and 5000 for a message box, the editor shows that number, and a setting cannot go above it. A multiple choice question has a fewest and a most choices (`minChoices`, `maxChoices`, F-TYP-03). The fill page says the limit before anything is typed ("At most 100 characters", "Choose at most 3."), counts while typing, and never cuts what was typed or pasted. A mistake says by how much: "2 characters too many", "3 more characters needed". A fewest counts only when something was answered: an optional question may stay empty. Characters are counted by Unicode code points, so an emoji is one, in the browser and on the server, by one function of core. The limits are part of the form JSON and of each published version. A form made with Part 1 has none and opens as before, without a format step. The editor refuses limits that nobody could meet, with a sentence: a fewest above the most, a number above the cap, a fewest above the number of options, a most below 1.
 - Change the input type, only between types that fit. In Part 2 these are: single choice and multiple choice into each other, short text and message box into each other, email into short text. Part 3 adds its types as rows of the same table (dropdown, radio and yes/no, with yes/no needing exactly two options, number, slider and rating, date and date and time, phone into short text). A change that loses a setting or a rule says so first and waits for a confirmation: the limits on the number of choices (multiple choice into single choice), the limit of 5000 characters (message box into short text, 500 remain), the email check (email into short text). A limit that the new type does not have is dropped after that notice, and Undo brings it back. A limit that both types have stays: short text and message box keep their fewest and most characters, but a most above 500 is dropped on the way to short text, as the limit of 5000 is. Multiple choice may have a smallest and a largest number of choices.
@@ -56,8 +57,8 @@ The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
 - History names a changed limit of a question in words, such as `Limits of "Name" changed`, or `Limits of 3 questions changed`. Export to a JSON file and opening it keep the limits.
 - Save a form as a JSON file, and open a JSON file as a new draft with a preview. The file holds the form without id, revision, status, published version, frozen names and times. A wrong file is refused with the place and the reason, in fixed sentences. A file over 256 KiB, with more than 100 questions, 50 sections or 50 options in a question is refused. An older format is converted and a newer one is refused (E_FORMAT_TOO_NEW). Text in the file is only ever shown as text, and a key named `__proto__` or an item id that starts with two underscores is refused.
 - QR code of the link, drawn as SVG and equal to the link that "Copy link" copies.
-- CSV export of the answers, newest first, one column per data name after the columns `_id`, `_submitted_at` and `_version`. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it.
-- A closing date (UTC time, between 2000 and 2100) and a limit on the number of answers (1 to 10,000). Both belong to the live form and take effect without publishing again. After the date an answer is refused with E_FORM_CLOSED, when the limit is reached with E_LIMIT. A stored answer sent again is still returned. The fill page shows the closing date and never the number of answers.
+- CSV export of the responses (file name `<title>-responses.csv`), newest first, one column per data name after the columns `_id`, `_submitted_at` and `_version`. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it.
+- A closing date (UTC time, between 2000 and 2100) and a limit on the number of responses (1 to 10,000). Both belong to the live form and take effect without publishing again. After the date an answer is refused with E_FORM_CLOSED, when the limit is reached with E_LIMIT. A stored answer sent again is still returned. The fill page shows the closing date and never the number of answers.
 - The format number of a form is now 2. A form of format 1 is valid as it is, and older formats are converted on read.
 
 Done when: every F-ID of Part 2 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
@@ -118,8 +119,8 @@ The text of each requirement is in `.kiro/specs/part-1-start-to-end/requirements
 | QST | F-QST-01 to F-QST-08 | Add, edit, copy, delete, order, undo, limit, autosave |
 | LAY | F-LAY-01 | Phone and wide layout of the editor |
 | CND | F-CND-01 to F-CND-07 | Conditions, hidden questions, editor cues, schema |
-| FIL | F-FIL-01 to F-FIL-06 | Fill page, mistakes, kept input, repeat send, closed form, versions |
-| ANS | F-ANS-01 to F-ANS-02 | List and delete answers |
+| FIL | F-FIL-01 to F-FIL-07 | Fill page, mistakes, kept input, repeat send, closed form, versions, options in columns |
+| ANS | F-ANS-01 to F-ANS-02 | List and delete responses |
 | STO | F-STO-01 to F-STO-06 | Server mode, device mode, store contract, format version, migrations, Pages |
 
 | Non-functional | Topic |
@@ -147,7 +148,7 @@ The text of each requirement is in `.kiro/specs/part-2-full-editor/requirements.
 | IMP | F-IMP-01 to F-IMP-04 | Save and open a JSON file, formats, text is text |
 | CSV | F-CSV-01 | CSV export |
 | QRC | F-QRC-01 | QR code |
-| CLS | F-CLS-01 to F-CLS-03 | Closing date, answer limit, what is shown |
+| CLS | F-CLS-01 to F-CLS-03 | Closing date, response limit, what is shown |
 | A11Y | F-A11Y-01 | Nothing behind an open question can be reached |
 | ADD | F-ADD-01, F-ADD-02 | The Add question list, picture and help line of every input |
 | LIM | F-LIM-01 to F-LIM-06 | Limits per question: set, said and counted on the fill page, one count, refused in the editor, type change, history and export |
@@ -168,7 +169,7 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_HIDDEN_ANSWER | 422 | An answer was sent for a question that is hidden by its condition. |
 | E_FORM_NOT_PUBLISHED | 409 | The form has no published version yet. |
 | E_FORM_CLOSED | 409 | The form is closed, or its closing date has passed, and it takes no more answers. |
-| E_LIMIT | 422 | A count limit is reached, such as 100 questions, 50 sections, or the answer limit of a form. |
+| E_LIMIT | 422 | A count limit is reached, such as 100 questions, 50 sections, or the response limit of a form. |
 | E_FORMAT_TOO_NEW | 422 | The stored or sent form has a newer format than this program knows. |
 | E_HOST_FORBIDDEN | 403 | The Host or Origin header is not allowed. |
 | E_BODY_TOO_LARGE | 413 | The request body is over the size limit. |
@@ -176,7 +177,7 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_RATE_LIMITED | 429 | Too many requests from this client. |
 | E_INTERNAL | 500 | Anything unexpected. The body says nothing more. |
 
-The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed or is full), state (closed by the designer, closing date passed, published), the answer limit (E_LIMIT), rules. A second count after the write removes an answer that took a place over the limit.
+The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed or is full), state (closed by the designer, closing date passed, published), the response limit (E_LIMIT), rules. A second count after the write removes an answer that took a place over the limit.
 
 ## Known limitations of Part 2
 
@@ -185,7 +186,7 @@ The order of checks on a request: host and origin, size, content type, rate, JSO
 - Only the five inputs of Part 1 exist. Part 3 adds the others and rows of the type change table.
 - No queue of answers while offline: a lost connection keeps the typed answer and Send is pressed again.
 - The history keeps all published versions and the last 50 other entries. Older edits are gone.
-- The answer limit is checked by count after the write, so under very many simultaneous answers the last places are decided by the order of the count, and one answer may be refused although it arrived first.
+- The response limit is checked by count after the write, so under very many simultaneous answers the last places are decided by the order of the count, and one answer may be refused although it arrived first.
 - The QR code is checked by a test against its source text only. Reading it with a phone camera is a manual check (not run here).
 - The drag needs pointer events. Pick up and place and the up and down buttons do the same without them.
 - A finger drag is tested with real touch events in Chromium only. Playwright cannot send a moving touch in WebKit, so the iPhone browser is a manual check (not run here).

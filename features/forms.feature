@@ -9,7 +9,7 @@ Feature: Forms
     Given the forms "Lunch order" and then "Event feedback" exist
     When the designer opens the forms list
     Then "Event feedback" is above "Lunch order"
-    And each row shows its status and answer count
+    And each row shows its status and response count
 
   @F-FRM-01
   Scenario: The list is empty
@@ -79,6 +79,16 @@ Feature: Forms
     Then version 2 exists and version 1 still holds the old label
 
   @F-FRM-04
+  Scenario: Publish is refused for a question without a text
+    Given a draft whose second question still has the placeholder "Untitled question"
+    When the designer publishes it
+    Then the request is refused with code "E_VALIDATION"
+    And the problem says "Question 2 has no text yet."
+    And no version is made and no data name "untitled_question" is frozen
+    When the designer types a text for that question and publishes again
+    Then version 1 exists
+
+  @F-FRM-04
   Scenario: Publish is refused for a broken condition
     Given a draft with a condition that points to a question that is deleted
     When the designer publishes it
@@ -123,8 +133,8 @@ Feature: Forms
     Then the request is refused with code "E_FORM_NOT_PUBLISHED"
 
   @F-FRM-06
-  Scenario: Delete a form with its answers
-    Given a published form with two answers
+  Scenario: Delete a form with its responses
+    Given a published form with two responses
     When the designer deletes the form and confirms
-    Then the form, its versions and its answers are gone
+    Then the form, its versions and its responses are gone
     And deleting it again fails with code "E_NOT_FOUND"

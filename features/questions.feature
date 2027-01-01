@@ -52,6 +52,15 @@ Feature: Questions and the editor
     Then the new value is "under_18_2"
 
   @F-QST-02
+  Scenario: A new question and its options show placeholders
+    When the designer adds a single choice question without a text
+    Then the field "Question" is empty and shows the placeholder "Untitled question"
+    And the field "Option 1" is empty and shows the placeholder "Option 1"
+    When the designer types "Will you come?" and then clears the field
+    Then the placeholder "Untitled question" is there again and no mistake is shown
+    And the stored label is still "Untitled question" and the data name is still made from it
+
+  @F-QST-02
   Scenario: Equal labels get different data names
     When the designer adds two questions both labelled "Name"
     Then their data names are "name" and "name_2"

@@ -21,7 +21,7 @@ Feature: History and restore
       | deletes a question               | 1 question removed     |
       | changes the label of a question  | 1 question changed     |
       | sets a closing date              | Closing date set       |
-      | sets an answer limit             | Answer limit set       |
+      | sets a response limit            | Response limit set     |
 
   @F-HIS-01
   Scenario: Creating, publishing and restoring are entries too

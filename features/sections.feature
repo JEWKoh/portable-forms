@@ -92,11 +92,11 @@ Feature: Sections and copying a form
 
   @F-CPY-01
   Scenario: Copy one of my forms as a start
-    Given a published form "Event feedback" with answers and a closing date
+    Given a published form "Event feedback" with responses and a closing date
     When the designer copies it from the forms list
     Then a new draft "Copy of Event feedback" opens
     And it has the same sections, questions, options and conditions
-    And it has revision 1, no published version, no answers, no closing date and no answer limit
+    And it has revision 1, no published version, no responses, no closing date and no response limit
 
   @F-CPY-01
   Scenario: The copy freezes nothing

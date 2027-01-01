@@ -88,6 +88,19 @@ Feature: Filling a form
     When a person opens a link to a form that does not exist
     Then the request is refused with code "E_NOT_FOUND"
 
+  @F-FIL-07
+  Scenario: Short options stand side by side
+    Given a single choice question with the options "Male", "Female" and "Unknown"
+    When a person opens the form on a screen of 320 px, of 440 px and of 1280 px
+    Then the options stand in 2, 3 and 3 columns, read from left to right
+    And the page is never wider than the screen
+
+  @F-FIL-07
+  Scenario: A long option puts all options one below the other
+    Given a multiple choice question with the options "Yes" and "No, and I would like somebody to call me"
+    When a person opens the form
+    Then the options stand one below the other
+
   @F-FIL-06
   Scenario: An answer keeps its version
     Given a person opened version 1

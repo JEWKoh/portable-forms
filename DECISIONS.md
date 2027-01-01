@@ -186,7 +186,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Options: `aria-hidden` (does not stop Tab); hiding with `display: none` (loses the scroll position of the list); a focus trap script (more code, and it can fail open).
 - Why: correctness and accessibility. Cost: `inert` needs a current browser. Chromium and WebKit in the e2e job have it.
 
-### D-32: Closing date and answer limit belong to the live form
+### D-32: Closing date and response limit belong to the live form
 - Decided: `closesAt` and `maxAnswers` are read from the live form at the time of each answer, like `status`, and are not part of the copy inside a version. A change needs no new publish. One core function, `answerGate`, decides from the form, the time and the count, for the server and the device. The count is read again after the write. An answer that took a place over the limit is deleted and refused with E_LIMIT, the same way a form deleted in between is handled. The limit is at most 10,000, so a count reads at most 10 pages. A stored answer sent again is returned before the gate.
 - Options: freezing both into the version (a designer who sees too many answers would have to publish again and start a new version); a counter in the form document (two writers on the form revision for every answer); a unique index on a place number (different in each store, so it would break the contract).
 - Why: correctness. Cost: a tiny window where two answers arrive together, closed by the second count.
@@ -196,7 +196,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Options: a field in the form (it would be stored and exported); two new routes (more surface for one word in an entry); the client writing the entry itself (the server is the only writer of history, D-26).
 - Why: correctness and smaller change. `openapi.yaml`, the server, both backends and the contract test changed together. This fills the gap that D-25 left open: the kinds `copy` and `import` had no way to arrive.
 
-### D-34: The last place of the answer limit is decided by counting older answers
+### D-34: The last place of the response limit is decided by counting older responses
 - Decided: after an answer is stored, `answerPlace` counts the answers that came before it. When there are already `maxAnswers` of them, the answer deletes itself and the reply is E_LIMIT. Two answers that arrive together for the last place end with one stored and one refused, also when both count at the same moment. This replaces the wording "the count is read again after the write, and the answer above the limit is deleted" in D-32. The rest of D-32 stands.
 - Options: counting all answers after the write (two writers can both see the total over the limit and both delete themselves); a unique place number in the store (different in each store, so the contract would break).
 - Why: correctness. A test sends 3 answers for the last place at once, 5 rounds, on the server and on the device.
@@ -236,3 +236,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Options: keep a limit that the new type cannot use (it would show nowhere and be refused later); clamp it silently to 500 (the designer would not know the number changed).
 - Why: correctness and no silent loss. Cost: one more loss kind.
 
+### D-42: The designer reads "responses", the person who fills in reads "answers"
+- Decided: every text that the designer reads says "response" for what one person sent: the button Responses (shown once the form was published), the page Responses, the count in the forms list ("3 responses"), the Response limit, the questions before deleting a response or a form, the messages of the editor and the history, and the CSV file name (`<title>-responses.csv`). "Answer" stays for one reply to one question, and in every text that a person filling in a form reads ("This form takes no more answers.", "Please check 3 answers before sending.", "Your answer was not sent."). The API paths and fields (`/answers`, `answerCount`, `maxAnswers`), the collection `answers`, the route `#/forms/<id>/answers` and the names in code keep "answer".
+- Options: "answers" everywhere (a form with 30 questions has 30 answers in one submission, so "30 answers" and "1 answer" in the list disagree); "responses" everywhere, also for the person who fills in (a reply to one question is an answer, and "Your answer was not sent" is what people say); rename the API and the stores (breaks stored data and every client for a word).
+- Why: clarity for each reader, at no cost to stored data. Cost: two words in the documents, and a test or a text must use the word of its reader.

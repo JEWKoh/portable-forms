@@ -94,6 +94,21 @@ Depends on: Batch 2.4
 
 The specs of K-2.6.6 cannot be run here (no browser). The first CI run of the branch decides.
 
+## Batch 2.7: Phone use fixes (add-on)      Modules: docs, core, web, e2e
+
+Covers: F-MOV-04 R1, R6 to R8, F-FIL-07, F-QST-02 R5, F-FRM-04 R6, F-ANS-01, F-ANS-02, F-CLS-02, F-CSV-01 (words)
+Depends on: Batch 2.6
+
+| Task | Commit type | Description | F-IDs | T-IDs |
+|---|---|---|---|---|
+| K-2.7.1 | feat | Drag keeps the page still (list does not shrink, thin places, fixed bars), a drop counts 64 px above and below a place | F-MOV-04 | T-MOV-004, T-MOV-012 |
+| K-2.7.2 | feat | Options in columns on the fill page | F-FIL-07 | T-FIL-009, T-LAY-005 |
+| K-2.7.3 | feat | Placeholders for a new question and option, Publish names a question without a text | F-QST-02, F-FRM-04 | T-QST-013, T-FRM-013 |
+| K-2.7.4 | feat | The designer reads "responses", a person who fills in reads "answer" (D-42) | F-ANS-01, F-ANS-02, F-CLS-02, F-CSV-01 | T-ANS-001, T-CSV-006, T-CLS-002 |
+| K-2.7.5 | docs | Requirements, scenarios, design, D-42, SPEC.md, UIUX.md | all of the batch | none |
+
+The Playwright specs of this batch (T-MOV-012, T-LAY-005, T-QST-013) run in the `e2e` job of CI. PROGRESS.md names what ran here.
+
 ## Rules that hold in every batch
 
 - A test that fails for the named reason comes before the code. A test is never weakened, skipped or deleted, and CI is not edited to make a check pass.

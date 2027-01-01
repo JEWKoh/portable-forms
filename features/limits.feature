@@ -1,5 +1,5 @@
 @part2 @area-cls
-Feature: Closing date, answer limit, CSV and QR code
+Feature: Closing date, response limit, CSV and QR code
 
   Background:
     Given a published form "Event feedback"
@@ -49,33 +49,33 @@ Feature: Closing date, answer limit, CSV and QR code
 
   @F-CLS-02
   Scenario: The limit is reached
-    Given the answer limit is 2 and two answers are stored
-    When a person sends a third answer
+    Given the response limit is 2 and two responses are stored
+    When a person sends a third response
     Then the request is refused with code "E_LIMIT"
     And the fill page says that the form has all the answers it takes
 
   @F-CLS-02
-  Scenario: Two answers for the last place
-    Given the answer limit is 2 and one answer is stored
-    When two different answers arrive at the same time
+  Scenario: Two responses for the last place
+    Given the response limit is 2 and one response is stored
+    When two different responses arrive at the same time
     Then one is stored and the other is refused with code "E_LIMIT"
-    And two answers are stored, not three
+    And two responses are stored, not three
 
   @F-CLS-02
   Scenario: A stored answer sent again when the form is full
-    Given the answer limit is 1 and one answer is stored
+    Given the response limit is 1 and one response is stored
     When the same answer is sent again
     Then the stored answer is returned with status 200
 
   @F-CLS-02
-  Scenario: Deleting an answer frees a place
-    Given the answer limit is 1 and one answer is stored
-    When the designer deletes the answer
-    Then a new answer is stored
+  Scenario: Deleting a response frees a place
+    Given the response limit is 1 and one response is stored
+    When the designer deletes the response
+    Then a new response is stored
 
   @F-CLS-02
   Scenario Outline: A wrong limit is refused
-    When the designer sets the answer limit to <limit>
+    When the designer sets the response limit to <limit>
     Then the request is refused with code "E_VALIDATION"
 
     Examples:
@@ -93,7 +93,7 @@ Feature: Closing date, answer limit, CSV and QR code
   @F-CLS-03
   Scenario: Both settings in one place
     When the designer opens the editor
-    Then the closing date and the answer limit are in one place, each "Not set" when empty
+    Then the closing date and the response limit are in one place, worded "Response limit" and "Largest number of responses", each "Not set" when empty
 
   @F-CLS-03
   Scenario: The fill page shows the date and never the count
@@ -115,28 +115,29 @@ Feature: Closing date, answer limit, CSV and QR code
       | the limit is reached       | limit  |
 
   @F-CSV-01
-  Scenario: Export the answers
-    Given three answers to the form
-    When the designer exports the answers as CSV
+  Scenario: Export the responses
+    Given three responses to the form
+    When the designer exports the responses as CSV
     Then the file has a header row with "_id", "_submitted_at", "_version" and one column per data name
     And the rows are newest first
-    And a cell holds the text that the answers screen shows
+    And a cell holds the text that the responses page shows
+    And the file is named after the form title and "responses"
 
   @F-CSV-01
   Scenario: An empty form gives the header only
-    When the designer exports a form with no answers
+    When the designer exports a form with no responses
     Then the file holds the header row only
 
   @F-CSV-01
   Scenario: Versions with other questions
     Given version 1 has the question "Lunch" and version 2 has "Dinner" instead
-    When the designer exports the answers
+    When the designer exports the responses
     Then the columns are those of version 2 and then "lunch"
 
   @F-CSV-01
   Scenario Outline: A cell never starts a formula
-    Given an answer whose text starts with "<start>"
-    When the designer exports the answers
+    Given a response whose text starts with "<start>"
+    When the designer exports the responses
     Then the cell starts with a single quote before "<start>"
 
     Examples:
@@ -150,21 +151,21 @@ Feature: Closing date, answer limit, CSV and QR code
 
   @F-CSV-01
   Scenario: Commas, quotes and line breaks
-    Given an answer with a comma, a quote and a line break in its text
-    When the designer exports the answers
+    Given a response with a comma, a quote and a line break in its text
+    When the designer exports the responses
     Then the field is in quotes, the quote is doubled and the lines end with CR and LF
 
   @F-CSV-01
   Scenario: Several choices in one cell
-    Given an answer that chose "Soup" and "Salad"
-    When the designer exports the answers
+    Given a response that chose "Soup" and "Salad"
+    When the designer exports the responses
     Then the cell holds "Soup; Salad"
 
   @F-CSV-01
   Scenario: A question that changed from one choice to several
     Given version 1 has "Lunch" as single choice and version 2 has it as multiple choice
-    When the designer exports the answers
-    Then each answer shows its own text in the "lunch" column
+    When the designer exports the responses
+    Then each response shows its own text in the "lunch" column
 
   @F-QRC-01
   Scenario: A code beside the link

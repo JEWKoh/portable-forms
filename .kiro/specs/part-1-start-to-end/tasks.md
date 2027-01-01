@@ -64,7 +64,7 @@ Depends on: Batch 1.3 (API), Batch 1.2 (core)
 | K-1.4.3 | test | Editor cues and fill page behaviour | F-CND-04, F-CND-05, NF-PERF-01 | T-CND-005, T-CND-006, T-PERF-001 |
 | K-1.4.4 | feat | Forms list, editor, question screen, layout by width | F-FRM-01..06, F-LAY-01, F-CND-05 | same |
 | K-1.4.5 | feat | Fill page with all mistakes, kept input, repeat send | F-FIL-01..03, F-CND-04, NF-PERF-01 | same |
-| K-1.4.6 | feat | Answers screen and delete | F-ANS-01..02 | none until 1.5 |
+| K-1.4.6 | feat | Responses page and delete | F-ANS-01..02 | none until 1.5 |
 
 ## Batch 1.5: End to end and release      Modules: e2e, docs, ci
 
