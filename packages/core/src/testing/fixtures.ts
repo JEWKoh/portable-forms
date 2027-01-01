@@ -1,4 +1,5 @@
-import type { Form, Question } from '../format/types.js';
+import { FORMAT_VERSION } from '../format/migrate.js';
+import type { Container, Form, Question } from '../format/types.js';
 
 /** Ids that are the same on every run: `id-000001`, `id-000002`, ... (at least 8 characters, as the id pattern needs). */
 export function counter(prefix = 'id'): () => string {
@@ -10,7 +11,7 @@ export const ROOT_ID = 'root-000001';
 
 export function emptyForm(): Form {
   return {
-    formatVersion: 1,
+    formatVersion: FORMAT_VERSION,
     id: 'form-000001',
     revision: 1,
     title: 'Lunch order',
@@ -29,6 +30,17 @@ export function withQuestions(form: Form, ...questions: Question[]): Form {
   const root = form.items[form.root];
   if (root?.kind !== 'container') throw new Error('fixture form has no root container');
   const items = { ...form.items, [root.id]: { ...root, children: [...root.children, ...questions.map((q) => q.id)] } };
+  for (const q of questions) items[q.id] = q;
+  return { ...form, items };
+}
+
+/** A copy of the form with a section appended to the top container. The questions are put into the section. */
+export function withSection(form: Form, id: string, title: string | undefined, ...questions: Question[]): Form {
+  const root = form.items[form.root];
+  if (root?.kind !== 'container') throw new Error('fixture form has no root container');
+  const section: Container = { id, kind: 'container', children: questions.map((q) => q.id) };
+  if (title !== undefined) section.title = title;
+  const items = { ...form.items, [root.id]: { ...root, children: [...root.children, id] }, [id]: section };
   for (const q of questions) items[q.id] = q;
   return { ...form, items };
 }

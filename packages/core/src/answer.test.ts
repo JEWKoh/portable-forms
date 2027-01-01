@@ -170,3 +170,30 @@ describe('answer schema and check', () => {
     }
   });
 });
+
+describe('choice limits in the answer schema', () => {
+  const boxesVersion = (extra: Record<string, unknown>): Version => {
+    const form = withQuestions(emptyForm(), question('q-000001', { type: 'checkboxes', dataName: 'days', options: [1, 2, 3].map((n) => ({ id: `opt-${n}-0001`, label: `O${n}`, value: `o${n}` })), ...extra }));
+    const r = publishForm(form, '2027-01-01T10:00:00.000Z');
+    if (!r.ok) throw new Error('setup');
+    return r.value.version;
+  };
+
+  it('T-TYP-003: minChoices and maxChoices become minItems and maxItems', () => {
+    const schema = jsonSchemaFor(boxesVersion({ minChoices: 2, maxChoices: 2 }));
+    expect((schema['properties'] as Record<string, Record<string, unknown>>)['days']).toMatchObject({ minItems: 2, maxItems: 2 });
+  });
+
+  it('T-TYP-003: without limits the schema is the one of Part 1', () => {
+    const schema = jsonSchemaFor(boxesVersion({}));
+    expect((schema['properties'] as Record<string, Record<string, unknown>>)['days']).toMatchObject({ minItems: 1, maxItems: 3 });
+  });
+
+  it('T-TYP-003: the answer check refuses too few and too many choices', () => {
+    const v = boxesVersion({ minChoices: 2, maxChoices: 2 });
+    expect(validateAnswer(v, { days: ['o1'] }).ok).toBe(false);
+    expect(validateAnswer(v, { days: ['o1', 'o2', 'o3'] }).ok).toBe(false);
+    expect(validateAnswer(v, { days: ['o1', 'o3'] }).ok).toBe(true);
+    expect(validateAnswer(v, {}).ok).toBe(true);
+  });
+});

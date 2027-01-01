@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formWithCount, emptyForm, question, surveyForm, withQuestions } from '../testing/fixtures.js';
+import { formWithCount, emptyForm, question, surveyForm, withQuestions, withSection } from '../testing/fixtures.js';
+import { orderedQuestionIds } from './access.js';
 import { parseForm, validateForm } from './validate.js';
 
 function problems(form: unknown): string[] {
@@ -43,7 +44,7 @@ describe('form check', () => {
   });
 
   it('a newer format is E_FORMAT_TOO_NEW and is not parsed further', () => {
-    const result = parseForm({ ...emptyForm(), formatVersion: 2 });
+    const result = parseForm({ ...emptyForm(), formatVersion: 3 });
     expect(!result.ok && result.code).toBe('E_FORMAT_TOO_NEW');
   });
 
@@ -163,5 +164,93 @@ describe('form check', () => {
     expect(problems({ ...surveyForm(), frozenNames: 'x' })).toEqual(['frozenNames:frozenNames']);
     expect(problems({ ...surveyForm(), frozenNames: { 'q-000001': { dataName: 'Bad Name' } } })).toEqual(['frozenNames:frozenNames']);
     expect(problems({ ...surveyForm(), frozenNames: { 'q-000001': { dataName: 'ok', options: { 'opt-a-0001': 5 } } } })).toEqual(['frozenNames:frozenNames']);
+  });
+});
+
+describe('format 2: sections', () => {
+  const sectioned = (): ReturnType<typeof emptyForm> => withSection(withQuestions(emptyForm(), question('q-000001')), 'sect-000001', 'About you', question('q-000002'));
+
+  it('T-SCT-001: a section that holds questions is valid, with or without a title', () => {
+    expect(problems(sectioned())).toEqual([]);
+    expect(problems(withSection(emptyForm(), 'sect-000001', undefined, question('q-000001')))).toEqual([]);
+  });
+
+  it('T-SCT-001: a section title has 1 to 200 characters', () => {
+    expect(problems(withSection(emptyForm(), 'sect-000001', '', question('q-000001')))).toContain('sect-000001:title');
+    expect(problems(withSection(emptyForm(), 'sect-000001', 'x'.repeat(201), question('q-000001')))).toContain('sect-000001:title');
+    expect(problems(withSection(emptyForm(), 'sect-000001', 'x'.repeat(200), question('q-000001')))).toEqual([]);
+  });
+
+  it('T-SCT-002: a section inside a section is refused with the place of the inner one', () => {
+    const form = sectioned();
+    const inner = { id: 'sect-000002', kind: 'container' as const, children: [] };
+    const outer = form.items['sect-000001'];
+    if (outer?.kind !== 'container') throw new Error('setup');
+    const nested = { ...form, items: { ...form.items, 'sect-000002': inner, 'sect-000001': { ...outer, children: [...outer.children, 'sect-000002'] } } };
+    expect(problems(nested)).toContain('sect-000001:nested');
+  });
+
+  it('T-SCT-002: the order of reading expands each section in place', () => {
+    const form = withSection(withQuestions(emptyForm(), question('q-000001')), 'sect-000001', 'A', question('q-000002'), question('q-000003'));
+    const withTail = withQuestions(form, question('q-000004'));
+    expect(orderedQuestionIds(withTail)).toEqual(['q-000001', 'q-000002', 'q-000003', 'q-000004']);
+  });
+
+  it('T-SCT-001: 50 sections pass and 51 are E_LIMIT', () => {
+    let form = emptyForm();
+    for (let i = 1; i <= 51; i++) form = withSection(form, `sect-${String(i).padStart(6, '0')}`, undefined);
+    const fifty = { ...form, items: { ...form.items, [form.root]: { id: form.root, kind: 'container' as const, children: (form.items[form.root] as { children: string[] }).children.slice(0, 50) } } };
+    expect(parseForm(fifty).ok).toBe(true);
+    const result = parseForm(form);
+    expect(!result.ok && result.code).toBe('E_LIMIT');
+  });
+
+  it('T-SCT-001: the 100 questions count questions in sections too', () => {
+    const many = Array.from({ length: 101 }, (_, i) => question(`q-${String(i + 1).padStart(6, '0')}`, { dataName: `n_${i}` }));
+    const result = parseForm(withSection(emptyForm(), 'sect-000001', 'All', ...many));
+    expect(!result.ok && result.code).toBe('E_LIMIT');
+  });
+
+  it('T-SCT-001: a container in no list is refused', () => {
+    const form = emptyForm();
+    const stray = { ...form, items: { ...form.items, 'sect-000009': { id: 'sect-000009', kind: 'container' as const, children: [] } } };
+    expect(problems(stray)).toContain('sect-000009:orphan');
+  });
+});
+
+describe('format 2: closing date, answer limit, choice limits', () => {
+  const base = (): ReturnType<typeof emptyForm> => emptyForm();
+
+  it.each(['2028-03-01T17:00:00.000Z', '2000-01-01T00:00:00.000Z', '2099-12-31T23:59:59.000Z'])('T-CLS-006: %s is a good closing date', (closesAt) => {
+    expect(problems({ ...base(), closesAt })).toEqual([]);
+  });
+
+  it.each(['yesterday', '2028-03-01', '2028-03-01T17:00:00+02:00', '1999-12-31T23:59:59.000Z', '2100-01-01T00:00:01.000Z', '2028-02-31T10:00:00.000Z', 5, null])('T-CLS-006: %j is refused as a closing date', (closesAt) => {
+    expect(problems({ ...base(), closesAt })).toContain('closesAt:closesAt');
+  });
+
+  it.each([1, 200, 10000])('T-CLS-006: a limit of %i is good', (maxAnswers) => {
+    expect(problems({ ...base(), maxAnswers })).toEqual([]);
+  });
+
+  it.each([0, -1, 10001, 1.5, '5', null])('T-CLS-006: %j is refused as a limit', (maxAnswers) => {
+    expect(problems({ ...base(), maxAnswers })).toContain('maxAnswers:maxAnswers');
+  });
+
+  const boxes = (extra: Record<string, unknown>, type = 'checkboxes'): unknown =>
+    withQuestions(base(), question('q-000001', { type: type as 'checkboxes', options: [1, 2, 3].map((n) => ({ id: `opt-${n}-0001`, label: `O${n}`, value: `o${n}` })), ...extra }));
+
+  it('T-TYP-003: min and max choices inside the number of options are good', () => {
+    expect(problems(boxes({ minChoices: 1, maxChoices: 3 }))).toEqual([]);
+    expect(problems(boxes({ minChoices: 2 }))).toEqual([]);
+    expect(problems(boxes({ maxChoices: 2 }))).toEqual([]);
+  });
+
+  it.each([{ minChoices: 0 }, { minChoices: 4 }, { maxChoices: 4 }, { maxChoices: 1.5 }, { minChoices: 3, maxChoices: 2 }, { minChoices: '1' }])('T-TYP-003: %j is refused', (extra) => {
+    expect(problems(boxes(extra))).toContain('q-000001:choiceLimits');
+  });
+
+  it('T-TYP-003: a radio question has no choice limits', () => {
+    expect(problems(boxes({ maxChoices: 1 }, 'radio'))).toContain('q-000001:choiceLimits');
   });
 });
