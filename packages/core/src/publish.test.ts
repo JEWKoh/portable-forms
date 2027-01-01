@@ -20,7 +20,10 @@ describe('publish', () => {
     const { form, version } = r.value;
     expect(form).toMatchObject({ status: 'published', publishedVersion: 1 });
     expect(version).toMatchObject({ formId: 'form-000001', version: 1, publishedAt: NOW });
-    expect(version.form).toEqual(form);
+    const copy: Partial<Form> = { ...form };
+    delete copy.frozenNames;
+    expect(version.form).toEqual(copy);
+    expect(version.form).not.toHaveProperty('frozenNames');
     expect(version.form).not.toBe(form);
     expect(version.answerSchema['$schema']).toBe('https://json-schema.org/draft/2020-12/schema');
   });
@@ -106,5 +109,42 @@ describe('publish', () => {
     expect(frozenNameProblemsOf([one.form, two.form], back)).toEqual([expect.objectContaining({ path: 'items.q-000002.dataName', rule: 'frozen' })]);
     expect(frozenNameProblemsOf([one.form, two.form], { ...back, items: { ...back.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'mail' }) } })).toEqual([]);
     expect(frozenNameProblemsOf([], back)).toEqual([]);
+  });
+
+  it('T-FRM-011: publishing writes frozenNames for every question and option, and not into the version', () => {
+    const first = published(surveyForm());
+    expect(first.form.frozenNames).toEqual({
+      'q-000001': { dataName: 'enjoy', options: { 'opt-yes-01': 'yes', 'opt-no-001': 'no' } },
+      'q-000002': { dataName: 'wrong' },
+      'q-000003': { dataName: 'more' },
+      'q-000004': { dataName: 'toppings', options: { 'opt-a-0001': 'cheese', 'opt-b-0001': 'olives' } },
+      'q-000005': { dataName: 'mail' },
+    });
+    expect(first.version.form).not.toHaveProperty('frozenNames');
+    expect(surveyForm()).not.toHaveProperty('frozenNames');
+  });
+
+  it('T-FRM-011: a later publish keeps the names of deleted questions and options, and the input is not changed', () => {
+    const first = published(surveyForm());
+    const without = Object.fromEntries(Object.entries(first.form.items).filter(([id]) => id !== 'q-000005'));
+    const root = first.form.items[first.form.root];
+    if (root?.kind !== 'container') throw new Error('container expected');
+    without[first.form.root] = { ...root, children: root.children.filter((id) => id !== 'q-000005') };
+    const fewer = editQuestion({ ...first.form, items: without }, 'q-000004', { options: [{ id: 'opt-a-0001', label: 'Cheese' }] });
+    if (!fewer.ok) throw new Error('setup');
+    const before = JSON.stringify(fewer.value);
+    const second = published(fewer.value);
+    expect(JSON.stringify(fewer.value)).toBe(before);
+    expect(second.form.frozenNames?.['q-000005']).toEqual({ dataName: 'mail' });
+    expect(second.form.frozenNames?.['q-000004']?.options).toEqual({ 'opt-a-0001': 'cheese', 'opt-b-0001': 'olives' });
+    expect(second.version.form).not.toHaveProperty('frozenNames');
+  });
+
+  it('T-FRM-011: publishing is refused when a question has another name than the one frozen for it', () => {
+    const first = published(surveyForm());
+    const items = { ...first.form.items, 'q-000005': question('q-000005', { label: 'Email', dataName: 'contact' }) };
+    const r = publishForm({ ...first.form, items }, NOW);
+    expect(!r.ok && r.code).toBe('E_VALIDATION');
+    expect(!r.ok && r.problems).toEqual([expect.objectContaining({ path: 'items.q-000005.dataName', rule: 'frozen' })]);
   });
 });

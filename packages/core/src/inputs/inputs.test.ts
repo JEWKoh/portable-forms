@@ -3,7 +3,7 @@ import { INPUT_TYPES } from '../format/types.js';
 import { question } from '../testing/fixtures.js';
 import { handlerFor, INPUT_HANDLERS } from './index.js';
 
-const options = [{ id: 'opt-a-0001', label: 'Cheese' }, { id: 'opt-b-0001', label: 'Olives' }];
+const options = [{ id: 'opt-a-0001', label: 'Cheese', value: 'cheese' }, { id: 'opt-b-0001', label: 'Olives', value: 'olives' }];
 
 describe('input handlers', () => {
   it('there is one handler for each type and nothing else', () => {
@@ -45,18 +45,18 @@ describe('input handlers', () => {
     expect(handlerFor('email').schema(q)).toMatchObject({ type: 'string', maxLength: 254 });
   });
 
-  it('choice fragments list the option ids', () => {
+  it('choice fragments list the option values', () => {
     const q = question('q-000001', { type: 'checkboxes', options });
-    expect(handlerFor('radio').schema(q)).toMatchObject({ type: 'string', enum: ['opt-a-0001', 'opt-b-0001'] });
-    expect(handlerFor('checkboxes').schema(q)).toMatchObject({ type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { enum: ['opt-a-0001', 'opt-b-0001'] } });
+    expect(handlerFor('radio').schema(q)).toMatchObject({ type: 'string', enum: ['cheese', 'olives'] });
+    expect(handlerFor('checkboxes').schema(q)).toMatchObject({ type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { enum: ['cheese', 'olives'] } });
     expect(handlerFor('radio').schema(question('q-000002'))).toMatchObject({ enum: [] });
   });
 
   it('an answer is shown as its labels', () => {
     const q = question('q-000001', { type: 'checkboxes', options });
-    expect(handlerFor('checkboxes').render(['opt-b-0001', 'opt-a-0001'], q)).toBe('Olives, Cheese');
-    expect(handlerFor('radio').render('opt-a-0001', q)).toBe('Cheese');
-    expect(handlerFor('radio').render('gone-000001', q)).toBe('gone-000001');
+    expect(handlerFor('checkboxes').render(['olives', 'cheese'], q)).toBe('Olives, Cheese');
+    expect(handlerFor('radio').render('cheese', q)).toBe('Cheese');
+    expect(handlerFor('radio').render('gone', q)).toBe('gone');
     expect(handlerFor('shortText').render('Hello', q)).toBe('Hello');
     expect(handlerFor('checkboxes').render(['x'], question('q-000003'))).toBe('x');
   });

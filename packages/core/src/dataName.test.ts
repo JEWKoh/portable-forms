@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveDataName } from './dataName.js';
+import { deriveDataName, deriveOptionValue } from './dataName.js';
 
 describe('data names', () => {
   it.each([
@@ -24,5 +24,23 @@ describe('data names', () => {
     const second = deriveDataName(long, new Set([first]));
     for (const name of [first, second]) expect(name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);
     expect(second).not.toBe(first);
+  });
+
+  it.each([
+    ['18 or over', '18_or_over'],
+    ['Under 18', 'under_18'],
+    ['  Café crème!  ', 'cafe_creme'],
+    ['日本語', 'option'],
+    ['', 'option'],
+  ])('T-QST-012: the option value of %j is %j and may start with a digit', (label, expected) => {
+    expect(deriveOptionValue(label, new Set())).toBe(expected);
+  });
+
+  it('T-QST-012: a taken option value gets a number, and the value stays within the pattern', () => {
+    expect(deriveOptionValue('Yes', new Set(['yes']))).toBe('yes_2');
+    expect(deriveOptionValue('Yes', new Set(['yes', 'yes_2']))).toBe('yes_3');
+    const long = deriveOptionValue('9'.repeat(200), new Set());
+    expect(long).toMatch(/^[a-z0-9][a-z0-9_]{0,63}$/);
+    expect(deriveOptionValue('9'.repeat(200), new Set([long]))).toMatch(/^[a-z0-9][a-z0-9_]{0,63}$/);
   });
 });

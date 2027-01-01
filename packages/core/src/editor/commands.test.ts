@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countLabel, questionCount } from '../format/limits.js';
-import type { Question } from '../format/types.js';
+import type { Form, Question } from '../format/types.js';
+import { publishForm } from '../publish.js';
 import { counter, emptyForm, formWithCount, question, ROOT_ID, withQuestions } from '../testing/fixtures.js';
 import { addQuestion, copyQuestion, deleteQuestion, editForm, editQuestion, moveQuestion } from './commands.js';
 
@@ -108,7 +109,7 @@ describe('editor commands', () => {
     const base = must(addQuestion(emptyForm(), { type: 'shortText', label: 'Name', id: 'q-000001' })).form;
     const renamed = must(editQuestion(base, 'q-000001', { label: 'Full name' }));
     expect((renamed.items['q-000001'] as Question).dataName).toBe('full_name');
-    const published = { ...renamed, status: 'published' as const, publishedVersion: 1 };
+    const published = { ...renamed, status: 'published' as const, publishedVersion: 1, frozenNames: { 'q-000001': { dataName: 'full_name' } } };
     const again = must(editQuestion(published, 'q-000001', { label: 'Surname' }));
     expect((again.items['q-000001'] as Question).dataName).toBe('full_name');
   });
@@ -177,5 +178,111 @@ describe('editor commands', () => {
     expect(questionCount(almost.form)).toBe(100);
     const refused = addQuestion(formWithCount(100), { type: 'shortText' });
     expect(!refused.ok && refused.code).toBe('E_LIMIT');
+  });
+
+  const NOW = '2027-01-01T10:00:00.000Z';
+
+  function publish(form: Form): Form {
+    const r = publishForm(form, NOW);
+    if (!r.ok) throw new Error(`publish refused: ${r.code}`);
+    return r.value.form;
+  }
+
+  function dataNameOf(form: Form, id: string): string {
+    return (form.items[id] as Question).dataName;
+  }
+
+  function optionsOf(form: Form, id: string): { label: string; value: string }[] {
+    return ((form.items[id] as Question).options ?? []).map((o) => ({ label: o.label, value: o.value }));
+  }
+
+  it('T-QST-010: a question added after the first publish follows its label until it is published itself', () => {
+    const ids = counter('new');
+    const first = publish(must(addQuestion(emptyForm(), { type: 'shortText', label: 'Name', id: 'q-000001' }, ids)).form);
+    const added = must(addQuestion(first, { type: 'shortText', label: 'Phone', id: 'q-000002' }, ids)).form;
+    expect(dataNameOf(added, 'q-000002')).toBe('phone');
+    const renamed = must(editQuestion(added, 'q-000002', { label: 'Mobile phone' }));
+    expect(dataNameOf(renamed, 'q-000002')).toBe('mobile_phone');
+    expect(dataNameOf(renamed, 'q-000001')).toBe('name');
+    const second = publish(renamed);
+    const later = must(editQuestion(second, 'q-000002', { label: 'Cell' }));
+    expect(dataNameOf(later, 'q-000002')).toBe('mobile_phone');
+    const oldOne = must(editQuestion(second, 'q-000001', { label: 'Surname' }));
+    expect(dataNameOf(oldOne, 'q-000001')).toBe('name');
+  });
+
+  it('T-QST-011: a name published for a question that was deleted is not given to a new question', () => {
+    const ids = counter('new');
+    const first = publish(must(addQuestion(emptyForm(), { type: 'email', label: 'Mail', id: 'q-000001' }, ids)).form);
+    const deleted = must(deleteQuestion(first, 'q-000001'));
+    const again = must(addQuestion(deleted, { type: 'email', label: 'Mail', id: 'q-000002' }, ids));
+    expect(dataNameOf(again.form, 'q-000002')).toBe('mail_2');
+    const third = must(addQuestion(again.form, { type: 'email', label: 'Mail', id: 'q-000003' }, ids));
+    expect(dataNameOf(third.form, 'q-000003')).toBe('mail_3');
+  });
+
+  it('T-QST-011: a rename or a copy also avoids a name frozen for another question', () => {
+    const ids = counter('new');
+    const first = publish(withQuestions(emptyForm(), question('q-000001', { label: 'Mail', dataName: 'mail' }), question('q-000002', { label: 'Other', dataName: 'other' })));
+    const deleted = must(deleteQuestion(first, 'q-000001'));
+    const renamed = must(addQuestion(deleted, { type: 'shortText', label: 'Something', id: 'q-000003' }, ids));
+    const edited = must(editQuestion(renamed.form, 'q-000003', { label: 'Mail' }));
+    expect(dataNameOf(edited, 'q-000003')).toBe('mail_2');
+    const copied = must(copyQuestion(deleted, 'q-000002', ids));
+    expect(dataNameOf(copied.form, copied.id)).toBe('other_2');
+  });
+
+  it('T-QST-011: a frozen question that is edited keeps its own name and does not count against itself', () => {
+    const first = publish(withQuestions(emptyForm(), question('q-000001', { label: 'Mail', dataName: 'mail' })));
+    expect(dataNameOf(must(editQuestion(first, 'q-000001', { label: 'Mail' })), 'q-000001')).toBe('mail');
+  });
+
+  it('T-QST-012: option values come from the labels, may start with a digit and are unique in the question', () => {
+    const ids = counter('new');
+    const added = must(addQuestion(emptyForm(), { type: 'radio', label: 'Age', id: 'q-000001' }, ids)).form;
+    expect(optionsOf(added, 'q-000001')).toEqual([{ label: 'Option 1', value: 'option_1' }, { label: 'Option 2', value: 'option_2' }]);
+    const edited = must(editQuestion(added, 'q-000001', { options: [{ label: '18 or over' }, { label: 'Under 18' }, { label: 'Under 18' }] }, ids));
+    expect(optionsOf(edited, 'q-000001')).toEqual([
+      { label: '18 or over', value: '18_or_over' },
+      { label: 'Under 18', value: 'under_18' },
+      { label: 'Under 18', value: 'under_18_2' },
+    ]);
+  });
+
+  it('T-QST-012: before the first publish an option value follows its label', () => {
+    const ids = counter('new');
+    const added = must(addQuestion(emptyForm(), { type: 'checkboxes', label: 'Toppings', id: 'q-000001' }, ids)).form;
+    const [a, b] = (added.items['q-000001'] as Question).options ?? [];
+    const edited = must(editQuestion(added, 'q-000001', { options: [{ id: a?.id ?? '', label: 'Cheese' }, { id: b?.id ?? '', label: 'Olives' }] }, ids));
+    expect(optionsOf(edited, 'q-000001')).toEqual([{ label: 'Cheese', value: 'cheese' }, { label: 'Olives', value: 'olives' }]);
+    const again = must(editQuestion(edited, 'q-000001', { options: [{ id: a?.id ?? '', label: 'Ham' }, { id: b?.id ?? '', label: 'Olives' }] }, ids));
+    expect(optionsOf(again, 'q-000001')).toEqual([{ label: 'Ham', value: 'ham' }, { label: 'Olives', value: 'olives' }]);
+  });
+
+  it('T-QST-012: after the publish the value stays, a deleted value is never used again, a new option follows its label', () => {
+    const ids = counter('new');
+    const added = must(addQuestion(emptyForm(), { type: 'radio', label: 'Age', id: 'q-000001' }, ids)).form;
+    const set = must(editQuestion(added, 'q-000001', { options: [{ id: 'opt-adult-01', label: '18 or over' }, { id: 'opt-minor-01', label: 'Under 18' }] }, ids));
+    const first = publish(set);
+    const relabelled = must(editQuestion(first, 'q-000001', { options: [{ id: 'opt-adult-01', label: 'Adult' }, { id: 'opt-minor-01', label: 'Under 18' }] }, ids));
+    expect(optionsOf(relabelled, 'q-000001')).toEqual([{ label: 'Adult', value: '18_or_over' }, { label: 'Under 18', value: 'under_18' }]);
+    const removed = must(editQuestion(relabelled, 'q-000001', { options: [{ id: 'opt-adult-01', label: 'Adult' }] }, ids));
+    const back = must(editQuestion(removed, 'q-000001', { options: [{ id: 'opt-adult-01', label: 'Adult' }, { label: 'Under 18' }] }, ids));
+    expect(optionsOf(back, 'q-000001')).toEqual([{ label: 'Adult', value: '18_or_over' }, { label: 'Under 18', value: 'under_18_2' }]);
+    const renamed = must(editQuestion(back, 'q-000001', { options: [{ id: 'opt-adult-01', label: 'Adult' }, { id: (back.items['q-000001'] as Question).options?.[1]?.id ?? '', label: 'Minor' }] }, ids));
+    expect(optionsOf(renamed, 'q-000001')[1]).toEqual({ label: 'Minor', value: 'minor' });
+    const second = publish(renamed);
+    const later = must(editQuestion(second, 'q-000001', { options: [{ id: 'opt-adult-01', label: 'Adult' }, { id: (back.items['q-000001'] as Question).options?.[1]?.id ?? '', label: 'Kid' }] }, ids));
+    expect(optionsOf(later, 'q-000001')[1]).toEqual({ label: 'Kid', value: 'minor' });
+  });
+
+  it('T-QST-012: a copy gets values from its own labels and is not frozen', () => {
+    const ids = counter('new');
+    const added = must(addQuestion(emptyForm(), { type: 'radio', label: 'Age', id: 'q-000001' }, ids)).form;
+    const set = must(editQuestion(added, 'q-000001', { options: [{ label: '18 or over' }, { label: 'Under 18' }] }, ids));
+    const copied = must(copyQuestion(publish(set), 'q-000001', ids));
+    expect(optionsOf(copied.form, copied.id)).toEqual([{ label: '18 or over', value: '18_or_over' }, { label: 'Under 18', value: 'under_18' }]);
+    const renamed = must(editQuestion(copied.form, copied.id, { label: 'Other' }));
+    expect(dataNameOf(renamed, copied.id)).toBe('other');
   });
 });

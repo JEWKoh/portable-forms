@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Version } from './format/types.js';
 import { answerLabels, jsonSchemaFor, validateAnswer } from './answer.js';
 import { publishForm } from './publish.js';
-import { NO, surveyForm, TOP_A, TOP_B, YES } from './testing/fixtures.js';
+import { emptyForm, question, withQuestions, NO_VALUE as NO, surveyForm, TOP_A_VALUE as TOP_A, TOP_B_VALUE as TOP_B, YES_VALUE as YES } from './testing/fixtures.js';
 
 function versionOf(): Version {
   const r = publishForm(surveyForm(), '2027-01-01T10:00:00.000Z');
@@ -91,7 +91,7 @@ describe('answer schema and check', () => {
 
   it('T-CND-010: an unknown name is E_VALIDATION, also the names of the prototype', () => {
     expect(codeOf({ enjoy: YES, stray: 'x' })).toBe('E_VALIDATION');
-    expect(codeOf(JSON.parse('{"enjoy":"opt-yes-01","__proto__":"x"}'))).toBe('E_VALIDATION');
+    expect(codeOf(JSON.parse('{"enjoy":"yes","__proto__":"x"}'))).toBe('E_VALIDATION');
     expect(codeOf({ enjoy: YES, constructor: 'x' })).toBe('E_VALIDATION');
   });
 
@@ -133,5 +133,40 @@ describe('answer schema and check', () => {
       mail: { question: 'Email', answer: 'a@b.example' },
     });
     expect(answerLabels(version.form, { stray: 'x' })).toEqual({});
+  });
+
+  it('T-CND-009: answers hold option values, an option id is not an answer', () => {
+    expect(validateAnswer(version, { enjoy: 'opt-yes-01' }).ok).toBe(false);
+    expect(validateAnswer(version, { enjoy: YES, toppings: ['opt-a-0001'] }).ok).toBe(false);
+    const schema = jsonSchemaFor(version) as { properties: Record<string, { enum?: string[]; items?: { enum: string[] } }> };
+    expect(schema.properties['enjoy']?.enum).toEqual(['yes', 'no']);
+    expect(schema.properties['toppings']?.items?.enum).toEqual(['cheese', 'olives']);
+  });
+
+  it.each(['radio', 'checkboxes'] as const)('T-CND-011: "none of" on %s stays hidden without an answer, in the schema too', (type) => {
+    const a = { id: 'opt-a-0001', label: 'A', value: '1_a' };
+    const b = { id: 'opt-b-0001', label: 'B', value: 'b' };
+    const form = withQuestions(
+      emptyForm(),
+      question('q-000001', { type, dataName: 'pick', options: [a, b] }),
+      question('q-000002', { dataName: 'why', required: true, condition: { questionId: 'q-000001', op: 'noneOf', values: [a.id] } }),
+    );
+    const r = publishForm(form, '2027-01-01T10:00:00.000Z');
+    if (!r.ok) throw new Error('setup');
+    const v = r.value.version;
+    const pick = (value: string): string | string[] => (type === 'radio' ? value : [value]);
+    expect(validateAnswer(v, {})).toEqual({ ok: true, value: {} });
+    const hidden = validateAnswer(v, { why: 'x' });
+    expect(!hidden.ok && hidden.code).toBe('E_HIDDEN_ANSWER');
+    expect(validateAnswer(v, { pick: pick('1_a') })).toEqual({ ok: true, value: { pick: pick('1_a') } });
+    expect(validateAnswer(v, { pick: pick('1_a'), why: 'x' }).ok).toBe(false);
+    expect(validateAnswer(v, { pick: pick('b') }).ok).toBe(false);
+    expect(validateAnswer(v, { pick: pick('b'), why: 'x' }).ok).toBe(true);
+    const cf = new Validator(v.answerSchema, '2020-12', false);
+    const ajv = new Ajv2020({ strict: true }).compile(v.answerSchema);
+    for (const [answer, expected] of [[{ why: 'x' }, false], [{}, true], [{ pick: pick('b') }, false], [{ pick: pick('b'), why: 'x' }, true], [{ pick: pick('1_a') }, true]] as [unknown, boolean][]) {
+      expect(cf.validate(answer).valid).toBe(expected);
+      expect(ajv(answer)).toBe(expected);
+    }
   });
 });

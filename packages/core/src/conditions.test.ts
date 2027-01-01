@@ -7,11 +7,13 @@ import { emptyForm, question, withQuestions } from './testing/fixtures.js';
 
 const YES = 'opt-yes-01';
 const NO = 'opt-no-001';
+const YES_V = 'yes';
+const NO_V = 'no';
 
 function enjoyForm(condition?: Condition): Form {
   return withQuestions(
     emptyForm(),
-    question('q-000001', { type: 'radio', label: 'Did you enjoy it?', dataName: 'enjoy', options: [{ id: YES, label: 'Yes' }, { id: NO, label: 'No' }] }),
+    question('q-000001', { type: 'radio', label: 'Did you enjoy it?', dataName: 'enjoy', options: [{ id: YES, label: 'Yes', value: YES_V }, { id: NO, label: 'No', value: NO_V }] }),
     question('q-000002', { label: 'What went wrong?', dataName: 'wrong', ...(condition ? { condition } : {}) }),
   );
 }
@@ -22,11 +24,12 @@ function shown(form: Form, answers: Record<string, string | string[]>, id: strin
 
 describe('conditions', () => {
   it.each([
-    ['is one of No', { questionId: 'q-000001', op: 'oneOf', values: [NO] }, { enjoy: NO }, true],
-    ['is one of No', { questionId: 'q-000001', op: 'oneOf', values: [NO] }, { enjoy: YES }, false],
-    ['is none of Yes', { questionId: 'q-000001', op: 'noneOf', values: [YES] }, { enjoy: NO }, true],
-    ['is none of Yes', { questionId: 'q-000001', op: 'noneOf', values: [YES] }, { enjoy: YES }, false],
-    ['is given', { questionId: 'q-000001', op: 'given' }, { enjoy: YES }, true],
+    ['is one of No', { questionId: 'q-000001', op: 'oneOf', values: [NO] }, { enjoy: NO_V }, true],
+    ['is one of No', { questionId: 'q-000001', op: 'oneOf', values: [NO] }, { enjoy: YES_V }, false],
+    ['is none of Yes', { questionId: 'q-000001', op: 'noneOf', values: [YES] }, { enjoy: NO_V }, true],
+    ['is none of Yes', { questionId: 'q-000001', op: 'noneOf', values: [YES] }, { enjoy: YES_V }, false],
+    ['is none of Yes', { questionId: 'q-000001', op: 'noneOf', values: [YES] }, {}, false],
+    ['is given', { questionId: 'q-000001', op: 'given' }, { enjoy: YES_V }, true],
     ['is given', { questionId: 'q-000001', op: 'given' }, {}, false],
   ] as [string, Condition, Record<string, string>, boolean][])('T-CND-001: %s with %j answer %j gives shown=%s', (_rule, condition, answers, expected) => {
     expect(shown(enjoyForm(condition), answers, 'q-000002')).toBe(expected);
@@ -47,13 +50,13 @@ describe('conditions', () => {
   it('T-CND-001: with checkboxes "one of" means at least one chosen value fits, and empty text is not given', () => {
     const form = withQuestions(
       emptyForm(),
-      question('q-000001', { type: 'checkboxes', dataName: 'toppings', options: [{ id: 'opt-a-0001', label: 'A' }, { id: 'opt-b-0001', label: 'B' }] }),
+      question('q-000001', { type: 'checkboxes', dataName: 'toppings', options: [{ id: 'opt-a-0001', label: 'A', value: 'a' }, { id: 'opt-b-0001', label: 'B', value: 'b' }] }),
       question('q-000002', { dataName: 'more', condition: { questionId: 'q-000001', op: 'oneOf', values: ['opt-b-0001'] } }),
       question('q-000003', { type: 'email', dataName: 'mail' }),
       question('q-000004', { dataName: 'why', condition: { questionId: 'q-000003', op: 'given' } }),
     );
-    expect(shown(form, { toppings: ['opt-a-0001', 'opt-b-0001'] }, 'q-000002')).toBe(true);
-    expect(shown(form, { toppings: ['opt-a-0001'] }, 'q-000002')).toBe(false);
+    expect(shown(form, { toppings: ['a', 'b'] }, 'q-000002')).toBe(true);
+    expect(shown(form, { toppings: ['a'] }, 'q-000002')).toBe(false);
     expect(shown(form, { toppings: [] }, 'q-000002')).toBe(false);
     expect(shown(form, { mail: '   ' }, 'q-000004')).toBe(false);
     expect(shown(form, { mail: 'a@b.example' }, 'q-000004')).toBe(true);
@@ -64,11 +67,11 @@ describe('conditions', () => {
       enjoyForm({ questionId: 'q-000001', op: 'oneOf', values: [NO] }),
       question('q-000003', { label: 'Tell us more', dataName: 'more', condition: { questionId: 'q-000002', op: 'given' } }),
     );
-    expect(visibleItems(form, { enjoy: YES, wrong: 'Too slow' })).toEqual(['q-000001']);
-    expect(visibleItems(form, { enjoy: NO })).toEqual(['q-000001', 'q-000002']);
-    expect(visibleItems(form, { enjoy: NO, wrong: 'Too slow' })).toEqual(['q-000001', 'q-000002', 'q-000003']);
+    expect(visibleItems(form, { enjoy: YES_V, wrong: 'Too slow' })).toEqual(['q-000001']);
+    expect(visibleItems(form, { enjoy: NO_V })).toEqual(['q-000001', 'q-000002']);
+    expect(visibleItems(form, { enjoy: NO_V, wrong: 'Too slow' })).toEqual(['q-000001', 'q-000002', 'q-000003']);
     // the middle answer still exists but its question is hidden, so the third stays hidden
-    expect(shown(form, { enjoy: YES, wrong: 'Too slow' }, 'q-000003')).toBe(false);
+    expect(shown(form, { enjoy: YES_V, wrong: 'Too slow' }, 'q-000003')).toBe(false);
   });
 
   it('T-CND-002: a "none of" question below a hidden question stays hidden', () => {
@@ -76,7 +79,7 @@ describe('conditions', () => {
       enjoyForm({ questionId: 'q-000001', op: 'oneOf', values: [NO] }),
       question('q-000003', { dataName: 'third', condition: { questionId: 'q-000002', op: 'given' } }),
     );
-    expect(shown(form, { enjoy: YES }, 'q-000003')).toBe(false);
+    expect(shown(form, { enjoy: YES_V }, 'q-000003')).toBe(false);
   });
 
   it('T-CND-003: a hidden required question is not required and its value is left out', () => {
@@ -84,14 +87,14 @@ describe('conditions', () => {
     const required = editQuestion(form, 'q-000002', { required: true });
     if (!required.ok) throw new Error('setup');
     const f = required.value;
-    expect(requiredQuestions(f, { enjoy: YES })).toEqual([]);
-    expect(requiredQuestions(f, { enjoy: NO })).toEqual(['q-000002']);
-    expect(stripHidden(f, { enjoy: YES, wrong: 'Too slow' })).toEqual({ enjoy: YES });
-    expect(stripHidden(f, { enjoy: NO, wrong: 'Too slow' })).toEqual({ enjoy: NO, wrong: 'Too slow' });
+    expect(requiredQuestions(f, { enjoy: YES_V })).toEqual([]);
+    expect(requiredQuestions(f, { enjoy: NO_V })).toEqual(['q-000002']);
+    expect(stripHidden(f, { enjoy: YES_V, wrong: 'Too slow' })).toEqual({ enjoy: YES_V });
+    expect(stripHidden(f, { enjoy: NO_V, wrong: 'Too slow' })).toEqual({ enjoy: NO_V, wrong: 'Too slow' });
   });
 
   it('T-CND-003: names that are no question are kept by stripHidden so the caller can refuse them', () => {
-    expect(stripHidden(enjoyForm(), { enjoy: YES, stray: 'x' })).toEqual({ enjoy: YES, stray: 'x' });
+    expect(stripHidden(enjoyForm(), { enjoy: YES_V, stray: 'x' })).toEqual({ enjoy: YES_V, stray: 'x' });
   });
 
   it('T-CND-007: deleting the earlier question is allowed and the dependant is named', () => {
@@ -121,7 +124,7 @@ describe('conditions', () => {
   it('T-CND-007: other broken conditions are named too: itself, option gone, rule not possible, no values', () => {
     const form = withQuestions(
       emptyForm(),
-      question('q-000001', { type: 'radio', label: 'Pick', dataName: 'pick', options: [{ id: YES, label: 'Yes' }] }),
+      question('q-000001', { type: 'radio', label: 'Pick', dataName: 'pick', options: [{ id: YES, label: 'Yes', value: YES_V }] }),
       question('q-000002', { label: 'Self', dataName: 'self', condition: { questionId: 'q-000002', op: 'given' } }),
       question('q-000003', { label: 'Gone', dataName: 'gone', condition: { questionId: 'q-000001', op: 'oneOf', values: [NO] } }),
       question('q-000004', { label: 'Text source', dataName: 'textsrc' }),
@@ -158,5 +161,17 @@ describe('conditions', () => {
 
   it('T-CND-007: the order of questions is the order of the list', () => {
     expect(orderedQuestionIds(enjoyForm())).toEqual(['q-000001', 'q-000002']);
+  });
+
+  it('T-CND-011: "none of" on checkboxes stays hidden until something is chosen', () => {
+    const form = withQuestions(
+      emptyForm(),
+      question('q-000001', { type: 'checkboxes', dataName: 'toppings', options: [{ id: 'opt-a-0001', label: 'A', value: 'a' }, { id: 'opt-b-0001', label: 'B', value: 'b' }] }),
+      question('q-000002', { dataName: 'more', condition: { questionId: 'q-000001', op: 'noneOf', values: ['opt-a-0001'] } }),
+    );
+    expect(shown(form, {}, 'q-000002')).toBe(false);
+    expect(shown(form, { toppings: [] }, 'q-000002')).toBe(false);
+    expect(shown(form, { toppings: ['a'] }, 'q-000002')).toBe(false);
+    expect(shown(form, { toppings: ['b'] }, 'q-000002')).toBe(true);
   });
 });

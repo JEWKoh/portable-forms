@@ -26,6 +26,7 @@ describe('format versions', () => {
     const colour = form.items['q-000002'];
     expect(colour?.kind === 'question' && colour.type).toBe('radio');
     expect(colour?.kind === 'question' && colour.options?.map((o) => o.label)).toEqual(['Red', 'Blue']);
+    expect(colour?.kind === 'question' && colour.options?.map((o) => o.value)).toEqual(['red', 'blue']);
     expect(form.revision).toBe(3);
   });
 
