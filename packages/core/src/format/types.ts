@@ -10,6 +10,8 @@ export function isInputType(value: unknown): value is InputType {
 export interface Option {
   id: string;
   label: string;
+  /** Made from the label. Answers hold it. Follows the label until the question is published, then it is frozen (D-21). */
+  value: string;
 }
 
 /** Shown when the earlier question `questionId` has an answer that fits. No condition means always shown. */
@@ -41,6 +43,12 @@ export interface Container {
 
 export type Item = Question | Container;
 
+/** What was published for one question id: its data name and the values of its options, for good. */
+export interface FrozenName {
+  dataName: string;
+  options?: Record<string, string>;
+}
+
 export type FormStatus = 'draft' | 'published' | 'closed';
 
 export interface Form {
@@ -56,6 +64,8 @@ export interface Form {
   updatedAt?: string;
   /** Id of the top container. */
   root: string;
+  /** Owned by the store, written by publishing, never inside a version's copy of the form (D-21). */
+  frozenNames?: Record<string, FrozenName>;
   items: Record<string, Item>;
 }
 

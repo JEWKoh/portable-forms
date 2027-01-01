@@ -35,3 +35,8 @@ export function orderedQuestionIds(form: Form): string[] {
   walk(form.root);
   return out;
 }
+
+/** The values of the options with these ids. An id that is no option of the question is left out. */
+export function optionValues(question: Question, ids: readonly string[] | undefined): string[] {
+  return (question.options ?? []).filter((o) => ids?.includes(o.id) === true).map((o) => o.value);
+}

@@ -1,8 +1,8 @@
 import type { Problem } from './errors.js';
-import { getQuestion, orderedQuestionIds } from './format/access.js';
+import { getQuestion, optionValues, orderedQuestionIds } from './format/access.js';
 import type { Condition, Form, InputType, Question } from './format/types.js';
 
-/** Answers by data name. Text for text, email and radio (an option id for radio), a list of option ids for checkboxes. */
+/** Answers by data name. Text for text, email and radio (an option value for radio), a list of option values for checkboxes. */
 export type Answers = Record<string, string | string[]>;
 
 type Op = Condition['op'];
@@ -29,7 +29,9 @@ function isGiven(value: string | string[] | undefined): boolean {
 function holds(condition: Condition, source: Question, answers: Answers): boolean {
   const value = valueOf(answers, source.dataName);
   if (condition.op === 'given') return isGiven(value);
-  const values = condition.values ?? [];
+  // "None of" waits for an answer, so a question is not shown for something nobody answered.
+  if (condition.op === 'noneOf' && !isGiven(value)) return false;
+  const values = optionValues(source, condition.values);
   const any = chosen(value).some((v) => values.includes(v));
   return condition.op === 'oneOf' ? any : !any;
 }

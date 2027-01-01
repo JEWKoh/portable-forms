@@ -1,5 +1,5 @@
 import { CoreError, fail, failWith, ok, type Result } from '../errors.js';
-import { deriveDataName } from '../dataName.js';
+import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import type { Form } from './types.js';
 
 export const FORMAT_VERSION = 1;
@@ -36,7 +36,12 @@ function v0ToV1(doc: Doc): Doc {
     names.add(dataName);
     const question: Doc = { ...more, id, kind: 'question', type: V0_TYPES[String(type)] ?? 'shortText', label, required: entry['required'] === true, dataName };
     if (Array.isArray(options)) {
-      question['options'] = (options as unknown[]).map((o, i) => ({ id: `option-${i + 1}-${id}`.slice(0, 64), label: String(o) }));
+      const values = new Set<string>();
+      question['options'] = (options as unknown[]).map((o, i) => {
+        const value = deriveOptionValue(String(o), values);
+        values.add(value);
+        return { id: `option-${i + 1}-${id}`.slice(0, 64), label: String(o), value };
+      });
     }
     items[id] = question;
     children.push(id);

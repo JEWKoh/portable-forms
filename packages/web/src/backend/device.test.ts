@@ -236,7 +236,7 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     const published = await backend.publishForm(form.id, made.revision);
     const version = (await store.get('versions', `${form.id}:1`))?.doc as { form: Form };
     const soup = Object.values(version.form.items).flatMap((i) => (i.kind === 'question' ? (i.options ?? []) : [])).find((o) => o.label === 'Soup');
-    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: soup?.id ?? '' } });
+    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: soup?.value ?? '' } });
     await backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: {} });
     const page = await backend.listAnswers(form.id);
     expect(page.items.map((a) => a.id)).toEqual(['answer-00002', 'answer-00001']);

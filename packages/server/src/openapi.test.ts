@@ -27,7 +27,7 @@ describe('responses match openapi.yaml', () => {
 
   it('T-API-001: every endpoint, in success and in error, answers as the contract says', async () => {
     const t = await makeApp({ step: 1 });
-    const enjoy = question('q-enjoy-0001', { type: 'radio', label: 'Did you enjoy it?', dataName: 'enjoy', required: true, options: [{ id: YES, label: 'Yes' }, { id: NO, label: 'No' }] });
+    const enjoy = question('q-enjoy-0001', { type: 'radio', label: 'Did you enjoy it?', dataName: 'enjoy', required: true, options: [{ id: YES, label: 'Yes', value: 'yes' }, { id: NO, label: 'No', value: 'no' }] });
     const wrong = question('q-wrong-0001', { label: 'What went wrong?', dataName: 'wrong', required: true, condition: { questionId: enjoy.id, op: 'oneOf', values: [NO] } });
 
     expect((await checked(t, 'GET', '/api/health')).as<{ step: number }>().step).toBe(1);
@@ -54,10 +54,10 @@ describe('responses match openapi.yaml', () => {
     await checked(t, 'GET', `/api/forms/${FORM}/versions/1`);
     await checked(t, 'GET', `/api/forms/${FORM}/versions/7`);
     await checked(t, 'GET', `/api/public/forms/${FORM}`);
-    const answer = { id: id(1), version: 1, values: { enjoy: NO, wrong: 'Cold' } };
+    const answer = { id: id(1), version: 1, values: { enjoy: 'no', wrong: 'Cold' } };
     expect((await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: answer })).status).toBe(201);
     expect((await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: answer })).status).toBe(200);
-    await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { ...answer, values: { enjoy: YES, wrong: 'x' } } });
+    await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { ...answer, values: { enjoy: 'yes', wrong: 'x' } } });
     await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(2), version: 1, values: { enjoy: { a: 1 } } } });
     await checked(t, 'GET', `/api/forms/${FORM}/answers`);
     await checked(t, 'GET', `/api/forms/form-zzzz-0009/answers`);

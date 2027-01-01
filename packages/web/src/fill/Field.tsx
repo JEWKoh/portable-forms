@@ -55,10 +55,10 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
               <input
                 type={question.type === 'radio' ? 'radio' : 'checkbox'}
                 name={id}
-                checked={chosen.includes(option.id)}
+                checked={chosen.includes(option.value)}
                 onChange={() => {
-                  if (question.type === 'radio') store.set(question.id, option.id);
-                  else store.set(question.id, options.map((o) => o.id).filter((oid) => (oid === option.id ? !chosen.includes(oid) : chosen.includes(oid))));
+                  if (question.type === 'radio') store.set(question.id, option.value);
+                  else store.set(question.id, options.map((o) => o.value).filter((v) => (v === option.value ? !chosen.includes(v) : chosen.includes(v))));
                 }}
               />
               <span>{option.label}</span>

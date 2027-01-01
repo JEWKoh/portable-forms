@@ -14,7 +14,7 @@ async function withAnswers(count: number) {
   await backend.publishForm(form.id, made.revision);
   const version = await backend.getPublicForm(form.id);
   const soup = Object.values(version.form.items).flatMap((i) => (i.kind === 'question' ? (i.options ?? []) : [])).find((o) => o.label === 'Soup');
-  for (let i = 1; i <= count; i++) await backend.sendAnswer(form.id, { id: `answer-${String(i).padStart(5, '0')}`, version: 1, values: { main_dish: soup?.id ?? '', name: `Guest ${i}` } });
+  for (let i = 1; i <= count; i++) await backend.sendAnswer(form.id, { id: `answer-${String(i).padStart(5, '0')}`, version: 1, values: { main_dish: soup?.value ?? '', name: `Guest ${i}` } });
   return { backend, form };
 }
 

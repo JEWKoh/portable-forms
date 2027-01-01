@@ -17,7 +17,7 @@ export interface InputHandler {
   normalise(value: unknown, question: Question): AnswerValue | undefined;
   /** JSON Schema of one answer to this question. */
   schema(question: Question): JsonSchema;
-  /** JSON Schema that holds when the answer is one of these option ids. undefined where the type has no such rule. */
+  /** JSON Schema that holds when the answer is the value of one of these option ids. undefined where the type has no such rule. */
   oneOfSchema(question: Question, values: Condition['values']): JsonSchema | undefined;
   /** The answer as text for people, with option labels. */
   render(value: AnswerValue, question: Question): string;

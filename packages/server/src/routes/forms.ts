@@ -8,7 +8,7 @@ export interface Context {
   now: () => Date;
 }
 
-const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'items']);
+const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'frozenNames', 'items']);
 
 /** The form of a body: an object with a format number, only known keys, then the core rules. */
 function bodyForm(body: unknown): Form {
@@ -56,6 +56,7 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     const time = now().toISOString();
     const doc = docOf({ ...sent, status: 'draft' }, 1, time);
     delete doc['publishedVersion'];
+    delete doc['frozenNames'];
     doc['createdAt'] = time;
     const made = await store.create('forms', { id: sent.id, doc });
     if (made.created) return send(reply, 201, readForm(made.record));
@@ -84,6 +85,9 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     const next: Form = { ...sent, status: stored.status };
     if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
     else delete next.publishedVersion;
+    // The names belong to the store. What a client sends is ignored (D-21).
+    if (stored.frozenNames !== undefined) next.frozenNames = stored.frozenNames;
+    else delete next.frozenNames;
     const done = await store.replace('forms', id, revision, docOf(next, revision + 1, now().toISOString()));
     if (!done.ok) throw new HttpProblem(done.reason === 'conflict' ? 'E_CONFLICT' : 'E_NOT_FOUND', 'The form was saved by someone else since you opened it.');
     return send(reply, 200, readForm(done.record));

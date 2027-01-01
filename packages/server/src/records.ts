@@ -54,7 +54,7 @@ export function sameContent(a: unknown, b: unknown): boolean {
 /** The part of a form the client owns. The server owns revision, status, published version and times. */
 export function clientContent(form: Form | Doc): Doc {
   const rest: Doc = { ...form };
-  for (const key of ['revision', 'status', 'publishedVersion', 'createdAt', 'updatedAt']) delete rest[key];
+  for (const key of ['revision', 'status', 'publishedVersion', 'frozenNames', 'createdAt', 'updatedAt']) delete rest[key];
   return rest;
 }
 

@@ -57,7 +57,7 @@ function stable(value: unknown): string {
 /** The part of a form the designer owns. The store owns revision, status, published version and times. */
 function clientContent(form: Form): Doc {
   const rest: Doc = { ...form };
-  for (const key of ['revision', 'status', 'publishedVersion', 'createdAt', 'updatedAt']) delete rest[key];
+  for (const key of ['revision', 'status', 'publishedVersion', 'frozenNames', 'createdAt', 'updatedAt']) delete rest[key];
   return rest;
 }
 
@@ -188,6 +188,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const time = stamp();
         const doc = withRevision({ ...sent, status: 'draft' }, 1, time);
         delete doc['publishedVersion'];
+        delete doc['frozenNames'];
         doc['createdAt'] = time;
         const made = await store.create('forms', { id: sent.id, doc });
         const stored = readForm(made.record);
@@ -209,6 +210,9 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const next: Form = { ...sent, status: stored.status };
         if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
         else delete next.publishedVersion;
+        // The names belong to the store. What the editor sends is ignored (D-21).
+        if (stored.frozenNames !== undefined) next.frozenNames = stored.frozenNames;
+        else delete next.frozenNames;
         const done = await store.replace('forms', sent.id, revision, withRevision(next, revision + 1, stamp()));
         if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
         return readForm(done.record);

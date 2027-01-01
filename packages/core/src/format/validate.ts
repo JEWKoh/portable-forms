@@ -7,6 +7,7 @@ import { isInputType, type Form } from './types.js';
 
 const DATA_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const STATUSES = ['draft', 'published', 'closed'];
+const OPTION_VALUE = /^[a-z0-9][a-z0-9_]{0,63}$/;
 const OPS = ['oneOf', 'noneOf', 'given'];
 
 type Doc = Record<string, unknown>;
@@ -22,9 +23,12 @@ function text(value: unknown, min: number, max: number): boolean {
 function validOptions(options: unknown): boolean {
   if (!Array.isArray(options) || options.length > 50) return false;
   const ids = new Set<string>();
+  const values = new Set<string>();
   for (const o of options as unknown[]) {
     if (!isRecord(o) || typeof o['id'] !== 'string' || !ID_PATTERN.test(o['id']) || ids.has(o['id']) || !text(o['label'], 1, 200)) return false;
+    if (typeof o['value'] !== 'string' || !OPTION_VALUE.test(o['value']) || values.has(o['value'])) return false;
     ids.add(o['id']);
+    values.add(o['value']);
   }
   return true;
 }
@@ -95,7 +99,51 @@ export function validateForm(form: unknown): Problem[] {
       if (isRecord(item) && item['kind'] === 'question' && !reached.has(key)) add(key, 'orphan', 'A question is in no list.');
     }
   }
+  validateFrozen(form['frozenNames'], items, add);
   return out;
+}
+
+type Add = (path: string, rule: string, message: string) => void;
+
+function frozenEntries(value: unknown): Map<string, { dataName: string; options: Record<string, string> }> | undefined {
+  if (!isRecord(value)) return undefined;
+  const out = new Map<string, { dataName: string; options: Record<string, string> }>();
+  for (const [id, entry] of Object.entries(value)) {
+    if (!isRecord(entry) || typeof entry['dataName'] !== 'string' || !DATA_NAME.test(entry['dataName'])) return undefined;
+    const options = entry['options'];
+    if (options !== undefined && (!isRecord(options) || !Object.values(options).every((v) => typeof v === 'string' && OPTION_VALUE.test(v)))) return undefined;
+    out.set(id, { dataName: entry['dataName'], options: (options ?? {}) as Record<string, string> });
+  }
+  return out;
+}
+
+/** What was published stays (D-21): a name belongs to its question id for good, an option value to its option id. */
+function validateFrozen(value: unknown, items: Doc, add: Add): void {
+  if (value === undefined) return;
+  const frozen = frozenEntries(value);
+  if (!frozen) {
+    add('frozenNames', 'frozenNames', 'The frozen names must be an object of data names and option values.');
+    return;
+  }
+  const owners = new Map<string, string>();
+  for (const [id, entry] of frozen) owners.set(entry.dataName, id);
+  for (const [id, item] of Object.entries(items)) {
+    if (!isRecord(item) || item['kind'] !== 'question' || typeof item['dataName'] !== 'string') continue;
+    const mine = frozen.get(id);
+    const owner = owners.get(item['dataName']);
+    if (mine ? mine.dataName !== item['dataName'] : owner !== undefined) {
+      add(`items.${id}.dataName`, 'frozen', 'A data name that was published belongs to its question for good.');
+    }
+    if (!mine || !Array.isArray(item['options'])) continue;
+    for (const o of item['options'] as unknown[]) {
+      if (!isRecord(o) || typeof o['id'] !== 'string' || typeof o['value'] !== 'string') continue;
+      const kept = Object.hasOwn(mine.options, o['id']) ? mine.options[o['id']] : undefined;
+      const reused = Object.entries(mine.options).some(([optionId, v]) => v === o['value'] && optionId !== o['id']);
+      if (kept === undefined ? reused : kept !== o['value']) {
+        add(`items.${id}.options.${o['id']}.value`, 'frozen', 'An option value that was published belongs to its option for good.');
+      }
+    }
+  }
 }
 
 function validateQuestion(q: Doc, id: string, names: Set<string>, add: (path: string, rule: string, message: string) => void): void {

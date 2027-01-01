@@ -20,7 +20,7 @@ function conditionSchema(q: Question, source: Question): JsonSchema {
   if (c?.op === 'given') return present(name);
   const match = handlerFor(source.type).oneOfSchema(source, c?.values);
   const oneOf: JsonSchema = { type: 'object', required: [name], properties: { [name]: match ?? {} } };
-  return c?.op === 'noneOf' ? { not: oneOf } : oneOf;
+  return c?.op === 'noneOf' ? { allOf: [present(name), { not: oneOf }] } : oneOf;
 }
 
 /** The fragments that must all hold for q to be shown: its own condition and those of the chain above it. false = never shown. */

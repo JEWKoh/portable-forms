@@ -78,7 +78,7 @@ describe('form check', () => {
   });
 
   it('choice questions need options, text questions must not have them, the description is limited', () => {
-    const form = withQuestions(emptyForm(), question('q-000001', { type: 'radio' }), question('q-000002', { type: 'shortText', options: [{ id: 'opt-a-0001', label: 'A' }] }));
+    const form = withQuestions(emptyForm(), question('q-000001', { type: 'radio' }), question('q-000002', { type: 'shortText', options: [{ id: 'opt-a-0001', label: 'A', value: 'a' }] }));
     const found = problems({ ...form, description: 'x'.repeat(2001) });
     expect(found).toEqual(expect.arrayContaining(['q-000001:options', 'q-000002:options', 'description:length']));
   });

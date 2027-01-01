@@ -1,4 +1,4 @@
-import { deriveDataName } from '../dataName.js';
+import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
 import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
@@ -21,10 +21,27 @@ function isChoice(type: InputType): boolean {
   return type === 'radio' || type === 'checkboxes';
 }
 
+/** The names a question may not take: those of the other questions and those frozen for other question ids (D-21). */
 function usedNames(form: Form, except?: string): Set<string> {
   const names = new Set<string>();
   for (const item of Object.values(form.items)) if (item.kind === 'question' && item.id !== except) names.add(item.dataName);
+  for (const [id, frozen] of Object.entries(form.frozenNames ?? {})) if (id !== except) names.add(frozen.dataName);
   return names;
+}
+
+/**
+ * Options with their values. A frozen option keeps its value. The others get a value from their label, unique in the question
+ * and different from every frozen value of it, also those of deleted options.
+ */
+function withValues(options: { id: string; label: string }[], frozen: Record<string, string> | undefined): Option[] {
+  const taken = new Set(Object.values(frozen ?? {}));
+  return options.map((o) => {
+    const kept = frozen !== undefined && Object.hasOwn(frozen, o.id) ? frozen[o.id] : undefined;
+    if (kept !== undefined) return { id: o.id, label: o.label, value: kept };
+    const value = deriveOptionValue(o.label, taken);
+    taken.add(value);
+    return { id: o.id, label: o.label, value };
+  });
 }
 
 function withItems(form: Form, changes: Record<string, Item>, removed: string[] = []): Form {
@@ -65,7 +82,7 @@ export function addQuestion(form: Form, input: AddQuestionInput, ids: IdFn = new
   if (Object.hasOwn(form.items, id)) return fail('E_VALIDATION', id, 'unique', 'This id is already used.');
   const label = input.label?.trim() || DEFAULT_LABEL;
   const question: Question = { id, kind: 'question', type: input.type, label, required: false, dataName: deriveDataName(label, usedNames(form)) };
-  if (isChoice(input.type)) question.options = [1, 2].map((n) => ({ id: ids(), label: `Option ${n}` }));
+  if (isChoice(input.type)) question.options = withValues([1, 2].map((n) => ({ id: ids(), label: `Option ${n}` })), form.frozenNames?.[id]?.options);
   const inserted = insertAfter(form, question, input.afterId);
   return inserted.ok ? ok({ form: inserted.value, id }) : inserted;
 }
@@ -88,8 +105,8 @@ export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: 
     const label = patch.label.trim();
     if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'label', `The label needs 1 to ${MAX_LABEL} characters.`);
     next.label = label;
-    // The data name follows the label until the first publish. After that it is frozen (D-04).
-    if (form.publishedVersion === undefined) next.dataName = deriveDataName(label, usedNames(form, id));
+    // The data name follows the label until this question is published. After that it is frozen (D-04, D-21).
+    if (!Object.hasOwn(form.frozenNames ?? {}, id)) next.dataName = deriveDataName(label, usedNames(form, id));
   }
   if (patch.help !== undefined) {
     if (patch.help === null || patch.help === '') delete next.help;
@@ -101,16 +118,16 @@ export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: 
     if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
     if (patch.options.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
     const seen = new Set<string>();
-    const options: Option[] = [];
+    const listed: { id: string; label: string }[] = [];
     for (const o of patch.options) {
       const label = o.label.trim();
       const optionId = o.id ?? ids();
       if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
       if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
       seen.add(optionId);
-      options.push({ id: optionId, label });
+      listed.push({ id: optionId, label });
     }
-    next.options = options;
+    next.options = withValues(listed, form.frozenNames?.[id]?.options);
   }
   if (patch.condition !== undefined) {
     if (patch.condition === null) delete next.condition;
@@ -126,7 +143,7 @@ export function copyQuestion(form: Form, id: string, ids: IdFn = newId): Result<
   if (limit) return limit;
   const copyId = ids();
   const copy: Question = { ...original, id: copyId, dataName: deriveDataName(original.label, usedNames(form)) };
-  if (original.options) copy.options = original.options.map((o) => ({ id: ids(), label: o.label }));
+  if (original.options) copy.options = withValues(original.options.map((o) => ({ id: ids(), label: o.label })), undefined);
   const inserted = insertAfter(form, copy, id);
   return inserted.ok ? ok({ form: inserted.value, id: copyId }) : inserted;
 }
