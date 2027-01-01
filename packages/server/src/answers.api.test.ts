@@ -105,6 +105,21 @@ describe('public form and answers API on the memory store', () => {
     expect((await t.store.list('answers', { limit: 10 })).items).toHaveLength(1);
   });
 
+  it('T-FIL-005: a stored answer sent again after the form was closed gives 200 and the stored answer', async () => {
+    const t = await makeApp();
+    const form = await published(t);
+    const first = await send(t, id(1), { enjoy: YES });
+    await call(t.app, 'POST', `/api/forms/${FORM}/close`, { headers: ifMatch(form.revision) });
+    const again = await send(t, id(1), { enjoy: YES });
+    expect(again.status).toBe(200);
+    expect(again.as<Answer>()).toEqual(first.as<Answer>());
+    const other = await send(t, id(1), { enjoy: NO, wrong: 'The soup' });
+    expect(other.as<Problem>().code).toBe('E_FORM_CLOSED');
+    const fresh = await send(t, id(2), { enjoy: YES });
+    expect(fresh.as<Problem>().code).toBe('E_FORM_CLOSED');
+    expect((await t.store.list('answers', { limit: 10 })).items).toHaveLength(1);
+  });
+
   it('T-FIL-005: an answer id used again with other values gives E_CONFLICT and the first stays', async () => {
     const t = await makeApp();
     await published(t);

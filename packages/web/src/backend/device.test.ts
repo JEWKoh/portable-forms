@@ -124,6 +124,19 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await failure(backend.sendAnswer(form.id, { ...input, values: { main_dish: 'Salad' } }))).code).toBe('E_CONFLICT');
   });
 
+  it('T-FIL-005: a stored answer sent again after the form was closed returns the stored answer', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    const published = await backend.publishForm(form.id, made.revision);
+    const input = { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } };
+    const one = await backend.sendAnswer(form.id, input);
+    await backend.closeForm(form.id, published.revision);
+    expect(await backend.sendAnswer(form.id, input)).toEqual(one);
+    expect((await failure(backend.sendAnswer(form.id, { ...input, values: { main_dish: 'Salad' } }))).code).toBe('E_FORM_CLOSED');
+    expect((await failure(backend.sendAnswer(form.id, { ...input, id: 'answer-00002' }))).code).toBe('E_FORM_CLOSED');
+    expect((await backend.listAnswers(form.id)).items).toHaveLength(1);
+  });
+
   it('T-FIL-007: a closed form takes no answers', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     const made = await backend.createForm(form);

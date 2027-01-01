@@ -56,6 +56,14 @@ Feature: Filling a form
     When an answer with id "answer-001" arrives with other values
     Then the request is refused with code "E_CONFLICT"
 
+  @F-FIL-04
+  Scenario: Sending again after the form was closed returns the stored answer
+    Given an answer with id "answer-001" is stored
+    And the form is closed
+    When the same answer arrives again
+    Then the stored answer is returned
+    And one answer is stored
+
   @F-FIL-05
   Scenario: A draft has no fill page
     Given a form that was never published
