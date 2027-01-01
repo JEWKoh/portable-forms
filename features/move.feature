@@ -75,6 +75,14 @@ Feature: Moving questions and sections
     And an Undo button is shown
 
   @F-MOV-04
+  Scenario: Drag with a finger
+    When the designer pulls the handle of "One" with a finger at once, or rests on it for 250 ms
+    Then the drag starts and no text is selected
+    And a label with the name follows the finger and the nearest place is marked
+    And the page scrolls by itself near its top and bottom edge
+    And a drop up to 30 px beside a place counts for it
+
+  @F-MOV-04
   Scenario: A drop on a place that is not lit changes nothing
     When the designer drops "One" outside every lit place
     Then the list is as before

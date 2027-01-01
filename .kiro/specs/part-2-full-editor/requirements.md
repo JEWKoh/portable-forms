@@ -67,6 +67,9 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 - R2. WHEN the question is dropped on a lit place THE editor SHALL move it there through the move command and show an Undo button for the move.
 - R3. WHEN the question is dropped elsewhere, or the drag is cancelled THE editor SHALL change nothing.
 - R4. THE order in the list SHALL be the same after a reload as after the drop.
+- R5. WHEN a finger pulls the handle THE drag SHALL start at once, and it SHALL also start when the finger rests on the handle for 250 ms. THE handle SHALL refuse the touch itself so that a long press selects no text, and it SHALL be 44 px wide and high.
+- R6. WHILE a question is dragged THE editor SHALL show a label with its name that follows the pointer, mark the nearest place, make the places low so that a long form fits, and scroll the page by itself within 80 px of its top and bottom edge.
+- R7. WHEN the question is dropped up to 30 px beside a place THE drop SHALL count for that place. A drop farther away changes nothing.
 
 ### F-MOV-05: Up and down buttons   (Part 2)
 
