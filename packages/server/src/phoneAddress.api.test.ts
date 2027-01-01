@@ -53,7 +53,8 @@ describe('T-PHC-001 T-ADR-001: the phone and the address on the server', () => {
     ['home', { lines: '12 Example Road', postalCode: '12345' }],
     ['home', { postalCode: '123456' }],
     ['abroad', { country: 'XX', lines: 'x' }],
-    ['abroad', { country: 'GB' }],
+    // Another country than the start country (GB) alone needs the address. GB alone is no answer (see below).
+    ['abroad', { country: 'US' }],
   ])('%s %j is refused with E_VALIDATION, and nothing is stored', async (name, value) => {
     const t = await ready();
     const r = await send(t, { ...GOOD, [name]: value });
