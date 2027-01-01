@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerGate, countAnswers } from './answerGate.js';
+import { answerGate, answerPlace, countAnswers } from './answerGate.js';
 import { createMemoryStore } from './store/memory.js';
 
 const NOW = '2028-03-01T17:00:00.000Z';
@@ -68,5 +68,33 @@ describe('counting stored answers', () => {
     const before = await countAnswers(store, 'form-00000A', 10);
     await store.delete('answers', 'answer-00000');
     expect(before - (await countAnswers(store, 'form-00000A', 10))).toBe(1);
+  });
+});
+
+describe('the place of an answer', () => {
+  async function storeWith(n: number): Promise<ReturnType<typeof createMemoryStore>> {
+    const store = createMemoryStore();
+    for (let i = 0; i < n; i++) await store.create('answers', { id: `answer-${String(i).padStart(5, '0')}`, formId: 'form-00000A', doc: {} });
+    await store.create('answers', { id: 'answer-other', formId: 'form-00000B', doc: {} });
+    return store;
+  }
+
+  it('T-CLS-003: the place is the number of answers of the form that were stored before it', async () => {
+    const store = await storeWith(5);
+    expect(await answerPlace(store, 'form-00000A', 'answer-00000', 100)).toBe(0);
+    expect(await answerPlace(store, 'form-00000A', 'answer-00003', 100)).toBe(3);
+    expect(await answerPlace(store, 'form-00000A', 'answer-00004', 100)).toBe(4);
+  });
+
+  it('T-CLS-003: an answer of another form or a missing one has no older answer', async () => {
+    const store = await storeWith(3);
+    expect(await answerPlace(store, 'form-00000A', 'answer-other', 100)).toBe(0);
+    expect(await answerPlace(store, 'form-00000A', 'answer-nothing', 100)).toBe(0);
+  });
+
+  it('T-CLS-003: counting stops at the wanted number and follows pages of 1000', async () => {
+    const store = await storeWith(2500);
+    expect(await answerPlace(store, 'form-00000A', 'answer-02499', 5000)).toBe(2499);
+    expect(await answerPlace(store, 'form-00000A', 'answer-02499', 3)).toBeGreaterThanOrEqual(3);
   });
 });

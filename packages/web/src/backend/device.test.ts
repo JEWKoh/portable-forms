@@ -386,6 +386,277 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect(read.formatVersion).toBe(2);
     expect(read.items['question-0001']).toMatchObject({ kind: 'question', type: 'shortText', label: 'Main dish' });
   });
+
+  const minutes = (n: number): void => void (clock += n * 60_000);
+  const kinds = async (id: string): Promise<string[]> => (await backend.listHistory(id)).items.map((e) => e.kind);
+
+  /** The same steps as the server tests, so the same entries come out (F-HIS-01 R4). */
+  it('T-HIS-007: create, save and publish write entries, newest first, and the list holds no snapshot', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    minutes(1);
+    const saved = await backend.saveForm({ ...made, title: 'Lunch orders' }, made.revision);
+    minutes(1);
+    await backend.publishForm(form.id, saved.revision);
+    const page = await backend.listHistory(form.id);
+    expect(page.items.map((e) => e.kind)).toEqual(['publish', 'edit', 'create']);
+    expect(page.items[0]).toMatchObject({ formId: form.id, version: 1, closed: true, summary: ['Published version 1'] });
+    expect(page.items[2]?.summary).toEqual(['Form created']);
+    for (const item of page.items) expect(item).not.toHaveProperty('form');
+    expect(page.nextCursor).toBeNull();
+  });
+
+  it('T-HIS-007: saves under ten minutes apart are one entry that keeps its start, a later save is a new entry', async () => {
+    const { form } = buildForm('Lunch order', []);
+    let current = await backend.createForm(form);
+    minutes(1);
+    current = await backend.saveForm({ ...current, title: 'One' }, current.revision);
+    minutes(5);
+    current = await backend.saveForm({ ...current, title: 'Two' }, current.revision);
+    expect(await kinds(form.id)).toEqual(['edit', 'create']);
+    const open = (await backend.listHistory(form.id)).items[0];
+    expect(open?.closed).toBe(false);
+    expect(Date.parse(open?.at ?? '') - Date.parse(open?.startedAt ?? '')).toBeGreaterThan(5 * 60_000);
+    minutes(11);
+    await backend.saveForm({ ...current, title: 'Three' }, current.revision);
+    expect(await kinds(form.id)).toEqual(['edit', 'edit', 'create']);
+  });
+
+  it('T-HIS-007: the list is paged, and one entry is read with its snapshot', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    let current = await backend.createForm(form);
+    for (let n = 1; n <= 3; n++) {
+      minutes(11);
+      current = await backend.saveForm({ ...current, title: `Title ${n}` }, current.revision);
+    }
+    const first = await backend.listHistory(form.id, undefined, 3);
+    expect(first.items).toHaveLength(3);
+    const second = await backend.listHistory(form.id, first.nextCursor ?? undefined, 3);
+    expect(second.items.map((e) => e.kind)).toEqual(['create']);
+    expect(second.nextCursor).toBeNull();
+    const entry = await backend.getHistoryEntry(form.id, first.items[0]?.id ?? '');
+    expect(entry.form.title).toBe('Title 3');
+    expect(entry.form.frozenNames).toBeUndefined();
+    expect((await failure(backend.getHistoryEntry(form.id, 'entry-nothing-01'))).code).toBe('E_NOT_FOUND');
+    expect((await failure(backend.getHistoryEntry(form.id, 'x'))).code).toBe('E_NOT_FOUND');
+    expect((await failure(backend.listHistory('missing-form-1'))).code).toBe('E_NOT_FOUND');
+  });
+
+  it('T-HIS-007: every publish entry stays and of the others the newest 50', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    let current = await backend.createForm(form);
+    minutes(11);
+    current = await backend.publishForm(form.id, current.revision);
+    for (let n = 1; n <= 55; n++) {
+      minutes(11);
+      current = await backend.saveForm({ ...current, title: `Title ${n}` }, current.revision);
+    }
+    const items: Awaited<ReturnType<FormsBackend['listHistory']>>['items'] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await backend.listHistory(form.id, cursor, 100);
+      items.push(...page.items);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor !== undefined);
+    expect(items.filter((e) => e.kind === 'publish')).toHaveLength(1);
+    expect(items.filter((e) => e.kind !== 'publish')).toHaveLength(50);
+  });
+
+  it('T-HIS-004: a form made with Part 1 (format 1, no history) opens with an empty history, the first save adds the first entry', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
+    const read = await backend.getForm(form.id);
+    expect(read.formatVersion).toBe(2);
+    expect(await backend.listHistory(form.id)).toEqual({ items: [], nextCursor: null });
+    await backend.saveForm({ ...read, title: 'Renamed' }, read.revision);
+    expect(await kinds(form.id)).toEqual(['edit']);
+  });
+
+  it('T-HIS-006: deleting a form deletes its history and leaves the history of other forms, a repeated delete removes what is left', async () => {
+    const a = buildForm('First', [], 'aaa');
+    const b = buildForm('Second', [], 'bbb');
+    await backend.createForm(a.form);
+    await backend.createForm(b.form);
+    await backend.deleteForm(a.form.id);
+    expect((await store.list('history', { limit: 10, formId: a.form.id })).items).toEqual([]);
+    expect((await store.list('history', { limit: 10, formId: b.form.id })).items).toHaveLength(1);
+    expect((await failure(backend.listHistory(a.form.id))).code).toBe('E_NOT_FOUND');
+    await store.create('history', { id: 'entry-left-0001', formId: a.form.id, doc: {} });
+    await backend.deleteForm(a.form.id);
+    expect((await store.list('history', { limit: 10, formId: a.form.id })).items).toEqual([]);
+    expect((await failure(backend.deleteForm(a.form.id))).code).toBe('E_NOT_FOUND');
+  });
+
+  it('T-HIS-009: a history write that fails does not fail the save or the publish', async () => {
+    const refuse = (): Promise<never> => Promise.reject(new Error('history failed'));
+    const failing: Store = { ...store, get: (c, id) => (c === 'history' ? refuse() : store.get(c, id)), list: (c, o) => (c === 'history' ? refuse() : store.list(c, o)), create: (c, i) => (c === 'history' ? refuse() : store.create(c, i)), replace: (c, id, r, d) => (c === 'history' ? refuse() : store.replace(c, id, r, d)) };
+    const other = createDeviceBackend(failing, () => new Date((clock += 1000)));
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await other.createForm(form);
+    const saved = await other.saveForm({ ...made, title: 'Changed' }, made.revision);
+    const live = await other.publishForm(form.id, saved.revision);
+    expect(live).toMatchObject({ status: 'published', title: 'Changed', revision: 3 });
+    expect((await store.list('history', { limit: 10, formId: form.id })).items).toEqual([]);
+  });
+
+  it('T-RST-001: a restore makes the snapshot the draft, adds a restore entry, raises the revision and removes no entry', async () => {
+    const { form } = buildForm('First title', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    minutes(1);
+    const changed = await backend.saveForm({ ...made, title: 'Second title' }, made.revision);
+    minutes(30);
+    const before = (await backend.listHistory(form.id)).items;
+    const target = before.find((e) => e.kind === 'create');
+    const restored = await backend.restoreHistoryEntry(form.id, target?.id ?? '', changed.revision);
+    expect(restored).toMatchObject({ id: form.id, title: 'First title', status: 'draft', revision: changed.revision + 1 });
+    expect(restored.createdAt).toBe(changed.createdAt);
+    expect((await backend.getForm(form.id)).title).toBe('First title');
+    const after = (await backend.listHistory(form.id)).items;
+    expect(after[0]).toMatchObject({ kind: 'restore', restoredFrom: target?.id, closed: true });
+    expect(after.slice(1).map((e) => e.id)).toEqual(before.map((e) => e.id));
+  });
+
+  it('T-RST-003: a stale revision is E_CONFLICT and the form stays, an entry of another form is not found', async () => {
+    const a = buildForm('First', [], 'aaa');
+    const b = buildForm('Second', [], 'bbb');
+    const made = await backend.createForm(a.form);
+    await backend.createForm(b.form);
+    minutes(1);
+    const changed = await backend.saveForm({ ...made, title: 'Changed' }, made.revision);
+    const target = (await backend.listHistory(a.form.id)).items.find((e) => e.kind === 'create')?.id ?? '';
+    expect((await failure(backend.restoreHistoryEntry(a.form.id, target, made.revision))).code).toBe('E_CONFLICT');
+    expect((await backend.getForm(a.form.id)).title).toBe('Changed');
+    const theirs = (await backend.listHistory(b.form.id)).items[0]?.id ?? '';
+    expect((await failure(backend.restoreHistoryEntry(a.form.id, theirs, changed.revision))).code).toBe('E_NOT_FOUND');
+    expect((await failure(backend.getHistoryEntry(a.form.id, theirs))).code).toBe('E_NOT_FOUND');
+  });
+
+  it('T-TEC-15: a restore after a publish leaves status, version, frozen names, versions and answers unchanged', async () => {
+    const { form } = buildForm('First title', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    minutes(1);
+    const live = await backend.publishForm(form.id, made.revision);
+    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } });
+    minutes(40);
+    const edited = await backend.saveForm({ ...live, title: 'Second title' }, live.revision);
+    const snapshot = async (): Promise<string> => JSON.stringify([(await store.list('versions', { limit: 100, formId: form.id })).items, (await store.list('answers', { limit: 100, formId: form.id })).items]);
+    const kept = await snapshot();
+    const target = (await backend.listHistory(form.id)).items.find((e) => e.kind === 'create')?.id ?? '';
+    minutes(10);
+    const restored = await backend.restoreHistoryEntry(form.id, target, edited.revision);
+    expect(restored).toMatchObject({ title: 'First title', status: 'published', publishedVersion: 1 });
+    expect(restored.frozenNames).toEqual(live.frozenNames);
+    expect(await snapshot()).toBe(kept);
+  });
+
+  it('T-RST-002: a restored question gets its frozen name back', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Mail' }]);
+    const made = await backend.createForm(form);
+    const id = ids['Mail'] ?? '';
+    const item = made.items[id];
+    if (item?.kind !== 'question') throw new Error('question expected');
+    minutes(1);
+    const renamed = await backend.saveForm({ ...made, items: { ...made.items, [id]: { ...item, dataName: 'address' } } }, made.revision);
+    minutes(1);
+    const live = await backend.publishForm(form.id, renamed.revision);
+    const target = (await backend.listHistory(form.id)).items.find((e) => e.kind === 'create')?.id ?? '';
+    minutes(60);
+    const restored = await backend.restoreHistoryEntry(form.id, target, live.revision);
+    const back = restored.items[id];
+    expect(back?.kind === 'question' && back.dataName).toBe('address');
+    expect(restored.frozenNames).toEqual(live.frozenNames);
+  });
+
+  it('T-RST-001: an entry whose snapshot has a newer format is refused with E_FORMAT_TOO_NEW and the form stays', async () => {
+    const { form } = buildForm('Lunch order', []);
+    const made = await backend.createForm(form);
+    const entry = (await backend.listHistory(form.id)).items[0];
+    const stored = await store.get('history', entry?.id ?? '');
+    const doc = stored?.doc as { form: Form };
+    await store.replace('history', entry?.id ?? '', stored?.revision ?? 0, { ...doc, form: { ...doc.form, formatVersion: 99 } });
+    expect((await failure(backend.getHistoryEntry(form.id, entry?.id ?? ''))).code).toBe('E_FORMAT_TOO_NEW');
+    expect((await failure(backend.restoreHistoryEntry(form.id, entry?.id ?? '', made.revision))).code).toBe('E_FORMAT_TOO_NEW');
+    expect((await backend.getForm(form.id)).revision).toBe(made.revision);
+  });
+
+  it('T-CLS-006: a closing date and a limit are saved, read back, and a value of the wrong shape is refused', async () => {
+    const { form } = buildForm('Lunch order', []);
+    const made = await backend.createForm(form);
+    const saved = await backend.saveForm({ ...made, closesAt: '2031-03-03T12:00:00.000Z', maxAnswers: 25 }, made.revision);
+    expect(await backend.getForm(form.id)).toMatchObject({ closesAt: '2031-03-03T12:00:00.000Z', maxAnswers: 25 });
+    for (const over of [{ closesAt: 'tomorrow' }, { closesAt: '1999-12-31T23:59:59.000Z' }, { maxAnswers: 0 }, { maxAnswers: 10001 }, { maxAnswers: 1.5 }, { maxAnswers: '5' }]) {
+      expect((await failure(backend.saveForm({ ...saved, ...over } as Form, saved.revision))).code, JSON.stringify(over)).toBe('E_VALIDATION');
+    }
+    expect((await backend.getForm(form.id)).revision).toBe(saved.revision);
+  });
+
+  it('T-CLS-001: the closing date is not part of a version, and after it a new answer is E_FORM_CLOSED while a stored one is returned', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm({ ...form, closesAt: new Date(clock + 3_600_000).toISOString() });
+    await backend.publishForm(form.id, made.revision);
+    const version = await store.get('versions', `${form.id}:1`);
+    expect((version?.doc as Version).form.closesAt).toBeUndefined();
+    const pub = await backend.getPublicForm(form.id);
+    expect(pub.closesAt).toEqual(expect.any(String));
+    expect(pub.closedReason).toBeUndefined();
+    const input = { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } };
+    const one = await backend.sendAnswer(form.id, input);
+    minutes(61);
+    expect((await failure(backend.sendAnswer(form.id, { ...input, id: 'answer-00002' }))).code).toBe('E_FORM_CLOSED');
+    expect(await backend.sendAnswer(form.id, input)).toEqual(one);
+    expect(await backend.getPublicForm(form.id)).toMatchObject({ status: 'closed', closedReason: 'date' });
+  });
+
+  it('T-CLS-001: a date set later on a published form takes effect at once', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    const live = await backend.publishForm(form.id, made.revision);
+    await backend.saveForm({ ...live, closesAt: new Date(clock - 3_600_000).toISOString() }, live.revision);
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } }))).code).toBe('E_FORM_CLOSED');
+  });
+
+  it('T-FIL-007: closed by the designer is reported as closed, before the date and the limit', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm({ ...form, closesAt: new Date(clock - 3_600_000).toISOString(), maxAnswers: 1 });
+    const live = await backend.publishForm(form.id, made.revision);
+    await backend.closeForm(form.id, live.revision);
+    expect(await backend.getPublicForm(form.id)).toMatchObject({ status: 'closed', closedReason: 'closed' });
+  });
+
+  it('T-CLS-002: when the limit is reached a new answer is E_LIMIT, a stored one is returned, and deleting one frees a place', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm({ ...form, maxAnswers: 2 });
+    await backend.publishForm(form.id, made.revision);
+    const send = (n: number) => backend.sendAnswer(form.id, { id: `answer-0000${n}`, version: 1, values: { main_dish: `Dish ${n}` } });
+    await send(1);
+    await send(2);
+    expect((await failure(send(3))).code).toBe('E_LIMIT');
+    expect(await store.get('answers', 'answer-00003')).toBeUndefined();
+    expect((await send(2)).id).toBe('answer-00002');
+    const pub = await backend.getPublicForm(form.id);
+    expect(pub).toMatchObject({ status: 'closed', closedReason: 'limit' });
+    expect(JSON.stringify(pub)).not.toMatch(/answerCount|"count"/);
+    await backend.deleteAnswer(form.id, 'answer-00001');
+    expect((await backend.getPublicForm(form.id)).status).toBe('published');
+    await send(3);
+    expect((await failure(send(4))).code).toBe('E_LIMIT');
+  });
+
+  it('T-CLS-003: two answers for the last place keep one and refuse the other with E_LIMIT', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm({ ...form, maxAnswers: 1 });
+    await backend.publishForm(form.id, made.revision);
+    const send = (n: number) => backend.sendAnswer(form.id, { id: `answer-0000${n}`, version: 1, values: { main_dish: `Dish ${n}` } }).then(() => 'stored', (e: unknown) => (e as BackendError).code);
+    const results = await Promise.all([send(1), send(2), send(3)]);
+    expect([...results].sort()).toEqual(['E_LIMIT', 'E_LIMIT', 'stored']);
+    expect((await store.list('answers', { limit: 10, formId: form.id })).items).toHaveLength(1);
+  });
+
+  it('T-CLS-001: a draft is still not published, whatever the limit says', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    await backend.createForm({ ...form, maxAnswers: 1 });
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: {} }))).code).toBe('E_FORM_NOT_PUBLISHED');
+  });
 }
 
 describe('device backend on the memory store', () => {
