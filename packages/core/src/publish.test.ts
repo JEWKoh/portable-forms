@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
 import type { Form, Question, Version } from './format/types.js';
-import { closeForm, frozenNameProblems, frozenNameProblemsOf, publishForm } from './publish.js';
+import { checkForm } from './format/validate.js';
+import { closeForm, publishForm } from './publish.js';
 import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
 
 const NOW = '2027-01-01T10:00:00.000Z';
@@ -88,27 +89,34 @@ describe('publish', () => {
     expect(NO).toBe('opt-no-001');
   });
 
-  it('T-FRM-004: frozenNameProblems names each question whose data name differs from the published form', () => {
+  it('T-FRM-004: a form with the stored frozenNames is refused when a question has another data name than the published one, a removed question is no problem', () => {
     const first = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Mail', dataName: 'mail' })));
-    const items = { ...first.form.items, 'q-000001': question('q-000001', { label: 'Your name', dataName: 'full_name' }) };
-    expect(frozenNameProblems(first.form, first.form)).toEqual([]);
-    expect(frozenNameProblems(first.form, { ...first.form, items })).toEqual([expect.objectContaining({ path: 'items.q-000001.dataName', rule: 'frozen' })]);
+    const renamed = { ...first.form, items: { ...first.form.items, 'q-000001': question('q-000001', { label: 'Your name', dataName: 'full_name' }) } };
+    expect(checkForm(first.form).ok).toBe(true);
+    const refused = checkForm(renamed);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.problems).toEqual([expect.objectContaining({ path: 'items.q-000001.dataName', rule: 'frozen' })]);
     const rest = Object.fromEntries(Object.entries(first.form.items).filter(([id]) => id !== 'q-000002'));
-    expect(frozenNameProblems(first.form, { ...first.form, items: rest })).toEqual([]);
+    const root = first.form.items[first.form.root];
+    if (root?.kind !== 'container') throw new Error('container expected');
+    rest[first.form.root] = { ...root, children: ['q-000001'] };
+    expect(checkForm({ ...first.form, items: rest }).ok).toBe(true);
   });
 
-  it('T-FRM-004: frozenNameProblemsOf compares with every published version, also for a question that was removed in between', () => {
+  it('T-FRM-004: the frozenNames keep the name of a question that was removed in a later version, no older version is needed', () => {
     const one = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Mail', dataName: 'mail' })));
     const rest = Object.fromEntries(Object.entries(one.form.items).filter(([id]) => id !== 'q-000002'));
     const root = one.form.items[one.form.root];
     if (root?.kind !== 'container') throw new Error('container expected');
     rest[one.form.root] = { ...root, children: ['q-000001'] };
     const two = published({ ...one.form, items: rest });
-    const back = { ...two.form, items: { ...two.form.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'email_address' }) } };
-    expect(frozenNameProblems(two.form, back)).toEqual([]);
-    expect(frozenNameProblemsOf([one.form, two.form], back)).toEqual([expect.objectContaining({ path: 'items.q-000002.dataName', rule: 'frozen' })]);
-    expect(frozenNameProblemsOf([one.form, two.form], { ...back, items: { ...back.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'mail' }) } })).toEqual([]);
-    expect(frozenNameProblemsOf([], back)).toEqual([]);
+    expect(two.form.frozenNames?.['q-000002']).toEqual({ dataName: 'mail' });
+    const list = { ...root, children: ['q-000001', 'q-000002'] };
+    const back = { ...two.form, items: { ...two.form.items, [one.form.root]: list, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'email_address' }) } };
+    const refused = checkForm(back);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.problems).toEqual([expect.objectContaining({ path: 'items.q-000002.dataName', rule: 'frozen' })]);
+    expect(checkForm({ ...back, items: { ...back.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'mail' }) } }).ok).toBe(true);
   });
 
   it('T-FRM-011: publishing writes frozenNames for every question and option, and not into the version', () => {

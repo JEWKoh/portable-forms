@@ -1,4 +1,4 @@
-import { ID_PATTERN, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
+import { ID_PATTERN, parseForm, type Form, type Store, type StoredRecord } from '@portable-forms/core';
 import { fromCore, HttpProblem } from './problem.js';
 
 export type Doc = Record<string, unknown>;
@@ -70,16 +70,6 @@ export async function deleteAllOfForm(store: Store, collection: 'answers' | 'ver
       removed += 1;
     }
   }
-}
-
-/** The form of every published version up to the given number. */
-export async function publishedForms(store: Store, formId: string, latest: number): Promise<Form[]> {
-  const forms: Form[] = [];
-  for (let number = 1; number <= latest; number += 1) {
-    const record = await store.get('versions', versionId(formId, number));
-    if (record) forms.push((record.doc as Version).form);
-  }
-  return forms;
 }
 
 export async function countAnswers(store: Store, formId: string): Promise<number> {

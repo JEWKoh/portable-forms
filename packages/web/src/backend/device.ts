@@ -2,7 +2,6 @@ import {
   answerLabels,
   closeForm,
   CoreError,
-  frozenNameProblemsOf,
   ID_PATTERN,
   parseForm,
   publishForm,
@@ -73,7 +72,9 @@ function requireId(value: string, what: string): string {
 }
 
 function checkedForm(form: unknown): Form {
-  const parsed = parseForm(form);
+  // The names belong to the store. What the editor sends in frozenNames is ignored, also when it is malformed (D-21).
+  const content: unknown = isRecord(form) ? { ...form, frozenNames: undefined } : form;
+  const parsed = parseForm(content);
   if (!parsed.ok) throw fromCore(parsed.code, parsed.problems);
   return parsed.value;
 }
@@ -98,15 +99,6 @@ async function removeAllOf(store: Store, collection: 'answers' | 'versions', for
       removed += 1;
     }
   }
-}
-
-async function publishedForms(store: Store, formId: string, latest: number): Promise<Form[]> {
-  const forms: Form[] = [];
-  for (let number = 1; number <= latest; number += 1) {
-    const record = await store.get('versions', versionId(formId, number));
-    if (record) forms.push((record.doc as Version).form);
-  }
-  return forms;
 }
 
 async function countAnswers(store: Store, formId: string): Promise<number> {
@@ -188,7 +180,6 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const time = stamp();
         const doc = withRevision({ ...sent, status: 'draft' }, 1, time);
         delete doc['publishedVersion'];
-        delete doc['frozenNames'];
         doc['createdAt'] = time;
         const made = await store.create('forms', { id: sent.id, doc });
         const stored = readForm(made.record);
@@ -203,16 +194,14 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const sent = checkedForm(form);
         const record = await require_(store, sent.id);
         const stored = readForm(record);
-        if (stored.publishedVersion !== undefined) {
-          const problems = frozenNameProblemsOf(await publishedForms(store, sent.id, stored.publishedVersion), sent);
-          if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
-        }
         const next: Form = { ...sent, status: stored.status };
         if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
         else delete next.publishedVersion;
-        // The names belong to the store. What the editor sends is ignored (D-21).
+        // The names belong to the store (D-21). The sent form is checked against the stored ones, no version is read.
         if (stored.frozenNames !== undefined) next.frozenNames = stored.frozenNames;
         else delete next.frozenNames;
+        const checked = parseForm(next);
+        if (!checked.ok) throw fromCore(checked.code, checked.problems);
         const done = await store.replace('forms', sent.id, revision, withRevision(next, revision + 1, stamp()));
         if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
         return readForm(done.record);

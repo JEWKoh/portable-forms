@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { closeForm, frozenNameProblemsOf, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
+import { closeForm, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
-import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, publishedForms, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
+import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 
 export interface Context {
   store: Store;
@@ -17,7 +17,10 @@ function bodyForm(body: unknown): Form {
   const unknown = Object.keys(body)
     .filter((k) => !FORM_KEYS.has(k))
     .map((k) => ({ path: k, rule: 'additionalProperties', message: 'This property is not part of the format.' }));
-  const parsed = parseForm(body);
+  // The names belong to the store. What a client sends in frozenNames is ignored, also when it is malformed (D-21).
+  const content: Record<string, unknown> = { ...body };
+  delete content['frozenNames'];
+  const parsed = parseForm(content);
   if (!parsed.ok) throw fromCore(parsed.code, parsed.code === 'E_VALIDATION' ? [...unknown, ...parsed.problems] : parsed.problems);
   if (unknown.length > 0) throw fromCore('E_VALIDATION', unknown);
   return parsed.value;
@@ -56,7 +59,6 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     const time = now().toISOString();
     const doc = docOf({ ...sent, status: 'draft' }, 1, time);
     delete doc['publishedVersion'];
-    delete doc['frozenNames'];
     doc['createdAt'] = time;
     const made = await store.create('forms', { id: sent.id, doc });
     if (made.created) return send(reply, 201, readForm(made.record));
@@ -78,16 +80,14 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     const stored = readForm(record);
     if (record.revision !== revision) throw new HttpProblem('E_CONFLICT', 'The form was saved by someone else since you opened it.');
     if (sent.id !== id) throw new HttpProblem('E_VALIDATION', 'The id in the form is not the id in the address.', [{ path: 'id', rule: 'match', message: 'The id in the form is not the id in the address.' }]);
-    if (stored.publishedVersion !== undefined) {
-      const problems = frozenNameProblemsOf(await publishedForms(store, id, stored.publishedVersion), sent);
-      if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
-    }
     const next: Form = { ...sent, status: stored.status };
     if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
     else delete next.publishedVersion;
-    // The names belong to the store. What a client sends is ignored (D-21).
+    // The names belong to the store (D-21). The sent form is checked against the stored ones, no version is read.
     if (stored.frozenNames !== undefined) next.frozenNames = stored.frozenNames;
     else delete next.frozenNames;
+    const checked = parseForm(next);
+    if (!checked.ok) throw fromCore(checked.code, checked.problems);
     const done = await store.replace('forms', id, revision, docOf(next, revision + 1, now().toISOString()));
     if (!done.ok) throw new HttpProblem(done.reason === 'conflict' ? 'E_CONFLICT' : 'E_NOT_FOUND', 'The form was saved by someone else since you opened it.');
     return send(reply, 200, readForm(done.record));

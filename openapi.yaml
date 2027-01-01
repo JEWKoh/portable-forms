@@ -94,7 +94,7 @@ paths:
     put:
       tags: [forms]
       operationId: replaceForm
-      summary: Replace the working copy when the revision matches. A name in `frozenNames` cannot change, also after the question was removed and added again (E_VALIDATION).
+      summary: Replace the working copy when the revision matches. The form is checked against the `frozenNames` the store holds, not against the older versions. A name in them cannot change, also after the question was removed and added again (E_VALIDATION). A `frozenNames` sent by the client is ignored.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -450,7 +450,10 @@ components:
         formId: { $ref: '#/components/schemas/Id' }
         version: { type: integer, minimum: 1 }
         publishedAt: { type: string, format: date-time }
-        form: { $ref: '#/components/schemas/Form' }
+        form:
+          allOf: [{ $ref: '#/components/schemas/Form' }]
+          not: { required: [frozenNames] }
+          description: The frozen copy of the form. It holds no frozenNames.
         answerSchema:
           type: object
           description: JSON Schema draft 2020-12 of the answers to this version, conditions included.
@@ -461,7 +464,10 @@ components:
         formId: { $ref: '#/components/schemas/Id' }
         version: { type: integer, minimum: 1 }
         status: { type: string, enum: [published, closed] }
-        form: { $ref: '#/components/schemas/Form' }
+        form:
+          allOf: [{ $ref: '#/components/schemas/Form' }]
+          not: { required: [frozenNames] }
+          description: The frozen copy of the form. It holds no frozenNames.
         answerSchema: { type: object }
     AnswerInput:
       type: object

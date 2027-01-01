@@ -88,3 +88,5 @@ Depends on: Batch 1.5
 | K-1.6.1 | docs | Frozen names, option values and "none of" in SPEC, DECISIONS (D-21), openapi, specs and features | F-FRM-04, F-QST-02, F-CND-01 | none |
 | K-1.6.2 | test | Failing tests in the core for the four findings | F-FRM-04, F-QST-02, F-CND-01 | T-QST-010..012, T-CND-011 |
 | K-1.6.3 | fix | Core: frozenNames, option values, "none of" waits for an answer | same | same |
+| K-1.6.4 | test | Failing tests for store-owned frozenNames on the server and the device, option values in answers and screens | F-FRM-04, F-QST-02 | T-FRM-004, T-ANS-001, T-FIL-001, T-API-001 |
+| K-1.6.5 | fix | Server and device: the store owns frozenNames, a save checks them and reads no version, frozenNameProblemsOf removed | same | same |
