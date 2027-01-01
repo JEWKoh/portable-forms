@@ -111,6 +111,7 @@ There is no login. The server listens on this computer only and refuses requests
 - No login. Anyone who can reach the server can use it.
 - On the device, data lives in one browser. Clearing site data deletes it. There is no export yet.
 - The editor has no drag and drop and no change of input type yet.
+- No saved queue of answers while offline: a lost connection keeps the typed answer, and Send is pressed again.
 - Only the five inputs above exist.
 
 ## License
