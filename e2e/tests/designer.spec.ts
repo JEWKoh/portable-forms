@@ -500,6 +500,10 @@ test('T-QST-018: Delete and Undo leave no message, Back stays on an unfinished q
     await expect(rowLabels(page)).toHaveText(['Your name', 'Will you come?']);
   } else {
     // A wide screen: another row can be chosen, and the row of the unfinished question says what is missing.
+    // Undo leaves no question open, so the unfinished one is opened first and then left for another row.
+    await page.locator('li[data-row] .row-open', { hasText: 'Untitled question' }).click();
+    await expect(label).toHaveValue('');
+    await expect(page.locator('li[data-row] .missing')).toHaveCount(0);
     await page.locator('li[data-row] .row-open', { hasText: 'Your name' }).click();
     await expect(label).toHaveValue('Your name');
     await expect(page.locator('li[data-row]').nth(1).locator('.missing')).toHaveText('Question 2 has no text yet.');
