@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { closeForm, frozenNameProblems, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
+import { closeForm, frozenNameProblemsOf, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
-import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
+import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, publishedForms, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 
 export interface Context {
   store: Store;
@@ -78,8 +78,7 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     if (record.revision !== revision) throw new HttpProblem('E_CONFLICT', 'The form was saved by someone else since you opened it.');
     if (sent.id !== id) throw new HttpProblem('E_VALIDATION', 'The id in the form is not the id in the address.', [{ path: 'id', rule: 'match', message: 'The id in the form is not the id in the address.' }]);
     if (stored.publishedVersion !== undefined) {
-      const published = await store.get('versions', versionId(id, stored.publishedVersion));
-      const problems = published ? frozenNameProblems((published.doc as Version).form, sent) : [];
+      const problems = frozenNameProblemsOf(await publishedForms(store, id, stored.publishedVersion), sent);
       if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
     }
     const next: Form = { ...sent, status: stored.status };
@@ -92,11 +91,12 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
 
   app.delete('/api/forms/:formId', async (request, reply) => {
     const id = idParam((request.params as Doc)['formId'], 'form');
-    await requireForm(store, id);
+    const record = await store.get('forms', id);
     // The form goes first, so a late answer finds no form. The answer route checks again after it writes.
-    await store.delete('forms', id);
-    await deleteAllOfForm(store, 'answers', id);
-    await deleteAllOfForm(store, 'versions', id);
+    if (record) await store.delete('forms', id);
+    // A repeated delete, after a stop halfway, removes what is left. It is not found only when nothing was left.
+    const removed = (await deleteAllOfForm(store, 'answers', id)) + (await deleteAllOfForm(store, 'versions', id));
+    if (!record && removed === 0) throw new HttpProblem('E_NOT_FOUND', 'There is no such form.');
     return reply.code(204).send();
   });
 

@@ -46,3 +46,17 @@ export function frozenNameProblems(published: Form, sent: Form): Problem[] {
   }
   return problems;
 }
+
+/** The same check against every published version of a form, so a question removed and re-added cannot get a new name. */
+export function frozenNameProblemsOf(published: readonly Form[], sent: Form): Problem[] {
+  const seen = new Set<string>();
+  const problems: Problem[] = [];
+  for (const form of published) {
+    for (const problem of frozenNameProblems(form, sent)) {
+      if (seen.has(problem.path)) continue;
+      seen.add(problem.path);
+      problems.push(problem);
+    }
+  }
+  return problems;
+}
