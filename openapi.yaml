@@ -58,6 +58,16 @@ paths:
       tags: [forms]
       operationId: createForm
       summary: Create a form with a client-made id. Sending the same body again returns the stored form.
+      description: '`kind` says where the form comes from and sets the first entry of its history. `copy` with `from` (the form that was copied) gives "Copied from" and that form''s title, or neutral words when it is gone. `import` gives "Opened from a file". Without `kind` the entry is a plain create. Any other value, a repeated value, or `from` without `copy` is E_BAD_REQUEST.'
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema: { type: string, enum: [copy, import] }
+        - name: from
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Id' }
       requestBody:
         required: true
         content:
@@ -568,7 +578,7 @@ components:
         closesAt:
           type: string
           format: date-time
-          description: Present while the form is open and has a closing date. The number of answers is never given.
+          description: Present while the form is open and has a closing date, and after the date has closed the form (`closedReason` is `date`), so the page can say when it closed. The number of answers is never given.
         form:
           allOf: [{ $ref: '#/components/schemas/Form' }]
           not:

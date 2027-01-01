@@ -1,5 +1,5 @@
-import type { Form, HistoryEntry, Problem } from '@portable-forms/core';
-import { BackendError, type AnswerInput, type AnswerRecord, type BackendCode, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
+import type { Form, HistoryEntry, Problem, Version } from '@portable-forms/core';
+import { BackendError, type AnswerInput, type AnswerRecord, type BackendCode, type FormOrigin, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
 
 export interface HttpOptions {
   fetch?: typeof fetch;
@@ -56,6 +56,11 @@ function paged(path: string, cursor: string | undefined, limit: number | undefin
   if (limit !== undefined) query.push(`limit=${limit}`);
   if (cursor !== undefined) query.push(`cursor=${encodeURIComponent(cursor)}`);
   return query.length > 0 ? `${path}?${query.join('&')}` : path;
+}
+
+function originQuery(origin: FormOrigin | undefined): string {
+  if (origin === undefined) return '';
+  return origin.kind === 'copy' ? `?kind=copy&from=${encodeURIComponent(origin.from)}` : '?kind=import';
 }
 
 /** Forms and answers on the server (F-STO-01). The server is the only place that decides; this only carries. */
@@ -115,11 +120,12 @@ export function createHttpBackend(options: HttpOptions = {}): FormsBackend {
   return {
     mode: 'server',
     listForms: async (cursor, limit) => (await send({ method: 'GET', path: paged('/api/forms', cursor, limit), repeatable: true })) as Page<FormSummary>,
-    createForm: async (form) => (await send({ method: 'POST', path: '/api/forms', body: form, repeatable: true })) as Form,
+    createForm: async (form, origin) => (await send({ method: 'POST', path: `/api/forms${originQuery(origin)}`, body: form, repeatable: true })) as Form,
     getForm: async (formId) => (await send({ method: 'GET', path: `/api/forms/${id(formId)}`, repeatable: true })) as Form,
     saveForm: async (form, revision) => (await send({ method: 'PUT', path: `/api/forms/${id(form.id)}`, body: form, revision })) as Form,
     deleteForm: async (formId) => void (await send({ method: 'DELETE', path: `/api/forms/${id(formId)}` })),
     publishForm: async (formId, revision) => (await send({ method: 'POST', path: `/api/forms/${id(formId)}/publish`, revision })) as Form,
+    getVersion: async (formId, version) => (await send({ method: 'GET', path: `/api/forms/${id(formId)}/versions/${version}`, repeatable: true })) as Version,
     closeForm: async (formId, revision) => (await send({ method: 'POST', path: `/api/forms/${id(formId)}/close`, revision })) as Form,
     listHistory: async (formId, cursor, limit) => (await send({ method: 'GET', path: paged(`/api/forms/${id(formId)}/history`, cursor, limit), repeatable: true })) as Page<HistorySummary>,
     getHistoryEntry: async (formId, entryId) => (await send({ method: 'GET', path: `/api/forms/${id(formId)}/history/${id(entryId)}`, repeatable: true })) as HistoryEntry,

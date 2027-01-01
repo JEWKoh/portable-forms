@@ -98,7 +98,8 @@ export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Conte
     const reason = gate.open || gate.reason === 'draft' ? undefined : gate.reason;
     const reply: Doc = { formId, version: version.version, status: reason ? 'closed' : 'published', form: version.form, answerSchema: version.answerSchema };
     if (reason) reply['closedReason'] = reason;
-    else if (form.closesAt !== undefined) reply['closesAt'] = form.closesAt;
+    // The date is told while the form is open, and after it has passed, so the page can say when the form closed.
+    if ((reason === undefined || reason === 'date') && form.closesAt !== undefined) reply['closesAt'] = form.closesAt;
     return reply;
   });
 

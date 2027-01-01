@@ -21,7 +21,7 @@ import {
   type StoredRecord,
   type Version,
 } from '@portable-forms/core';
-import { BackendError, type AnswerInput, type AnswerRecord, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
+import { BackendError, type AnswerInput, type AnswerRecord, type FormOrigin, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
 
 type Doc = Record<string, unknown>;
 
@@ -161,8 +161,17 @@ function summary(record: StoredRecord, answerCount: number): FormSummary {
 export function createDeviceBackend(store: Store, now: () => Date = () => new Date()): FormsBackend {
   const stamp = (): string => now().toISOString();
 
+  /** The kind and the words of the first entry of a new form (copy, or opened from a file). */
+  async function originOf(origin: FormOrigin | undefined): Promise<{ kind: HistoryKind; summary?: string[] }> {
+    if (origin?.kind === 'import') return { kind: 'import', summary: ['Opened from a file'] };
+    if (origin?.kind !== 'copy') return { kind: 'create' };
+    const old = await store.get('forms', origin.from);
+    const title = isRecord(old?.doc) ? old.doc['title'] : undefined;
+    return typeof title === 'string' && title !== '' ? { kind: 'copy', summary: [`Copied from ${title}`] } : { kind: 'copy' };
+  }
+
   /** Keeps the state of a form after its write has stood (F-HIS-01). A failure is not the designer's, so the save stands (R5). */
-  async function keepHistory(form: Form, kind: HistoryKind, extra: { version?: number; restoredFrom?: string } = {}): Promise<void> {
+  async function keepHistory(form: Form, kind: HistoryKind, extra: { version?: number; restoredFrom?: string; summary?: string[] } = {}): Promise<void> {
     try {
       await recordHistory(store, form.id, form, kind, { now: stamp(), ids: newId, ...extra });
     } catch {
@@ -224,9 +233,10 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         return { items, nextCursor: page.nextCursor ?? null };
       }),
 
-    createForm: (form) =>
+    createForm: (form, origin) =>
       guard(async () => {
         const sent = checkedForm(form);
+        const where = await originOf(origin);
         const time = stamp();
         const doc = withRevision({ ...sent, status: 'draft' }, 1, time);
         delete doc['publishedVersion'];
@@ -234,11 +244,19 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const made = await store.create('forms', { id: sent.id, doc });
         const stored = readForm(made.record);
         if (!made.created && stable(clientContent(stored)) !== stable(clientContent(sent))) throw conflict('A form with this id exists with other content.');
-        if (made.created) await keepHistory(stored, 'create');
+        if (made.created) await keepHistory(stored, where.kind, where.summary ? { summary: where.summary } : {});
         return stored;
       }),
 
     getForm: (id) => guard(async () => readForm(await require_(store, id))),
+
+    getVersion: (formId, version) =>
+      guard(async () => {
+        await require_(store, formId);
+        const record = await store.get('versions', versionId(formId, version));
+        if (!record) throw new BackendError('E_NOT_FOUND', 'There is no such version.');
+        return record.doc as Version;
+      }),
 
     saveForm: (form, revision) =>
       guard(async () => {
@@ -327,7 +345,8 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const reason = gate.open || gate.reason === 'draft' ? undefined : gate.reason;
         const reply: PublicForm = { formId: id, version: version.version, status: reason ? 'closed' : 'published', form: version.form, answerSchema: version.answerSchema };
         if (reason) reply.closedReason = reason;
-        else if (form.closesAt !== undefined) reply.closesAt = form.closesAt;
+        // The date is told while the form is open, and after it has passed, so the page can say when the form closed.
+        if ((reason === undefined || reason === 'date') && form.closesAt !== undefined) reply.closesAt = form.closesAt;
         return reply;
       }),
 

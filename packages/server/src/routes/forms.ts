@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { closeForm, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
+import { ID_PATTERN, closeForm, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
 import { keepHistory, registerHistoryRoutes } from './history.js';
 import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
@@ -47,6 +47,27 @@ function summary(record: StoredRecord, answerCount: number): Doc {
   };
 }
 
+interface Origin {
+  kind: 'create' | 'copy' | 'import';
+  /** The words of the history entry, when they name the old form. */
+  summary?: string[];
+}
+
+/** Where a new form comes from, from `?kind=copy&from=<form id>` or `?kind=import`. Anything else is refused before a store call. */
+async function originOf(store: Store, query: unknown): Promise<Origin> {
+  const q = isRecord(query) ? query : {};
+  const bad = (message: string): HttpProblem => new HttpProblem('E_BAD_REQUEST', message);
+  const { kind, from } = q;
+  if (kind === undefined && from === undefined) return { kind: 'create' };
+  if (kind === 'import' && from === undefined) return { kind: 'import', summary: ['Opened from a file'] };
+  if (kind !== 'copy') throw bad('The kind of a new form is copy or import.');
+  if (from === undefined) return { kind: 'copy' };
+  if (typeof from !== 'string' || !ID_PATTERN.test(from)) throw bad('The form to copy from is not a form id.');
+  const old = await store.get('forms', from);
+  const title = isRecord(old?.doc) ? old.doc['title'] : undefined;
+  return typeof title === 'string' && title !== '' ? { kind: 'copy', summary: [`Copied from ${title}`] } : { kind: 'copy' };
+}
+
 export function registerFormRoutes(app: FastifyInstance, context: Context): void {
   const { store, now } = context;
   app.get('/api/forms', async (request) => {
@@ -57,6 +78,7 @@ export function registerFormRoutes(app: FastifyInstance, context: Context): void
   });
 
   app.post('/api/forms', async (request, reply) => {
+    const origin = await originOf(store, request.query);
     const sent = bodyForm(request.body);
     const time = now().toISOString();
     const doc = docOf({ ...sent, status: 'draft' }, 1, time);
@@ -65,7 +87,7 @@ export function registerFormRoutes(app: FastifyInstance, context: Context): void
     const made = await store.create('forms', { id: sent.id, doc });
     if (made.created) {
       const stored = readForm(made.record);
-      await keepHistory(context, request, stored, 'create');
+      await keepHistory(context, request, stored, origin.kind, origin.summary ? { summary: origin.summary } : {});
       return send(reply, 201, stored);
     }
     const stored = readForm(made.record);
