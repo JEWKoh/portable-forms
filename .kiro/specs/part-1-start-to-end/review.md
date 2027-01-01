@@ -53,3 +53,18 @@ Each change was made alone, the named tests were run, then the file was restored
 | Foreign Host is refused (NF-SEC-01) | `packages/server/src/guards.ts`: every host accepted | Two T-SEC-001 tests failed |
 
 Earlier batches mutation-checked their own tests (about 16 mutations in core alone). The e2e tests were not mutation-checked because they cannot run here.
+
+## Answer to review v1 (2027-01-01)
+
+Each fix came after a test commit that failed for the named reason.
+
+| Issue | Result |
+|---|---|
+| 1. No CSP in the device build | Fixed. `packages/web/src/csp.ts` adds the meta tag when `VITE_PF_MODE=device`, without `frame-ancestors`. A device build was made and its `index.html` checked. The server build has no tag. |
+| 2. Replay after the form closed | Fixed on the server and on the device. A stored answer with the same id, version and content is returned with 200 before the closed check. Other content or a new id still gets `E_FORM_CLOSED`. |
+| 3. Frozen data name on PUT | Fixed on the server and on the device through `frozenNameProblems` in the core. A changed name is `E_VALIDATION` with the path `items.<id>.dataName`. Removed and new questions are allowed. |
+| 4. Answer id lost on reload | Fixed. The `{ id, key }` pair is kept in the draft storage under a second key and is removed with the draft after a successful send. Other values get a new id. |
+| 5. Unverified stores and e2e | Not fixable here. No database or browser is available in this environment, so the PostgreSQL, MongoDB and Playwright tests still have not run. The first green `db-tests` and `e2e` jobs stay a condition for the merge. The meta tag check added to the device e2e test has not run either. |
+| 6. Rate limit and retries | No code change. A test shows 20 retries of one answer at the default limit of 60 all pass. Retries count like other requests on purpose, so a client cannot bypass the limit by repeating. The shared counter behind a proxy stays an open Optional item. |
+| 7. Orphan answer on delete | Fixed on the server and on the device. The delete removes the form first. The answer route checks for the form again after writing and removes its own answer when the form is gone. |
+| 8. Outside source named, README process text | Fixed. The wording is neutral, the README status line and Preview section are gone (113 lines). |
