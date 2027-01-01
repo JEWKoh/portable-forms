@@ -231,7 +231,7 @@ After Part 8. A full README.md of at most 120 lines, with real screenshots, and 
 
 ## Checks on every pull request
 
-One workflow, on pull requests and on main, with three checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`), `db-tests` (all tests with PostgreSQL and MongoDB) and `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size). A fourth job, `pages`, publishes the on-device version from main only. Nothing more, except what a Part adds in its own words: the checksum check of Part 4, the hand-started tuning job of Part 4 and the Postman run of Part 8. Lifecycle rows that are left out stay "open" with the reason.
+One workflow, on pull requests and on main, with four checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`, the licence check), `db-tests` (all tests with PostgreSQL and MongoDB), `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size) and `secret-scan` (gitleaks). A fifth job, `pages`, publishes the on-device version from main only. Nothing more, except what a Part adds in its own words: the checksum check of Part 4, the hand-started tuning job of Part 4 and the Postman run of Part 8. Lifecycle rows that are left out stay "open" with the reason.
 
 ## Rules for everything
 
@@ -348,7 +348,7 @@ The order of checks on a request: host and origin, size, content type, rate, JSO
 
 - No login. The server answers this computer only, unless opened on purpose (D-14). Anyone who can reach it can use it, and the history does not say who changed a form.
 - Device mode keeps data in one browser. Clearing site data deletes it. A form can be saved as a JSON file and opened again. Answers can be saved as a CSV file. A file does not hold answers.
-- Only five inputs exist in Part 2. Part 3 adds the others and rows of the type change table.
+- 20 inputs exist. Part 6 adds the last three.
 - No queue of answers while offline: a lost connection keeps the typed answer and Send is pressed again.
 - The history keeps all published versions and the last 50 other entries. Older edits are gone.
 - The response limit is checked by count after the write, so under very many simultaneous answers the last places are decided by the order of the count, and one answer may be refused although it arrived first.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-05 |
+| Updated | 2027-01-01 |
 | Done | Part 3 complete, 20 inputs in core, server, web and device. Phone with a searchable country and the address came in 3.6. F-QST-09 (D-53): a mistake shows when a field is left, Back waits for a complete question |
 | Now | Part 3 is complete on this branch. Waiting for review and CI |
 | Branch | part-3a-simple-inputs |
