@@ -1,5 +1,5 @@
-import type { Form, Problem } from '@portable-forms/core';
-import { BackendError, type AnswerInput, type AnswerRecord, type BackendCode, type FormsBackend, type FormSummary, type Page, type PublicForm } from './types';
+import type { Form, HistoryEntry, Problem } from '@portable-forms/core';
+import { BackendError, type AnswerInput, type AnswerRecord, type BackendCode, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
 
 export interface HttpOptions {
   fetch?: typeof fetch;
@@ -121,6 +121,9 @@ export function createHttpBackend(options: HttpOptions = {}): FormsBackend {
     deleteForm: async (formId) => void (await send({ method: 'DELETE', path: `/api/forms/${id(formId)}` })),
     publishForm: async (formId, revision) => (await send({ method: 'POST', path: `/api/forms/${id(formId)}/publish`, revision })) as Form,
     closeForm: async (formId, revision) => (await send({ method: 'POST', path: `/api/forms/${id(formId)}/close`, revision })) as Form,
+    listHistory: async (formId, cursor, limit) => (await send({ method: 'GET', path: paged(`/api/forms/${id(formId)}/history`, cursor, limit), repeatable: true })) as Page<HistorySummary>,
+    getHistoryEntry: async (formId, entryId) => (await send({ method: 'GET', path: `/api/forms/${id(formId)}/history/${id(entryId)}`, repeatable: true })) as HistoryEntry,
+    restoreHistoryEntry: async (formId, entryId, revision) => (await send({ method: 'POST', path: `/api/forms/${id(formId)}/history/${id(entryId)}/restore`, revision })) as Form,
     getPublicForm: async (formId) => (await send({ method: 'GET', path: `/api/public/forms/${id(formId)}`, repeatable: true })) as PublicForm,
     sendAnswer: async (formId, input: AnswerInput) =>
       (await send({ method: 'POST', path: `/api/public/forms/${id(formId)}/answers`, body: input, repeatable: true })) as AnswerRecord,

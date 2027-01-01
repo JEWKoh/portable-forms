@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { answerGate, answerLabels, countAnswers, ID_PATTERN, validateAnswer, type Form, type Problem, type Store, type Version } from '@portable-forms/core';
+import { answerGate, answerLabels, answerPlace, countAnswers, ID_PATTERN, validateAnswer, type Form, type Problem, type Store, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
 import { idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 import type { Context } from './forms.js';
@@ -52,22 +52,6 @@ async function replayOf(store: Store, formId: string, input: Input): Promise<Doc
 /** Stored answers of the form, counted only as far as the limit needs. Without a limit nothing is read. */
 async function storedCount(store: Store, formId: string, form: Form): Promise<number> {
   return form.maxAnswers === undefined ? 0 : countAnswers(store, formId, form.maxAnswers);
-}
-
-/** How many answers of the form were stored before this one, stopping at `stopAt`. Two answers for the last place get different numbers. */
-async function placeOf(store: Store, formId: string, answerId: string, stopAt: number): Promise<number> {
-  let older = 0;
-  let found = false;
-  let cursor: string | undefined;
-  do {
-    const page = await store.list('answers', cursor === undefined ? { limit: 1000, formId } : { limit: 1000, formId, cursor });
-    for (const item of page.items) {
-      if (found) older += 1;
-      else if (item.id === answerId) found = true;
-    }
-    cursor = page.nextCursor;
-  } while (cursor !== undefined && older < stopAt);
-  return older;
 }
 
 export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Context): void {
@@ -141,7 +125,7 @@ export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Conte
         throw new HttpProblem('E_NOT_FOUND', 'There is no such form.');
       }
       // Two answers can meet at the last place. The one that was stored later gives its place up.
-      if (form.maxAnswers !== undefined && (await placeOf(store, formId, input.id, form.maxAnswers)) >= form.maxAnswers) {
+      if (form.maxAnswers !== undefined && (await answerPlace(store, formId, input.id, form.maxAnswers)) >= form.maxAnswers) {
         await store.delete('answers', input.id);
         throw new HttpProblem('E_LIMIT', GATE_TEXT.limit);
       }

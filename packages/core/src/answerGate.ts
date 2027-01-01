@@ -39,3 +39,22 @@ export async function countAnswers(store: Store, formId: string, stopAt: number)
   } while (cursor !== undefined && count < stopAt);
   return count;
 }
+
+/**
+ * How many answers of the form were stored before this one, counted as far as `stopAt`. An answer that is not there has none.
+ * Two answers for the last place get different numbers, so the later one can give its place up whatever the order of the checks.
+ */
+export async function answerPlace(store: Store, formId: string, answerId: string, stopAt: number): Promise<number> {
+  let older = 0;
+  let found = false;
+  let cursor: string | undefined;
+  do {
+    const page = await store.list('answers', cursor === undefined ? { limit: PAGE, formId } : { limit: PAGE, formId, cursor });
+    for (const item of page.items) {
+      if (found) older += 1;
+      else if (item.id === answerId) found = true;
+    }
+    cursor = page.nextCursor;
+  } while (cursor !== undefined && older < stopAt);
+  return older;
+}

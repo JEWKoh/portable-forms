@@ -209,7 +209,8 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     if (item?.kind !== 'question') throw new Error('question expected');
     const renamed = { ...live, items: { ...live.items, [item.id]: { ...item, dataName: 'contact_address' } } };
     expect((await failure(watched.saveForm(renamed, saved.revision))).code).toBe('E_VALIDATION');
-    expect([...collections]).toEqual(['forms']);
+    // The save keeps a history entry since Part 2. The versions are still not read.
+    expect([...collections].sort()).toEqual(['forms', 'history']);
   });
 
   it('T-FRM-004: a deleted question that returns with another name is refused from frozenNames alone, also when no version is left to read', async () => {

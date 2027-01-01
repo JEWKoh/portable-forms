@@ -1,4 +1,4 @@
-import type { Answers, ErrorCode, Form, Problem } from '@portable-forms/core';
+import type { Answers, ErrorCode, Form, HistoryEntry, Problem } from '@portable-forms/core';
 
 /** The codes of openapi.yaml, and E_NETWORK for a call that got no answer at all. */
 export type BackendCode =
@@ -43,9 +43,16 @@ export interface PublicForm {
   formId: string;
   version: number;
   status: 'published' | 'closed';
+  /** Why the form is closed. Only when `status` is `closed`. */
+  closedReason?: 'closed' | 'date' | 'limit';
+  /** The closing date, while the form is open and has one. */
+  closesAt?: string;
   form: Form;
   answerSchema: Record<string, unknown>;
 }
+
+/** One kept state of a form without its snapshot, as the list gives it. */
+export type HistorySummary = Omit<HistoryEntry, 'form'>;
 
 export interface AnswerInput {
   id: string;
@@ -78,6 +85,12 @@ export interface FormsBackend {
   deleteForm(id: string): Promise<void>;
   publishForm(id: string, revision: number): Promise<Form>;
   closeForm(id: string, revision: number): Promise<Form>;
+  /** The kept changes of a form, newest first, without snapshots. A form made before Part 2 has none until its next save. */
+  listHistory(formId: string, cursor?: string, limit?: number): Promise<Page<HistorySummary>>;
+  /** One entry with the snapshot of the form. An old snapshot is converted, a newer one is E_FORMAT_TOO_NEW. */
+  getHistoryEntry(formId: string, entryId: string): Promise<HistoryEntry>;
+  /** Makes the snapshot the draft if the stored revision is `revision`, else E_CONFLICT. Returns the form after the restore. */
+  restoreHistoryEntry(formId: string, entryId: string, revision: number): Promise<Form>;
   getPublicForm(id: string): Promise<PublicForm>;
   /** The answer id is made by the caller, so sending twice stores one answer. */
   sendAnswer(formId: string, input: AnswerInput): Promise<AnswerRecord>;
