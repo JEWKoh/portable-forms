@@ -475,6 +475,16 @@ components:
           minimum: 1
           maximum: 50
           description: Format 2. Only on checkboxes. The most choices an answer may hold. Not above the number of options.
+        minLength:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Only on shortText (up to 500) and longText (up to 5000). The fewest characters, counted by Unicode code points, of an answer that is given. An empty optional answer is still allowed. Not above maxLength or the cap of the type. No format step, because it is optional.
+        maxLength:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Only on shortText (up to 500) and longText (up to 5000). The most characters, counted by Unicode code points. Without it the most is the cap of the type, 500 for shortText and 5000 for longText.
       additionalProperties: false
     Container:
       type: object

@@ -199,6 +199,50 @@ Order inside the answer route of Part 1 (SPEC): existence, a stored answer with 
 
 `GET /api/public/forms/{id}` returns `status` (`published` or `closed`), and for a closed form `closedReason` (`closed`, `date` or `limit`), and `closesAt` while the form is open. It never returns the number of answers. The fill page says "This form closed on 3 March 2028." or "This form has all the answers it takes."
 
+## 8b. Add question list and limits per question (D-37 to D-41)
+
+Add-on of Part 2. It refers to `SPEC.md` and does not repeat it.
+
+### The table of inputs carries the picture and the help line (D-39)
+
+`KINDS` in `packages/web/src/editor/kinds.ts` becomes `{ type, name, help, Icon }[]`. `Icon` is a small React component that draws inline SVG with `currentColor`, `aria-hidden` and no external file. The Add question list maps over `KINDS`. A test (T-ADD-002) takes every `InputType` that core lists and fails when a row, an icon or a help line is missing. Names: "Short text", "Message box", "Email", "Single choice", "Multiple choice" (D-40).
+
+### Limit fields (D-37)
+
+| Field | Types | Rule |
+|---|---|---|
+| `minLength` | shortText, longText | Whole number from 1 to the cap of the type, not above `maxLength` |
+| `maxLength` | shortText, longText | Whole number from 1 to the cap of the type (500, 5000). Absent means the cap. |
+| `minChoices`, `maxChoices` | checkboxes | As in F-TYP-03 |
+
+`limits.ts` in `core/src/format/` gets `TEXT_CAPS = { shortText: 500, longText: 5000 }` and `textLimitProblem(type, min, max): string | undefined`, which returns a sentence (the same sentences serve the editor, `validateForm` and import). `validateForm` refuses the fields on any other type, and a value that fails the rule, with E_VALIDATION and the path. Both fields are optional, so a form of format 2 made before the add-on is valid and there is no format step.
+
+### One count (D-38)
+
+`core/src/inputs/length.ts` exports `codePoints(text): number` (`[...text].length` style, without building the array for long text: a loop over `codePointAt`) and `lengthProblem(text, { min, max }): { kind: 'over' | 'under'; by: number } | undefined`. The answer checker of short text and message box uses it after trimming. The JSON Schema of the answers keeps `minLength` and `maxLength`. Because JSON Schema counts code units, the text handlers do not pass these two words to the schema validator when the limits differ from the cap, they check by `lengthProblem` in `isShape`/`validate` instead, and keep the schema for the cap alone (`maxLength` of the cap is safe because code points never exceed code units). The fill page calls the same `lengthProblem` for the counter and the mistake, so the browser and the server cannot differ (T-LIM-004).
+
+Sentences come from one function of core, `lengthMessage(problem)`: "2 characters too many", "1 character too many", "3 more characters needed", "1 more character needed". The hint before typing comes from `lengthHint({ min, max }, cap)`: "At most 100 characters", "At least 3 characters", "Between 3 and 100 characters". A handler that has no `maxLength` says the cap ("At most 500 characters") only in the editor, not on the fill page, unless the designer set it.
+
+### Fill page
+
+The text field component shows the hint under the label (linked by `aria-describedby`), the counter "12 of 100 characters" in a polite live region that updates after 800 ms without typing, and the mistake as now. It sets no `maxLength` attribute on the input, so paste is never cut. Only the changed field redraws (NF-PERF-01): the counter is local state of the field.
+
+### The Limits section
+
+`packages/web/src/editor/Limits.tsx` is a closed section (button with `aria-expanded`) that holds the fields of the type. Multiple choice reuses `ChoiceLimits.tsx`. Every change goes through `setQuestionLimits` in `core/src/editor/commands.ts` (the command that already holds the choice rule), which returns the sentence of `textLimitProblem` or `choiceLimitProblem` as E_VALIDATION and changes nothing. The editor shows the sentence beside the field and keeps the typed number in the field until corrected.
+
+### Type change (D-41)
+
+`typeChange.ts` gets one more `Loss` kind, `{ kind: 'textRange'; min?: number; max?: number }`, for limits dropped because the new type cannot hold them. Going from message box to short text: `maxLength` or `minLength` above 500 is a loss and is removed; values up to 500 stay. Going from short text to message box: values stay. Going to single choice: `minChoices` and `maxChoices` are the existing `choiceLimits` loss. The confirmed change returns the form without those fields, and the editor's Undo restores the whole earlier form, so the limits return with the type (T-LIM-006).
+
+### History and file
+
+`diffForms` already names `limits` for choices. It now also names `minLength` and `maxLength`. `describeChanges` adds the phrase `Limits of "Name" changed` for one question and `Limits of N questions changed` for more, after the count of changed questions. `importExport.ts` keeps the fields of the question in export and import (`pick` list) and import validates them with `validateForm` (T-LIM-007).
+
+### Openapi and server
+
+`openapi.yaml` gets `minLength` and `maxLength` on `Question`. The server needs no route change: the form save, publish and import paths call `validateForm`, and the answer route calls the answer checker.
+
 ## 9. Import, export, CSV, QR
 
 ### Export and import (D-29)
@@ -267,6 +311,17 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-TYP-004 | F-TYP-01 | core | The table names only existing types and no row has equal ends |
 | T-TYP-005 | F-TYP-02 | e2e | The dialog says what is lost, Cancel changes nothing, the change keeps the question |
 | T-TYP-006 | F-TYP-03 | e2e | Limits on choices set in the editor and held on the fill page |
+| T-ADD-001 | F-ADD-01 | web | The Add question list has one row for each input, with picture, name and help line, 44 px or more, and adds the question |
+| T-ADD-002 | F-ADD-02 | web | Every `InputType` of core has a name, an icon and a help line in `KINDS` |
+| T-ADD-003 | F-ADD-01 | e2e | The list passes axe and works with the keyboard in both modes |
+| T-LIM-001 | F-LIM-01, F-LIM-04 | core | The text limit rules: caps 500 and 5000, min not above max, refused on other types |
+| T-LIM-002 | F-LIM-02, F-LIM-03 | core | Counting by code points (an emoji is one), the sentences "2 characters too many", "3 more characters needed", the fewest counts only when answered |
+| T-LIM-003 | F-LIM-02 | web | The fill page says the limit before typing, counts, never cuts pasted text, shows the mistake |
+| T-LIM-004 | F-LIM-03 | core, api | Browser and server checks give the same result for the same text, and a Part 1 form opens as before |
+| T-LIM-005 | F-LIM-01, F-LIM-04 | web | The Limits section is closed at first, shows the cap, refuses unmeetable limits with a sentence and saves nothing |
+| T-LIM-006 | F-TYP-04 | core, web | A limit the new type lacks is dropped after the notice, Undo restores it, a limit valid for both stays |
+| T-LIM-007 | F-LIM-05 | core | History words for a changed limit, export and import keep the limits and refuse unmeetable ones |
+| T-LIM-008 | F-LIM-01, F-LIM-02 | e2e | Set limits in the editor, publish, see the hint and the counter on the fill page, send too long and see the mistake |
 | T-HIS-001 | F-HIS-01 | core | `describeChanges` words for each kind of change |
 | T-HIS-002 | F-HIS-02 | core | Coalescing at 9 minutes 59 seconds, new entry at 10 minutes, publish closes an entry |
 | T-HIS-003 | F-HIS-03 | core | Retention keeps every publish entry and 50 others |

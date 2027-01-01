@@ -77,24 +77,85 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 
 ### F-TYP-01: Allowed changes   (Part 2)
 
-- R1. THE system SHALL allow these changes of Part 1 inputs only: choose one and choose several into each other, short text and message box into each other, and email into short text.
+- R1. THE system SHALL allow these changes of Part 1 inputs only: single choice and multiple choice into each other, short text and message box into each other, and email into short text.
 - R2. THE changes SHALL be listed in one table, so that Part 3 adds rows and changes no code.
 - R3. WHEN a question changes its type THE system SHALL keep its id, label, help, required, data name, options, condition and place.
 - R4. IF the pair is not in the table THEN THE system SHALL refuse, returning E_VALIDATION, and the editor SHALL offer only the types that the table allows.
 
 ### F-TYP-02: Losses are said first   (Part 2)
 
-- R1. WHEN a change would lose a setting or a rule (the limits on the number of choices when going from choose several to choose one, the text limit of 5000 characters when going from message box to short text, the email check when going from email to short text) THE system SHALL return the list of losses before it changes anything.
+- R1. WHEN a change would lose a setting or a rule (the limits on the number of choices when going from multiple choice to single choice, the text limit of 5000 characters and a most above 500 characters when going from message box to short text, the email check when going from email to short text) THE system SHALL return the list of losses before it changes anything.
 - R2. THE system SHALL change the type with losses only when the caller confirmed them, and the editor SHALL say in words what is lost and ask.
 - R3. A change without a loss SHALL need no question.
 - R4. AFTER a change THE published versions, their answers and the frozen data name SHALL stay as they are.
 
 ### F-TYP-03: Limits on the number of choices   (Part 2)
 
-- R1. A question of the type choose several MAY have a smallest and a largest number of choices, each a whole number from 1 to the number of options, smallest not above largest.
+- R1. A question of the type multiple choice MAY have a smallest and a largest number of choices, each a whole number from 1 to the number of options, smallest not above largest.
 - R2. WHEN a version has such limits THE schema of its answers SHALL enforce them, and the fill page SHALL say "Choose at least 2" or "Choose at most 3".
 - R3. IF a limit is above the number of options or the limits cross THEN THE system SHALL refuse the form, returning E_VALIDATION.
 - R4. WHEN an option is deleted THE editor SHALL lower a limit that is now above the number of options and say so.
+
+### F-TYP-04: Limits follow the type   (Part 2, add-on)
+
+- R1. WHEN a question changes its type THE system SHALL drop the limits that the new type does not have (`minChoices` and `maxChoices` on the way to single choice) and list them as losses (F-TYP-02).
+- R2. WHEN both types have a limit THE system SHALL keep it, except that on the way to short text a `maxLength` or `minLength` above 500 is a loss and is dropped.
+- R3. Undo SHALL bring the dropped limits back with the type.
+
+## Add question (ADD)
+
+### F-ADD-01: The Add question list   (Part 2, add-on)
+
+- R1. WHEN the designer chooses Add question THE editor SHALL show a list with one row for each input of the table of inputs.
+- R2. EACH row SHALL show a picture of the control, the name of the input and one help line, SHALL be a single tap target of 44 px or more in height, and SHALL add a question of that input.
+- R3. THE picture SHALL be drawn inside the project, hidden from a screen reader, and the accessible name of the row SHALL be the name followed by the help line.
+- R4. THE list SHALL pass axe and work with the keyboard.
+
+### F-ADD-02: Picture and help line belong to the input   (Part 2, add-on)
+
+- R1. THE table of inputs in the editor (`KINDS`) SHALL hold for each input its name, its picture and its help line.
+- R2. A test SHALL fail when an input type of core has no row, no picture or no help line, so an input of a later Part cannot be added without them.
+
+## Limits per question (LIM)
+
+### F-LIM-01: Set limits in the editor   (Part 2, add-on)
+
+- R1. THE editor SHALL show a section "Limits", closed at first, in a question of the types short text, message box and multiple choice. Single choice and email have none.
+- R2. Short text and message box MAY have a fewest and a most number of characters (`minLength`, `maxLength`), each a whole number from 1. Without `maxLength` the most is 500 (short text) or 5000 (message box). THE editor SHALL show that number.
+- R3. Multiple choice uses `minChoices` and `maxChoices` of F-TYP-03.
+- R4. An empty field SHALL mean no limit and remove the stored value.
+
+### F-LIM-02: Said before, counted while typing, never cut   (Part 2, add-on)
+
+- R1. WHEN a question has a limit THE fill page SHALL say it before anything is typed, such as "At most 100 characters", "At least 3 characters" or "Between 3 and 100 characters".
+- R2. WHILE typing in a text question with a limit THE fill page SHALL show a counter such as "12 of 100 characters", and a screen reader SHALL hear it politely and after a pause, not on every key.
+- R3. THE fill page SHALL NOT cut typed or pasted text.
+- R4. IF the text is over the most THEN the mistake SHALL say by how much ("2 characters too many"). IF it is under the fewest THEN it SHALL say "3 more characters needed". One character is "1 character too many" and "1 more character needed".
+- R5. A fewest SHALL count only when something was answered. An optional question that is empty has no mistake from its fewest, and a required one has the mistake of F-FIL-02.
+
+### F-LIM-03: One count in browser and server   (Part 2, add-on)
+
+- R1. THE browser, the server and the device version SHALL check a limit by the same function of core.
+- R2. Characters SHALL be counted by Unicode code points, after trimming as the answer is normalised. An emoji is one.
+- R3. THE limits SHALL be in the form JSON and in every published version, and the schema of the answers of a version SHALL carry them. A version frozen before the limits keeps its schema.
+- R4. A form made with Part 1 SHALL open and fill as before. Limits are optional and need no format step.
+- R5. `openapi.yaml` and the validation of a saved or published form SHALL accept and check `minLength` and `maxLength`, and refuse them on any other type.
+
+### F-LIM-04: The editor refuses limits nobody could meet   (Part 2, add-on)
+
+- R1. IF the fewest is above the most THEN THE editor SHALL refuse it with a sentence beside the field, and save nothing of it.
+- R2. IF a number is above the cap of the type (500 or 5000), or is below 1, THEN THE same SHALL hold.
+- R3. IF the fewest choices is above the number of options, or the most choices is below 1, THEN THE same SHALL hold.
+- R4. THE core command and the validation of the form SHALL refuse the same cases, returning E_VALIDATION.
+
+### F-LIM-05: History and file   (Part 2, add-on)
+
+- R1. WHEN a limit of a question changes THE history SHALL name it in words: `Limits of "Name" changed`, or `Limits of 3 questions changed`.
+- R2. THE JSON export and the import SHALL keep the limits, and import SHALL refuse the same unmeetable limits as the editor.
+
+### F-LIM-06: Later inputs   (Part 3, not built)
+
+- R1. Part 3 inputs SHALL bring limits as SPEC.md lists them, with the same rules (said before, refused in the editor, dropped with a notice on a type change).
 
 ## History (HIS)
 

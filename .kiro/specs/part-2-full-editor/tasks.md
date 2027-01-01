@@ -77,6 +77,23 @@ Depends on: Batch 2.3
 
 K-2.4.1 and K-2.4.3 are written. The specs of K-2.4.1 were not run here (no browser can be installed), so K-2.4.2 waits for the first CI run of this branch. The result is kept in PROGRESS.md.
 
+## Batch 2.6: Add question list and limits per question (add-on)      Modules: docs, core, web, server, e2e
+
+Covers: F-ADD-01, F-ADD-02, F-LIM-01..05, F-TYP-04
+Depends on: Batch 2.4
+
+| Task | Commit type | Description | F-IDs | T-IDs |
+|---|---|---|---|---|
+| K-2.6.1 | docs | Rename to Single choice and Multiple choice, SPEC.md, UIUX.md, requirements, design, D-37 to D-41, openapi fields | all of the batch | none |
+| K-2.6.2 | docs | Gherkin scenarios for the list, the limits and the type change | all of the batch | T-ADD-001..003, T-LIM-001..008 |
+| K-2.6.3 | test | Failing tests: text limit rules, code point count, sentences, answer checker, type change, history words, export, `KINDS` completeness, list, fill page, Limits section | F-ADD-01, F-ADD-02, F-LIM-01..05, F-TYP-04 | T-ADD-001, T-ADD-002, T-LIM-001..007 |
+| K-2.6.4 | feat | core: `textLimitProblem`, `codePoints`, `lengthProblem`, `setQuestionLimits`, type change losses, history words, export, validation | F-LIM-01..05, F-TYP-04 | T-LIM-001, T-LIM-002, T-LIM-004, T-LIM-006, T-LIM-007 |
+| K-2.6.5 | feat | web: rename, `KINDS` with icon and help, Add question list, Limits section, fill hint and counter | F-ADD-01, F-ADD-02, F-LIM-01, F-LIM-02 | T-ADD-001, T-ADD-002, T-LIM-003, T-LIM-005 |
+| K-2.6.6 | test | Playwright: list with axe, limits from editor to fill page, renamed words in the existing specs | F-ADD-01, F-LIM-01, F-LIM-02 | T-ADD-003, T-LIM-008 |
+| K-2.6.7 | docs | PROGRESS.md, LIFECYCLE.md, the rows of this batch | none | none |
+
+The specs of K-2.6.6 cannot be run here (no browser). The first CI run of the branch decides.
+
 ## Rules that hold in every batch
 
 - A test that fails for the named reason comes before the code. A test is never weakened, skipped or deleted, and CI is not edited to make a check pass.

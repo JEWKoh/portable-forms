@@ -46,7 +46,7 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 ### F-QST-01: Add a question   (Part 1)
 
-- R1. WHEN the designer adds a question THE system SHALL offer exactly five inputs: short text, message box, email, choose one, choose several.
+- R1. WHEN the designer adds a question THE system SHALL offer exactly five inputs: short text, message box, email, single choice, multiple choice.
 - R2. WHEN a question is added THE system SHALL place it at the end, or after the open question, with a data name made from its label.
 - R3. IF a choice question has no options THEN THE system SHALL allow saving and block publishing (F-FRM-04 R3).
 

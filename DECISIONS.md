@@ -137,7 +137,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Why: correctness (answers keep their meaning, a name is never reused), then smaller change (one small record instead of a scan of all versions).
 
 ### D-22: Format version 2 is additive
-- Decided: the format number becomes 2. The step from 1 to 2 only changes the number, because everything new is optional: `title` on a container (a section), `closesAt` and `maxAnswers` on the form, `minChoices` and `maxChoices` on a choose several question. A section is a child of the top container and holds questions only, at most 50 of them. Every item id matches the id pattern and never starts with two underscores. The open or closed state of a section is not in the form. A form of format 1 is valid as it is, and a version frozen under format 1 is read through the steps and never rewritten.
+- Decided: the format number becomes 2. The step from 1 to 2 only changes the number, because everything new is optional: `title` on a container (a section), `closesAt` and `maxAnswers` on the form, `minChoices` and `maxChoices` on a multiple choice question. A section is a child of the top container and holds questions only, at most 50 of them. Every item id matches the id pattern and never starts with two underscores. The open or closed state of a section is not in the form. A form of format 1 is valid as it is, and a version frozen under format 1 is read through the steps and never rewritten.
 - Options: sections as a field of each question (a move of a section would touch every question, and an empty section could not exist); nested sections (a deeper tree, a harder move, and D-03 chose the flat map to avoid it); storing the open state (every tap would be a save and a history entry).
 - Why: correctness and smaller change. Old forms and versions need no migration of stored data. Cost: the validator must check that sections do not nest, because the format alone allows a container in a container.
 
@@ -210,4 +210,29 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: when a write (save, publish or restore) reaches a form that has no history entry, `recordHistory` first writes the stored form, as it was before the write, as a closed edit entry with the words "State before the history began", dated by the form's last save. The entry of the write is made against it. The server and the device pass the form they read before the write.
 - Options: diffing against the form read before the write without keeping it (the words are right, but the Part 1 state is lost); a migration that writes one entry for every stored form (touches every form at upgrade and runs differently on two stores); a new entry kind (changes the contract for one label).
 - Why: correctness. The history is the way back (F-RST-01), and the first edit of a form made before Part 2 would have been a one-way step. Cost: one extra entry on the first write of such a form. If the write of the change fails after the baseline, the next write finds the baseline and goes on.
+
+### D-37: Text limits are `minLength` and `maxLength`, optional, capped by the type
+- Decided: short text and message box may have `minLength` and `maxLength` (whole numbers from 1). Without `maxLength` the most is the cap of the type, 500 and 5000, and no setting may go above the cap. The fields are optional, so the format number stays 2 and a form made with Part 1 opens as before. Multiple choice keeps `minChoices` and `maxChoices` (D-22). The editor shows the cap as the most. Email has no limits: its 254 characters come from the address rule.
+- Options: `min` and `max` for every type (ambiguous when Part 3 has numbers and dates); a new format step 3 (touches every stored form for nothing); no cap in the form and the cap only in the checker (the editor could not say what is allowed).
+- Why: correctness and least change. Names follow JSON Schema, and choices already use `minChoices`. Cost: two more optional fields on the question.
+
+### D-38: Characters are counted by Unicode code points, by one function of core
+- Decided: `codePoints` and `lengthProblem` in core count the trimmed text by code points, so an emoji is one character. The browser counter, the fill page mistake, the server and the device all call them. JSON Schema counts UTF-16 units, so the text handlers check min and max themselves and leave the schema with the cap only. Typed and pasted text is never cut: the input has no `maxLength` attribute.
+- Options: UTF-16 length (an emoji counts as 2 and a limit of 1 refuses it); grapheme clusters (`Intl.Segmenter`: differs between browsers and Node versions, so browser and server could disagree); the `maxlength` attribute (cuts pasted text).
+- Why: correctness, and one count in both places. Cost: a combined emoji such as a family counts as several characters. It is the same everywhere.
+
+### D-39: The picture and the help line of an input are columns of the table of inputs
+- Decided: `KINDS` holds the name, the help line and the icon of each input, and a test fails when an input type of core has no row, icon or help line. The icons are inline SVG written in the project.
+- Options: an icon package (a new dependency for five small drawings, and licence and audit cost); icons in a separate map (can be forgotten when an input is added); a picture file per input (more requests, and the CSP and the Pages build need care).
+- Why: a later Part cannot add an input without them. Cost: five small components.
+
+### D-40: The two choice inputs are called Single choice and Multiple choice
+- Decided: the words "Choose one" and "Choose several" are replaced everywhere they name an input: documents, scenarios, screens, tests. The type names `radio` and `checkboxes` in the JSON stay. The mistake "Choose one of the options." becomes "Pick one of the options.", so that no text uses the old name. "Choose at least 2." and "Choose at most 3." stay: they tell a person what to do and do not name an input.
+- Options: keep the old names (they read like instructions, not like names); rename the types in JSON (breaks every stored form).
+- Why: clarity for the designer. Cost: a one-time edit of all texts and e2e locators.
+
+### D-41: A type change drops the limits the new type lacks, after the notice
+- Decided: the losses of a type change include limits: `minChoices` and `maxChoices` on the way to single choice (as before), and a `minLength` or `maxLength` above 500 on the way to short text. A limit that both types have and that fits stays. The change is confirmed first, and Undo restores the whole earlier form, so the limits come back.
+- Options: keep a limit that the new type cannot use (it would show nowhere and be refused later); clamp it silently to 500 (the designer would not know the number changed).
+- Why: correctness and no silent loss. Cost: one more loss kind.
 
