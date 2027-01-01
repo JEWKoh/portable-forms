@@ -1,9 +1,13 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { codePoints, lengthHint, numberHint, optionsOf, TEXT_CAPS, type Question } from '@portable-forms/core';
+import { codePoints, lengthHint, limitHint, numberHint, optionsOf, TEXT_CAPS, type Question } from '@portable-forms/core';
 import type { AnswerStore } from './store';
 import { columnClass } from './columns';
 import { Stars, WhichNumber } from './controls';
 import { Dropdown } from './Dropdown';
+import { fieldClass, type Parts } from './parts';
+import { DateField, DateRangeField, DateTimeField, TimeField } from './DateFields';
+import { RangeSliderField, SliderField } from './SliderFields';
+import { RankingField } from './Ranking';
 
 export interface FieldProps {
   question: Question;
@@ -53,7 +57,7 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
   const hintId = `${id}-hint`;
   const counterId = `${id}-counter`;
   const isText = question.type === 'shortText' || question.type === 'longText';
-  const hintText = isText ? lengthHint({ min: question.minLength, max: question.maxLength }, TEXT_CAPS[question.type as 'shortText' | 'longText']) : question.type === 'number' ? numberHint(question) : undefined;
+  const hintText = isText ? lengthHint({ min: question.minLength, max: question.maxLength }, TEXT_CAPS[question.type as 'shortText' | 'longText']) : question.type === 'number' ? numberHint(question) : limitHint(question);
   const describedBy = [question.help ? helpId : '', hintText ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined;
   const mark = question.required ? (
     <>
@@ -83,24 +87,16 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
   if (question.type === 'agree') return <Agree {...parts} />;
   if (question.type === 'dropdown') return <DropdownField {...parts} />;
   if (question.type === 'number') return <NumberField {...parts} />;
+  if (question.type === 'slider') return <SliderField {...parts} />;
+  if (question.type === 'rangeSlider') return <RangeSliderField {...parts} />;
+  if (question.type === 'date') return <DateField {...parts} />;
+  if (question.type === 'dateRange') return <DateRangeField {...parts} />;
+  if (question.type === 'time') return <TimeField {...parts} />;
+  if (question.type === 'datetime') return <DateTimeField {...parts} />;
+  if (question.type === 'ranking') return <RankingField {...parts} />;
   return <TextField {...parts} isText={isText} />;
 });
 
-interface Parts {
-  question: Question;
-  store: AnswerStore;
-  id: string;
-  value: string | string[] | undefined;
-  error: string | undefined;
-  describedBy: string | undefined;
-  mark: ReactNode;
-  help: ReactNode;
-  hint: ReactNode;
-  mistake: ReactNode;
-  counterId: string;
-}
-
-const fieldClass = (error: string | undefined): string => (error ? 'field wrong' : 'field');
 
 function Choices(p: Parts): ReactNode {
   const { question, store, id, value } = p;

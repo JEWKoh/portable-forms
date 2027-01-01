@@ -1,16 +1,16 @@
 import { useId, useState, type ReactNode } from 'react';
-import { fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
+import { DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
 import { LimitField, limitsKey, SettingField } from './LimitField';
 
 type OnLimits = (limits: QuestionLimits, key: string) => string | undefined;
 
 export function hasLimits(question: Question): boolean {
-  return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url'].includes(question.type);
+  return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime'].includes(question.type);
 }
 
 function isSet(q: Question): boolean {
-  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars].some((v) => v !== undefined);
+  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest].some((v) => v !== undefined);
 }
 
 function TextLimits(props: { question: Question; type: 'shortText' | 'longText'; onLimits: OnLimits }): ReactNode {
@@ -63,6 +63,47 @@ function NumberLimits(props: { question: Question; onLimits: OnLimits }): ReactN
   );
 }
 
+/** The smallest, the largest and the step of a slider or a range slider. The defaults are shown as placeholders (F-INP-08, F-LIM-08). */
+function SliderLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const key = limitsKey(question);
+  const help = `${useId()}-steps`;
+  return (
+    <fieldset className="limits">
+      <legend>Scale</legend>
+      <SettingField<string> id="slider-min" label="Smallest number" text={question.min ?? ''} maxLength={27} placeholder={DEFAULT_SLIDER.min} limitsKey={key} parse={decimalOf} notValid={PLAIN} onSet={(v) => props.onLimits({ min: v }, `min:${question.id}`)} />
+      <SettingField<string> id="slider-max" label="Largest number" text={question.max ?? ''} maxLength={27} placeholder={DEFAULT_SLIDER.max} limitsKey={key} parse={decimalOf} notValid={PLAIN} onSet={(v) => props.onLimits({ max: v }, `max:${question.id}`)} />
+      <SettingField<string> id="slider-step" label="Step" text={question.step ?? ''} maxLength={27} placeholder={DEFAULT_SLIDER.step} helpId={help} limitsKey={key} parse={decimalOf} notValid={PLAIN} onSet={(v) => props.onLimits({ step: v }, `step:${question.id}`)} />
+      <p id={help} className="muted">The largest must be a whole number of steps above the smallest. Without numbers the scale is 0 to 100 in steps of 1.</p>
+    </fieldset>
+  );
+}
+
+const WORDS: Record<string, { legend: string; first: string; last: string; example: string }> = {
+  date: { legend: 'Days', first: 'Earliest day', last: 'Latest day', example: '2024-01-01' },
+  dateRange: { legend: 'Days', first: 'Earliest day', last: 'Latest day', example: '2024-01-01' },
+  time: { legend: 'Times', first: 'Earliest time', last: 'Latest time', example: '09:00' },
+  datetime: { legend: 'Moments', first: 'Earliest moment', last: 'Latest moment', example: '2024-01-01T09:00+08:00' },
+};
+
+function textOrNull(text: string): string | null {
+  return text.trim() === '' ? null : text.trim();
+}
+
+/** The earliest and the latest day, time or moment. Core says what is wrong with a text that is not one (F-INP-10 to 13, F-LIM-08). */
+function WhenLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const words = WORDS[question.type] as { legend: string; first: string; last: string; example: string };
+  const key = limitsKey(question);
+  return (
+    <fieldset className="limits">
+      <legend>{words.legend}</legend>
+      <SettingField<string> id="when-earliest" label={words.first} text={question.earliest ?? ''} maxLength={25} placeholder={words.example} limitsKey={key} parse={textOrNull} notValid="" onSet={(v) => props.onLimits({ earliest: v }, `earliest:${question.id}`)} />
+      <SettingField<string> id="when-latest" label={words.last} text={question.latest ?? ''} maxLength={25} placeholder={words.example} limitsKey={key} parse={textOrNull} notValid="" onSet={(v) => props.onLimits({ latest: v }, `latest:${question.id}`)} />
+    </fieldset>
+  );
+}
+
 function StarLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
   const { question } = props;
   const help = `${useId()}-stars`;
@@ -93,6 +134,14 @@ function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
       return <ChoiceLimits question={question} onLimits={props.onLimits} />;
     case 'number':
       return <NumberLimits question={question} onLimits={props.onLimits} />;
+    case 'slider':
+    case 'rangeSlider':
+      return <SliderLimits question={question} onLimits={props.onLimits} />;
+    case 'date':
+    case 'dateRange':
+    case 'time':
+    case 'datetime':
+      return <WhenLimits question={question} onLimits={props.onLimits} />;
     case 'rating':
       return <StarLimits question={question} onLimits={props.onLimits} />;
     case 'phone':

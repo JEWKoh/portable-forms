@@ -50,7 +50,7 @@ describe('T-SLD-001: slider on the fill page', () => {
     expect(slider(view).min).toBe('0');
     expect(slider(view).max).toBe('10');
     expect(slider(view).step).toBe('2');
-    expect(slider(view).getAttribute('aria-labelledby')).toBeTruthy();
+    expect(slider(view).getAttribute('aria-label')).toBe('Thing slider');
     expect(input(view, 'Thing').inputMode).toBe('decimal');
   });
 

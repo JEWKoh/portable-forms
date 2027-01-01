@@ -51,6 +51,7 @@ export const rangeSlider: InputHandler = {
   check: (value, q) => {
     const list = value as string[];
     if (list.length !== 2) return { rule: list.length < 2 ? 'minItems' : 'maxItems', message: BOTH };
+    if (list.some((v) => v === '')) return { rule: 'minItems', message: BOTH };
     for (const text of list) {
       const found = problemOf(text, q);
       if (found) return found;

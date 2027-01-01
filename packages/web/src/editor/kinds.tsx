@@ -130,6 +130,75 @@ function AgreeIcon(): ReactNode {
   );
 }
 
+function SliderIcon(): ReactNode {
+  return (
+    <Picture>
+      <path d="M3 14h34" />
+      <circle cx="22" cy="14" r="5" fill="currentColor" />
+    </Picture>
+  );
+}
+
+function RangeSliderIcon(): ReactNode {
+  return (
+    <Picture>
+      <path d="M3 14h34" />
+      <path d="M12 14h17" strokeWidth="4" />
+      <circle cx="12" cy="14" r="4.500" fill="currentColor" />
+      <circle cx="29" cy="14" r="4.500" fill="currentColor" />
+    </Picture>
+  );
+}
+
+function DateIcon(): ReactNode {
+  return (
+    <Picture>
+      <rect x="6" y="4" width="28" height="21" rx="3" />
+      <path d="M6 10h28M13 2v4M27 2v4" />
+      <path d="M12 15h2M19 15h2M26 15h2M12 20h2M19 20h2" />
+    </Picture>
+  );
+}
+
+function DateRangeIcon(): ReactNode {
+  return (
+    <Picture>
+      <rect x="6" y="4" width="28" height="21" rx="3" />
+      <path d="M6 10h28M13 2v4M27 2v4" />
+      <path d="M10 18h20" strokeWidth="5" />
+      <path d="M12 15h2M26 15h2" />
+    </Picture>
+  );
+}
+
+function TimeIcon(): ReactNode {
+  return (
+    <Picture>
+      <circle cx="20" cy="14" r="11" />
+      <path d="M20 8v6l4 3" />
+    </Picture>
+  );
+}
+
+function DateTimeIcon(): ReactNode {
+  return (
+    <Picture>
+      <rect x="2" y="4" width="22" height="18" rx="3" />
+      <path d="M2 9h22M8 2v4M18 2v4" />
+      <circle cx="29" cy="19" r="8" fill="none" />
+      <path d="M29 14v5l3 2" />
+    </Picture>
+  );
+}
+
+function RankingIcon(): ReactNode {
+  return (
+    <Picture>
+      <path d="M5 6h4v4M5 13h4M5 20h4M5 20l4 3M14 6h22M14 14h22M14 22h14" />
+    </Picture>
+  );
+}
+
 export interface Kind {
   type: InputType;
   name: string;
@@ -153,6 +222,13 @@ export const KINDS: Kind[] = [
   { type: 'dropdown', name: 'Dropdown', help: 'A list with a search box, for many options', Icon: DropdownIcon },
   { type: 'rating', name: 'Star rating', help: 'People give a number of stars', Icon: RatingIcon },
   { type: 'agree', name: 'I agree', help: 'A box to tick, such as for the terms', Icon: AgreeIcon },
+  { type: 'slider', name: 'Slider', help: 'Drag along a scale, with a number box', Icon: SliderIcon },
+  { type: 'rangeSlider', name: 'Range slider', help: 'Two values on one scale, a low and a high', Icon: RangeSliderIcon },
+  { type: 'date', name: 'Date', help: 'A day from a calendar, or typed', Icon: DateIcon },
+  { type: 'dateRange', name: 'Date range', help: 'A first day and a last day', Icon: DateRangeIcon },
+  { type: 'time', name: 'Time', help: 'A time of day, such as 09:30', Icon: TimeIcon },
+  { type: 'datetime', name: 'Date and time', help: 'A day and a time with its time zone', Icon: DateTimeIcon },
+  { type: 'ranking', name: 'Ranking', help: 'People put the options in order', Icon: RankingIcon },
 ];
 
 export function kindName(type: InputType): string {

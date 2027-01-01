@@ -65,8 +65,9 @@ describe('T-OVW-001: the overview of the answers per question', () => {
     const { backend, form } = await withAnswers();
     const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
     await settle();
-    expect(text(lineOf(view, 'Day'))).toBe('Day 3 answers');
-    expect(text(lineOf(view, 'Note'))).toBe('Note 1 answer');
+    expect(lineOf(view, 'Day').querySelector('p')?.textContent).toBe('3 answers');
+    expect(lineOf(view, 'Note').querySelector('p')?.textContent).toBe('1 answer');
+    expect(lineOf(view, 'Day').querySelector('li')).toBeNull();
   });
 
   it('counts all the answers, not only the first page', async () => {

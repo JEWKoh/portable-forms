@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getQuestion, setQuestionLimits, type Form, type InputType, type Question } from '@portable-forms/core';
-import { byLabel, cleanup, click, getButton, getByLabel, select, text, type as typeInto } from '../testing/dom';
+import { byLabel, cleanup, click, getButton, getByLabel, queryButton, select, text, type as typeInto } from '../testing/dom';
 import { buildForm, must } from '../testing/fixtures';
 import { limitsButton, openEditor, openLimits, openQuestion, savedOrder } from '../testing/editorView';
 
@@ -124,7 +124,7 @@ describe('T-TYP-007: the type changes of the other inputs in the editor', () => 
     if (expected.length === 0) {
       const { view } = await openEditor(form);
       await openQuestion(view, 'Thing');
-      expect(getButton(view, 'Change type').disabled || byLabel(view, 'New type').length === 0).toBe(true);
+      expect(queryButton(view, 'Change type')).toBeUndefined();
     } else expect(await targets(form)).toEqual(expected);
   });
 

@@ -4,7 +4,7 @@ import { TextInput } from './TextInput';
 
 /** A string that changes when a saved limit of the question changes. */
 export function limitsKey(q: Question): string {
-  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars].join(',');
+  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest].join(',');
 }
 
 /** A whole number from a field, an empty field as null (the limit is removed), or undefined for text that is not a number. */

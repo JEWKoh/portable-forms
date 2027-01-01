@@ -42,7 +42,7 @@ export class AnswerStore {
       const q = getQuestion(this.form, id);
       const value = this.values.get(id);
       if (!q || value === undefined) continue;
-      if (typeof value === 'string' ? value.trim() !== '' : value.length > 0) out[q.dataName] = value;
+      if (typeof value === 'string' ? value.trim() !== '' : value.some((v) => v.trim() !== '')) out[q.dataName] = value;
     }
     return out;
   }
@@ -56,17 +56,31 @@ export class AnswerStore {
       const q = getQuestion(this.form, id);
       if (!q || !shown.has(id) || !Object.hasOwn(all, q.dataName)) continue;
       const reading = this.reading(id);
+      const value = all[q.dataName] as Value;
       // A number is sent with a dot, whatever the person typed. A doubtful or wrong text goes as typed, and the check says why.
-      out[q.dataName] = reading?.kind === 'ok' ? reading.text : (all[q.dataName] as Value);
+      if (q.type === 'rangeSlider' && Array.isArray(value)) out[q.dataName] = value.map((v) => this.dotted(v));
+      else out[q.dataName] = reading?.kind === 'ok' ? reading.text : value;
     }
     return out;
   }
 
-  /** How the text of a number question reads in this language. Nothing for another kind of question or an empty box. */
+  /** A typed number with a dot, when this language's reading of it is clear. Anything else stays as typed. */
+  private dotted(typed: string): string {
+    const reading = typed.trim() === '' ? undefined : readNumber(typed, this.locale);
+    return reading?.kind === 'ok' ? reading.text : typed;
+  }
+
+  /** How the text of a number or slider question reads in this language. Nothing for another kind of question or an empty box. */
   reading(id: string): NumberReading | undefined {
     const typed = this.values.get(id);
-    if (getQuestion(this.form, id)?.type !== 'number' || typeof typed !== 'string' || typed.trim() === '') return undefined;
+    const type = getQuestion(this.form, id)?.type;
+    if ((type !== 'number' && type !== 'slider') || typeof typed !== 'string' || typed.trim() === '') return undefined;
     return readNumber(typed, this.locale);
+  }
+
+  /** How a typed text reads in this language. Nothing for an empty text. */
+  readTyped(typed: string): NumberReading | undefined {
+    return typed.trim() === '' ? undefined : readNumber(typed, this.locale);
   }
 
   /** The shown number questions whose text is doubtful and waits for the person to say which number is meant. */

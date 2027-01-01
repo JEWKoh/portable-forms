@@ -17,7 +17,7 @@ export function idsToNames(form: Form, values: ReadonlyMap<string, Value>): Answ
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
     const value = values.get(id);
-    if (q && value !== undefined && (typeof value === 'string' ? value !== '' : value.length > 0)) out[q.dataName] = value;
+    if (q && value !== undefined && (typeof value === 'string' ? value !== '' : value.some((v) => v !== ''))) out[q.dataName] = value;
   }
   return out;
 }

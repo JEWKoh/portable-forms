@@ -59,6 +59,7 @@ export const dateRange: InputHandler = {
   check: (value, q) => {
     const list = value as string[];
     if (list.length !== 2) return { rule: list.length < 2 ? 'minItems' : 'maxItems', message: BOTH_DAYS };
+    if (list.some((v) => v === '')) return { rule: 'minItems', message: BOTH_DAYS };
     for (const text of list) {
       const found = dayProblem(text, q);
       if (found) return found;
