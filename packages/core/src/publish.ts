@@ -2,7 +2,8 @@ import { fail, failWith, ok, type Result } from './errors.js';
 import { findProblems } from './conditions.js';
 import { checkForm } from './format/validate.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
-import type { Form, FrozenName, Version } from './format/types.js';
+import type { Problem } from './errors.js';
+import { UNNAMED_QUESTION, type Form, type FrozenName, type Version } from './format/types.js';
 import { jsonSchemaFor } from './answer.js';
 
 function clone<T>(value: T): T {
@@ -35,20 +36,25 @@ function freezeNames(form: Form): Record<string, FrozenName> {
 export function publishForm(form: Form, now: string): Result<{ form: Form; version: Version }> {
   const checked = checkForm(form);
   if (!checked.ok) return checked;
-  const problems = findProblems(form);
+  const problems = [...findProblems(form), ...unnamed(form)];
   if (problems.length > 0) return failWith('E_VALIDATION', problems);
   const number = (form.publishedVersion ?? 0) + 1;
   const live: Form = { ...clone(form), status: 'published', publishedVersion: number, frozenNames: freezeNames(form) };
   // The names belong to the store and to the live form, not to the frozen copy (D-21).
   const frozen = clone(live);
   delete frozen.frozenNames;
-  // The closing date and the answer limit are settings of the live form. They change without publishing again (D-32).
+  // The closing date and the response limit are settings of the live form. They change without publishing again (D-32).
   delete frozen.closesAt;
   delete frozen.maxAnswers;
   return ok({
     form: live,
     version: { formId: form.id, version: number, publishedAt: now, form: frozen, answerSchema: jsonSchemaFor(frozen) },
   });
+}
+
+/** Questions that nobody gave a text. Their data name would be frozen as untitled_question (D-04). */
+function unnamed(form: Form): Problem[] {
+  return orderedQuestionIds(form).flatMap((id, i) => (getQuestion(form, id)?.label === UNNAMED_QUESTION ? [{ path: id, rule: 'unnamed', message: `Question ${i + 1} has no text yet.` }] : []));
 }
 
 /** Closing needs a published form. */

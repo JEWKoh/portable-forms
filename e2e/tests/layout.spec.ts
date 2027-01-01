@@ -110,3 +110,21 @@ test('T-FOC-003: every control the Tab key reaches shows a focus ring of at leas
   await expect(page.getByLabel('Your name')).toBeVisible();
   expect(await missingRings(page)).toEqual([]);
 });
+
+test('T-LAY-005: short options stand side by side as far as the screen allows, long ones one below the other', async ({ page }) => {
+  await createForm(page, unique('Columns'));
+  await addQuestion(page, 'Single choice', 'Gender', { options: ['Male', 'Female', 'Unknown'] });
+  await addQuestion(page, 'Multiple choice', 'Contact', { options: ['Yes', 'No, and I would like somebody to call me'] });
+  const link = await publish(page);
+  await page.goto(link);
+  await expect(page.getByText('Gender')).toBeVisible();
+  const columns = (question: string) =>
+    page.locator('fieldset', { hasText: question }).locator('.choice').evaluateAll((all) => new Set(all.map((el) => Math.round(el.getBoundingClientRect().left))).size);
+  for (const [width, short] of [[320, 2], [440, 3], [1280, 3]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await columns('Gender'), `${width} px`).toBe(short);
+    expect(await columns('Contact'), `${width} px`).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await expectNoAxeViolations(page);
+});

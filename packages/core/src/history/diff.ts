@@ -17,7 +17,7 @@ export interface FormDiff {
   removed: ItemRef[];
   changed: ItemChange[];
   moved: ItemRef[];
-  /** title, description, closing date, answer limit. */
+  /** title, description, closing date, response limit. */
   settings: string[];
 }
 
@@ -96,7 +96,7 @@ function settingsChanged(before: Form | undefined, after: Form): string[] {
   if (before.title !== after.title) out.push('title');
   if (before.description !== after.description) out.push('description');
   if (before.closesAt !== after.closesAt) out.push('closing date');
-  if (before.maxAnswers !== after.maxAnswers) out.push('answer limit');
+  if (before.maxAnswers !== after.maxAnswers) out.push('response limit');
   return out;
 }
 

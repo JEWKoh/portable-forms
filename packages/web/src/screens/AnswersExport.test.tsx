@@ -48,7 +48,7 @@ const csvOf = async (): Promise<string> => {
 };
 
 describe('export the answers as CSV (F-CSV-01)', () => {
-  it('T-CSV-006: Export CSV downloads a file with the header, the answers as the answers screen shows them, and a name from the title', async () => {
+  it('T-CSV-006: Export CSV downloads a file with the header, the answers as the responses page shows them, and a name from the title', async () => {
     const { backend, form } = await published();
     await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { name: 'Sam', dish: 'soup', days: ['mon', 'tue'] } });
     await backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { name: 'Ana, "the" cook', dish: 'salad' } });
@@ -57,7 +57,7 @@ describe('export the answers as CSV (F-CSV-01)', () => {
     await click(getButton(view, 'Export CSV'));
     await settle();
     expect(saved).toHaveLength(1);
-    expect(saved[0]?.name).toBe('Lunch-order-answers.csv');
+    expect(saved[0]?.name).toBe('Lunch-order-responses.csv');
     expect(saved[0]?.blob.type).toContain('text/csv');
     const lines = (await csvOf()).split('\r\n');
     expect(lines[0]).toBe('\uFEFF_id,_submitted_at,_version,name,dish,days');

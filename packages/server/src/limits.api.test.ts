@@ -34,7 +34,7 @@ async function livePut(t: TestApp, form: Form, over: Record<string, unknown>): P
   return r.as<Form>();
 }
 
-describe('closing date and answer limit in the API', () => {
+describe('closing date and response limit in the API', () => {
   it('T-CLS-006: a closing date and a limit are saved, read back, and a value of the wrong shape is refused before any store call', async () => {
     const t = await clocked();
     const made = await createForm(t.app, formBody(FORM, [name]));

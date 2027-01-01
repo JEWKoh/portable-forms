@@ -59,6 +59,9 @@ export interface FrozenName {
   options?: Record<string, string>;
 }
 
+/** What a question is called until somebody gives it a text. The editor shows it as a placeholder. */
+export const UNNAMED_QUESTION = 'Untitled question';
+
 export type FormStatus = 'draft' | 'published' | 'closed';
 
 export interface Form {

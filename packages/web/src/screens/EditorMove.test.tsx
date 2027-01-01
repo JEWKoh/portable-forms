@@ -155,15 +155,15 @@ describe('drag and drop (F-MOV-04)', () => {
     const section = sectionIdOf(form);
     const { view, backend } = await openEditor(form);
     await pointer(handleOf(view, 'D'), 'pointerdown', { x: 10, y: 10 });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(false);
     await pointer(document, 'pointermove', { x: 10, y: 40 });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(true);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(true);
     expect([...view.querySelectorAll('[data-place]')]).toHaveLength(possiblePlaces(form, ids['D'] ?? '').length);
     const target = placeButton(view, section, 1);
     document.elementFromPoint = () => target;
     await pointer(document, 'pointerup', { x: 10, y: 80 });
     expect(insideSection(view, 'Extras')).toEqual(['B', 'D', 'C']);
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(false);
     expect(getButton(view, 'Undo the move')).toBeTruthy();
     const saved = await savedOrder(backend, form.id);
     expect(orderedItemIds(saved)).toEqual(expected(form, ids['D'] ?? '', section, 1));
@@ -180,7 +180,7 @@ describe('drag and drop (F-MOV-04)', () => {
     await pointer(document, 'pointerup', { x: 10, y: 60 });
     expect(labelsOf(view)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(view.querySelector('.moved')).toBeNull();
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(false);
     await pointer(handleOf(view, 'D'), 'pointerdown', { x: 10, y: 10 });
     await pointer(document, 'pointermove', { x: 10, y: 60 });
     await press(document, 'Escape');
@@ -193,7 +193,7 @@ describe('drag and drop (F-MOV-04)', () => {
     const { view } = await openEditor(form);
     await pointer(handleOf(view, 'D'), 'pointerdown', { x: 10, y: 10 });
     await pointer(document, 'pointerup', { x: 10, y: 10 });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(false);
     expect(view.querySelector('.moved')).toBeNull();
   });
 
@@ -203,16 +203,16 @@ describe('drag and drop (F-MOV-04)', () => {
     const { view } = await openEditor(form);
     await pointer(handleOf(view, 'D'), 'pointerdown', { pointerType: 'touch', x: 10, y: 10 });
     await pointer(document, 'pointermove', { pointerType: 'touch', x: 10, y: 60 });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(true);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(true);
     expect(document.querySelector('.drag-tag')?.textContent).toBe('D');
     await pointer(document, 'pointerup', { pointerType: 'touch', x: 10, y: 60 });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(false);
     expect(document.querySelector('.drag-tag')).toBeNull();
     await pointer(handleOf(view, 'D'), 'pointerdown', { pointerType: 'touch', x: 10, y: 10 });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
     });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(true);
+    expect(view.querySelector('.list-side')?.classList.contains('dragging')).toBe(true);
     await settle();
   });
 });

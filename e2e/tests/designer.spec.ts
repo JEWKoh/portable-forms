@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, openLimits, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
+import { expect, test, type Page } from '@playwright/test';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, kindButton, openLimits, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
 
 test('T-E2E-01: create a form, add three questions, publish and get the share link', async ({ page }) => {
   await page.goto('/#/');
@@ -275,6 +275,41 @@ test('T-TYP-006: limits on the number of choices are set in the editor and held 
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 });
+
+test('T-QST-013: a new question and its options show placeholders, and Publish names a question without a text', async ({ page }) => {
+  await createForm(page, unique('Placeholders'));
+  await expect(page.getByRole('link', { name: 'Responses' })).toHaveCount(0);
+  await addQuestion(page, 'Short text', 'Your name');
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await kindButton(page, 'Single choice').click();
+  const label = page.getByLabel('Question', { exact: true });
+  const option = page.getByLabel('Option 1', { exact: true });
+  await expect(label).toHaveValue('');
+  await expect(label).toHaveAttribute('placeholder', 'Untitled question');
+  await expect(option).toHaveValue('');
+  await expect(option).toHaveAttribute('placeholder', 'Option 1');
+  await option.fill('Yes');
+  await backToList(page);
+  await settled(page);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText('Question 2 has no text yet.')).toBeVisible();
+
+  // Typed, cleared and typed again: the placeholder comes back, and nothing has to be deleted.
+  await openUnnamed(page);
+  await label.fill('Will you come?');
+  await label.fill('');
+  await expect(label).toHaveAttribute('placeholder', 'Untitled question');
+  await label.fill('Will you come?');
+  await backToList(page);
+  await publish(page);
+  await expect(page.getByRole('link', { name: 'Responses' })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+/** Opens the question that has no text yet. */
+async function openUnnamed(page: Page): Promise<void> {
+  await page.locator('li[data-row] .row-open', { hasText: 'Untitled question' }).click();
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });

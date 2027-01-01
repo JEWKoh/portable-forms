@@ -25,5 +25,5 @@ export async function exportCsv(backend: FormsBackend, formId: string, title: st
     const form = forms.get(answer.version);
     return form ? [{ answer: { id: answer.id, submittedAt: answer.submittedAt, version: answer.version, values: answer.values }, form }] : [];
   });
-  download(fileNameFor(`${title} answers`, '.csv'), answersToCsv(entries), 'text/csv;charset=utf-8');
+  download(fileNameFor(`${title} responses`, '.csv'), answersToCsv(entries), 'text/csv;charset=utf-8');
 }

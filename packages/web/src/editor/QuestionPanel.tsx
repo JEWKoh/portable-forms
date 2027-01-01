@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { MAX_QUESTIONS, possibleTypes, questionCount, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
+import { MAX_QUESTIONS, possibleTypes, questionCount, UNNAMED_QUESTION, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
 import { Limits } from './Limits';
@@ -21,6 +21,9 @@ export interface PanelProps {
   onBack: () => void;
   onProblem: (message: string | undefined) => void;
 }
+
+/** An option nobody gave a text. Its name is shown as a placeholder, so that nobody has to delete it first. */
+const isUnnamedOption = (label: string): boolean => /^Option \d+$/.test(label);
 
 /** One question open: label, help, required, options and the condition. On a phone it covers the screen (F-LAY-01). */
 export function QuestionPanel(props: PanelProps): ReactNode {
@@ -55,12 +58,11 @@ export function QuestionPanel(props: PanelProps): ReactNode {
         <label htmlFor="question-label">Question</label>
         <TextInput
           id="question-label"
-          value={question.label}
+          value={question.label === UNNAMED_QUESTION ? '' : question.label}
+          placeholder={UNNAMED_QUESTION}
           maxLength={200}
           onText={(text) => {
-            if (text.trim() === '') return props.onProblem('Give the question a label.');
-            props.onProblem(undefined);
-            onPatch({ label: text }, `label:${question.id}`);
+            onPatch({ label: text.trim() === '' ? UNNAMED_QUESTION : text }, `label:${question.id}`);
           }}
         />
 
@@ -88,13 +90,12 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                 <label htmlFor={`${uid}-o-${option.id}`}>Option {i + 1}</label>
                 <TextInput
                   id={`${uid}-o-${option.id}`}
-                  value={option.label}
+                  value={isUnnamedOption(option.label) ? '' : option.label}
+                  placeholder={isUnnamedOption(option.label) ? option.label : `Option ${i + 1}`}
                   maxLength={200}
                   onText={(text) => {
-                    if (text.trim() === '') return props.onProblem('Each option needs a label.');
-                    props.onProblem(undefined);
                     setOptions(
-                      options.map((o) => (o.id === option.id ? { id: o.id, label: text } : { id: o.id, label: o.label })),
+                      options.map((o) => (o.id === option.id ? { id: o.id, label: text.trim() === '' ? `Option ${i + 1}` : text } : { id: o.id, label: o.label })),
                       `option:${option.id}`,
                     );
                   }}

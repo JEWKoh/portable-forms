@@ -19,7 +19,7 @@ export interface ToolbarProps {
   onDelete: () => void;
 }
 
-/** Undo, Redo, Publish, Close, Preview, the settings, Save as file, History, Answers and Delete form. */
+/** Undo, Redo, Publish, Close, Preview, the settings, Save as file, History, Responses once it was published, and Delete form. */
 export function Toolbar(props: ToolbarProps): ReactNode {
   const { form, editor, problems, busy, conflict } = props;
   return (
@@ -50,9 +50,11 @@ export function Toolbar(props: ToolbarProps): ReactNode {
       <a className="button" href={hrefFor({ name: 'history', id: form.id })}>
         History
       </a>
-      <a className="button" href={hrefFor({ name: 'answers', id: form.id })}>
-        Answers
-      </a>
+      {form.publishedVersion !== undefined ? (
+        <a className="button" href={hrefFor({ name: 'answers', id: form.id })}>
+          Responses
+        </a>
+      ) : null}
       <button type="button" className="danger" ref={props.deleteButton} onClick={props.onDelete}>
         Delete form
       </button>

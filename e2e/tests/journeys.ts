@@ -50,7 +50,7 @@ export async function restoreOlder(page: Page): Promise<void> {
   // Cancel changes nothing, Restore asks first.
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   const confirm = page.getByRole('group', { name: 'Please confirm' });
-  await expect(confirm).toContainText('This replaces the draft, including its closing date and answer limit. Published versions and answers stay. You can go back from the history.');
+  await expect(confirm).toContainText('This replaces the draft, including its closing date and response limit. Published versions and responses stay. You can go back from the history.');
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toHaveCount(0);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -110,10 +110,10 @@ export async function limitOfOne(page: Page): Promise<void> {
   const link = await publish(page);
 
   await page.getByRole('button', { name: 'Closing and limit' }).click();
-  await expect(page.getByText('Answer limit: Not set')).toBeVisible();
-  await page.getByLabel('Largest number of answers').fill('1');
+  await expect(page.getByText('Response limit: Not set')).toBeVisible();
+  await page.getByLabel('Largest number of responses').fill('1');
   await settled(page);
-  await expect(page.getByText('Answer limit: 1')).toBeVisible();
+  await expect(page.getByText('Response limit: 1')).toBeVisible();
 
   await page.goto(link);
   await page.getByLabel('Your name').fill('First respondent');
@@ -122,13 +122,13 @@ export async function limitOfOne(page: Page): Promise<void> {
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'This form has all the answers it takes.' })).toBeVisible();
   // The number of answers is never shown to a respondent.
-  await expect(page.getByText('1 answer')).toHaveCount(0);
+  await expect(page.getByText('1 response')).toHaveCount(0);
 
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
-  await page.getByRole('button', { name: /^Delete the answer/ }).click();
-  await page.getByRole('button', { name: 'Yes, delete the answer' }).click();
-  await expect(page.getByText('No answers yet.')).toBeVisible();
+  await page.getByRole('link', { name: 'Responses' }).click();
+  await page.getByRole('button', { name: /^Delete the response/ }).click();
+  await page.getByRole('button', { name: 'Yes, delete the response' }).click();
+  await expect(page.getByText('No responses yet.')).toBeVisible();
   await page.goto(link);
   await expect(page.getByLabel('Your name')).toBeVisible();
 }

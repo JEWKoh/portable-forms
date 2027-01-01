@@ -183,6 +183,34 @@ fieldset {
   margin: 0;
 }
 
+/* Short options stand side by side, as many as the screen has room for. They are read from left to right. */
+.in-columns {
+  display: grid;
+  column-gap: 0.5rem;
+}
+
+/* The round or square box takes 2.25rem, a letter about 0.55rem. */
+.letters-8 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+}
+
+.letters-12 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+}
+
+.letters-18 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+}
+
+.letters-30 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+
+.choice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .choice input {
   width: 1.5rem;
   height: 1.5rem;
@@ -617,22 +645,67 @@ ol.questions.in-section {
   -webkit-touch-callout: none;
 }
 
-/* While something is dragged the places are low, so that a long form fits. A drop beside one still counts. */
+/* While something is dragged nothing on the page moves: the rows keep their size and the places are lines between them. */
 .list-side.dragging {
   user-select: none;
   -webkit-user-select: none;
 }
 
+.list-side.dragging .place {
+  position: relative;
+  height: 0;
+  margin: 0;
+}
+
 .list-side.dragging .place-button {
-  min-height: 1.25rem;
+  position: absolute;
+  top: -0.4rem;
+  left: 0;
+  height: 0.4rem;
+  min-height: 0;
   padding: 0;
-  font-size: 0.75rem;
-  line-height: 1;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font-size: 0;
 }
 
 .list-side.dragging .place-button.aimed {
   background: var(--accent);
-  color: var(--paper);
+}
+
+.list-side.dragging .picked {
+  border-width: 1px;
+  outline: 2px dashed var(--accent);
+  opacity: 0.6;
+}
+
+/* On a phone the buttons of a section stand below its name, or the name has no room. */
+@media (max-width: 719px) {
+  .section-head {
+    flex-wrap: wrap;
+  }
+
+  .section-head .row-move {
+    flex: 0 0 100%;
+    padding-left: 44px;
+  }
+}
+
+/* A section without questions keeps a field to drop into. It is there all the time, so nothing moves. */
+.in-section:not(:has([data-row])) {
+  min-height: 2.75rem;
+}
+
+.list-side.dragging .in-section:not(:has([data-row])) .place {
+  height: 2.75rem;
+}
+
+.list-side.dragging .in-section:not(:has([data-row])) .place-button {
+  top: 0;
+  height: 100%;
+  border: 1px dashed var(--accent);
 }
 
 .drag-tag {
@@ -674,6 +747,27 @@ ol.questions.in-section {
   flex-wrap: wrap;
   margin: 0.5rem 0;
 }
+
+/* The bars of a move lie over the lower edge of the screen. In the page they would push the list away. */
+.move-bar,
+.moved {
+  position: fixed;
+  left: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+/* Room below the list, so that a bar never hides its last buttons. */
+.list-side {
+  padding-bottom: 5.5rem;
+}
+
 
 .move-bar p {
   margin: 0;

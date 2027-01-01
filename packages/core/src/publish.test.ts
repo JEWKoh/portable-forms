@@ -14,6 +14,12 @@ function published(form: Form, at = NOW): { form: Form; version: Version } {
 }
 
 describe('publish', () => {
+  it('T-FRM-013: a question without a text is named and nothing is published', () => {
+    const form = withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Untitled question', dataName: 'untitled_question' }));
+    const done = publishForm(form, '2027-01-02T10:00:00.000Z');
+    expect(done).toMatchObject({ ok: false, code: 'E_VALIDATION', problems: [{ path: 'q-000002', rule: 'unnamed', message: 'Question 2 has no text yet.' }] });
+  });
+
   it('freezes a version: number 1, a copy of the form, a schema', () => {
     const r = publishForm(surveyForm(), NOW);
     expect(r.ok).toBe(true);
@@ -198,7 +204,7 @@ describe('publishing keeps the name of every question', () => {
     expect(Object.keys(form.frozenNames ?? {}).sort()).toEqual([...ids].sort());
   });
 
-  it('T-CLS-006: the closing date and the answer limit stay on the live form and are not in the copy of the version (D-32)', () => {
+  it('T-CLS-006: the closing date and the response limit stay on the live form and are not in the copy of the version (D-32)', () => {
     const form = { ...surveyForm(), closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 20 };
     const done = publishForm(form, '2027-01-01T10:00:00.000Z');
     if (!done.ok) throw new Error('setup');

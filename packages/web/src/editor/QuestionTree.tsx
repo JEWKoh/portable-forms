@@ -29,7 +29,8 @@ export interface TreeProps extends TreeHandlers {
 
 /**
  * The top container and the sections as nested lists. While an item is held, every place of the core is a button
- * between the rows, and the sections are open so that their places can be reached (F-MOV-03 R1).
+ * between the rows, and after Move the sections are open so that their places can be reached (F-MOV-03 R1).
+ * A drag opens nothing, because the page must not move under the finger (F-MOV-04 R8).
  */
 export function QuestionTree(props: TreeProps): ReactNode {
   const { form, order, openId, mode, sections, neighbours } = props;
@@ -71,7 +72,7 @@ export function QuestionTree(props: TreeProps): ReactNode {
         key={id}
         section={section}
         count={section.children.filter((c) => getQuestion(form, c)).length}
-        open={mode !== undefined || !sections.closed.has(id)}
+        open={mode?.via === 'pick' || !sections.closed.has(id)}
         editing={sections.editing === id}
         picked={mode?.id === id}
         first={!ends.up}

@@ -18,7 +18,7 @@ describe('answers as CSV', () => {
     expect(lines(csv)[0]).toBe('_id,_submitted_at,_version,enjoy,wrong,more,toppings,mail');
   });
 
-  it('T-CSV-001: a row holds the id, the time, the version and the text the answers screen shows', () => {
+  it('T-CSV-001: a row holds the id, the time, the version and the text the responses page shows', () => {
     const csv = answersToCsv([entry('a-000001', { enjoy: NO_VALUE, wrong: 'Too slow', toppings: [TOP_A_VALUE, TOP_B_VALUE], mail: 'a@b.example' })]);
     expect(lines(csv)[1]).toBe('a-000001,2027-01-01T10:00:00.000Z,1,No,Too slow,,Cheese; Olives,a@b.example');
   });

@@ -48,7 +48,7 @@ function validateHeader(form: Doc, add: Add): void {
   if (typeof form['status'] !== 'string' || !STATUSES.includes(form['status'])) add('status', 'enum', 'The status must be draft, published or closed.');
   if (typeof form['revision'] !== 'number' || !Number.isInteger(form['revision']) || form['revision'] < 0) add('revision', 'integer', 'The revision must be a whole number.');
   if (form['closesAt'] !== undefined && !isValidClosesAt(form['closesAt'])) add('closesAt', 'closesAt', 'The closing date must be a UTC time like 2028-03-01T17:00:00.000Z, from the year 2000 to 2100.');
-  if (form['maxAnswers'] !== undefined && !isValidMaxAnswers(form['maxAnswers'])) add('maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
+  if (form['maxAnswers'] !== undefined && !isValidMaxAnswers(form['maxAnswers'])) add('maxAnswers', 'maxAnswers', 'The response limit must be a whole number from 1 to 10,000.');
 }
 
 /** One container: its list of children (counted in `owners`), its title, and the rule that a section holds questions only. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addQuestion, createForm, expectNoAxeViolations, rowLabels, settled, unique } from './support';
+import { addQuestion, createForm, expectNoAxeViolations, publish, rowLabels, settled, unique } from './support';
 
 /** A form with the questions A, B and C in that order. */
 async function threeQuestions(page: Page): Promise<void> {
@@ -58,7 +58,7 @@ test('T-MOV-008: a question is dragged with the mouse to the last place, and Und
   await page.mouse.down();
   // A movement of more than 4 px starts the drag: the list shrinks and the places light up.
   await page.mouse.move(x, y + 12, { steps: 3 });
-  await expect(page.locator('section.list-side')).toHaveClass(/shrunk/);
+  await expect(page.locator('section.list-side')).toHaveClass(/dragging/);
   const last = page.locator('button.place-button').last();
   await last.scrollIntoViewIfNeeded();
   const to = await last.boundingBox();
@@ -67,7 +67,7 @@ test('T-MOV-008: a question is dragged with the mouse to the last place, and Und
   await page.mouse.up();
 
   await expect(rowLabels(page)).toHaveText(['B', 'C', 'A']);
-  await expect(page.locator('section.list-side')).not.toHaveClass(/shrunk/);
+  await expect(page.locator('section.list-side')).not.toHaveClass(/dragging/);
   await page.getByRole('button', { name: 'Undo the move' }).click();
   await expect(rowLabels(page)).toHaveText(['A', 'B', 'C']);
 });
@@ -83,20 +83,20 @@ test('T-MOV-009: a drop outside every lit place, and Escape during a drag, chang
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 12, { steps: 3 });
-  await expect(page.locator('section.list-side')).toHaveClass(/shrunk/);
+  await expect(page.locator('section.list-side')).toHaveClass(/dragging/);
   // The heading of the page is not a place.
   const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
   if (!heading) throw new Error('The heading has no box.');
   await page.mouse.move(heading.x + 4, heading.y + heading.height / 2, { steps: 5 });
   await page.mouse.up();
-  await expect(page.locator('section.list-side')).not.toHaveClass(/shrunk/);
+  await expect(page.locator('section.list-side')).not.toHaveClass(/dragging/);
   await expect(rowLabels(page)).toHaveText(['A', 'B', 'C']);
   await expect(page.getByRole('button', { name: 'Undo the move' })).toHaveCount(0);
 
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 12, { steps: 3 });
-  await expect(page.locator('section.list-side')).toHaveClass(/shrunk/);
+  await expect(page.locator('section.list-side')).toHaveClass(/dragging/);
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(page.locator('button.place-button')).toHaveCount(0);
@@ -155,5 +155,38 @@ test.describe('with a finger', () => {
     await finger('touchEnd');
     await expect(rowLabels(page)).toHaveText([...names.slice(1), 'Q1']);
     await expect(page.locator('.drag-tag')).toHaveCount(0);
+  });
+
+  test('T-MOV-012: nothing on the page moves when a question is held, dragged and dropped', async ({ page }) => {
+    await createForm(page, unique('Calm form'));
+    for (const name of ['A', 'B', 'C']) await addQuestion(page, 'Short text', name);
+    await page.getByRole('button', { name: 'Add section' }).click();
+    await page.getByLabel('Section title').fill('Extras');
+    await page.getByRole('button', { name: 'Edit section "Extras"' }).click();
+    await settled(page);
+    // Published, the link and the code make the page longer than the screen. Scrolled to its end it must not jump either.
+    await publish(page);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    /** Where the headings, rows and buttons are on the screen, without the names, because a drop changes the order. */
+    const places = () =>
+      page.evaluate(() => [...document.querySelectorAll('h1, h2, .actions button, li[data-row], li[data-section], .add button')].map((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)].join(); }));
+    const before = await places();
+    const box = await page.locator('li[data-row] .row-drag').first().boundingBox();
+    const end = await page.locator('li[data-row]').nth(2).boundingBox();
+    if (!box || !end) throw new Error('A row has no box.');
+    const cdp = await page.context().newCDPSession(page);
+    const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await finger('touchStart', box.x + 20, box.y + 20);
+    await finger('touchMove', box.x + 24, box.y + 30);
+    await expect(page.locator('section.list-side')).toHaveClass(/dragging/);
+    expect(await places()).toEqual(before);
+    await finger('touchMove', box.x + 60, end.y + end.height - 20);
+    await expect(page.locator('button.place-button.aimed')).toHaveCount(1);
+    expect(await places()).toEqual(before);
+    await finger('touchEnd');
+    await expect(rowLabels(page)).toHaveText(['B', 'C', 'A']);
+    await expect(page.getByRole('button', { name: 'Undo the move' })).toBeVisible();
+    expect(await places()).toEqual(before);
   });
 });

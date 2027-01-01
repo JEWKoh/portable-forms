@@ -99,7 +99,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
         />
         {confirmDelete ? (
           <Confirm
-            question="Delete this form with its versions and answers?"
+            question="Delete this form with its versions and responses?"
             yes="Yes, delete the form"
             onYes={removeForm}
             onCancel={() => {

@@ -9,7 +9,7 @@ export interface SettingsProps {
   onProblem: (message: string) => void;
 }
 
-/** The closing date and the answer limit in one place, with "Not set" as the empty state (F-CLS-03 R1). */
+/** The closing date and the response limit in one place, with "Not set" as the empty state (F-CLS-03 R1). */
 export function Settings(props: SettingsProps): ReactNode {
   const { form } = props;
   const passed = form.closesAt !== undefined && Date.parse(form.closesAt) <= Date.now();
@@ -30,7 +30,7 @@ export function Settings(props: SettingsProps): ReactNode {
     <section className="settings" aria-label="Closing and limit">
       <h2>Closing and limit</h2>
       <p>Closing date: {form.closesAt ? dateWords(form.closesAt) : 'Not set'}</p>
-      {passed ? <p className="notice">This date has passed, so the form takes no more answers.</p> : null}
+      {passed ? <p className="notice">This date has passed, so the form takes no more responses.</p> : null}
       <label htmlFor="closes-at">Closing date and time</label>
       <div className="share-row">
         <TextInput id="closes-at" type="datetime-local" value={isoToLocalInput(form.closesAt)} onText={setDate} />
@@ -38,8 +38,8 @@ export function Settings(props: SettingsProps): ReactNode {
           Clear the closing date
         </button>
       </div>
-      <p>Answer limit: {form.maxAnswers === undefined ? 'Not set' : form.maxAnswers}</p>
-      <label htmlFor="max-answers">Largest number of answers</label>
+      <p>Response limit: {form.maxAnswers === undefined ? 'Not set' : form.maxAnswers}</p>
+      <label htmlFor="max-answers">Largest number of responses</label>
       <TextInput id="max-answers" value={form.maxAnswers === undefined ? '' : String(form.maxAnswers)} maxLength={6} onText={setLimit} />
     </section>
   );

@@ -73,14 +73,14 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
   };
 
   if (phase.state === 'loading') return <Skeleton />;
-  if (phase.state === 'error') return <LoadError message="Answers could not be loaded." onRetry={load} />;
+  if (phase.state === 'error') return <LoadError message="Responses could not be loaded." onRetry={load} />;
 
   return (
     <div className="page">
       <p>
         <a href={hrefFor({ name: 'editor', id: formId })}>Back to the form</a>
       </p>
-      <h1>Answers</h1>
+      <h1>Responses</h1>
       <p className="muted">{title}</p>
       <p>
         <button type="button" disabled={exporting} onClick={exportAll}>
@@ -93,7 +93,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
         </p>
       ) : null}
       {items.length === 0 ? (
-        <p>No answers yet.</p>
+        <p>No responses yet.</p>
       ) : (
         <ol className="answers">
           {items.map((answer) => (
@@ -105,9 +105,9 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
                 {Object.entries(answer.labels ?? {}).flatMap(([name, entry]) => [<dt key={`${name}-q`}>{entry.question}</dt>, <dd key={`${name}-a`}>{entry.answer}</dd>])}
               </dl>
               {confirming === answer.id ? (
-                <Confirm question="Delete this answer?" yes="Yes, delete the answer" onYes={() => remove(answer.id)} onCancel={() => setConfirming(undefined)} />
+                <Confirm question="Delete this response?" yes="Yes, delete the response" onYes={() => remove(answer.id)} onCancel={() => setConfirming(undefined)} />
               ) : (
-                <button type="button" aria-label={`Delete the answer from ${when(answer.submittedAt)}`} onClick={() => setConfirming(answer.id)}>
+                <button type="button" aria-label={`Delete the response from ${when(answer.submittedAt)}`} onClick={() => setConfirming(answer.id)}>
                   Delete
                 </button>
               )}

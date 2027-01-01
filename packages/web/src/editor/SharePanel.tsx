@@ -22,7 +22,7 @@ export function SharePanel(props: { form: Form; device: boolean }): ReactNode {
 
   return (
     <section className="share" aria-label="Share">
-      {form.status === 'closed' ? <p>This form takes no more answers.</p> : <p>This form is published. Changes reach the link after you press Publish changes.</p>}
+      {form.status === 'closed' ? <p>This form takes no more responses.</p> : <p>This form is published. Changes reach the link after you press Publish changes.</p>}
       <label htmlFor="share-link">Link to fill this form</label>
       <div className="share-row">
         <input id="share-link" ref={linkField} readOnly value={fillLink(form.id)} onFocus={(e) => e.currentTarget.select()} />
@@ -33,7 +33,7 @@ export function SharePanel(props: { form: Form; device: boolean }): ReactNode {
       {form.status === 'published' ? <QrCode text={fillLink(form.id)} /> : null}
       {copied === 'yes' ? <p role="status">Link copied</p> : null}
       {copied === 'failed' ? <p role="status">The link is selected. Copy it with your keyboard.</p> : null}
-      {props.device ? <p className="muted">The link works in this browser only, because the answers stay on this device.</p> : null}
+      {props.device ? <p className="muted">The link works in this browser only, because the responses stay on this device.</p> : null}
     </section>
   );
 }

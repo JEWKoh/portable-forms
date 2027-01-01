@@ -15,7 +15,7 @@ export interface GateContext {
 
 /**
  * Whether an answer may be stored (D-32), in one place for the server and the device.
- * The order: a replay, closed by the designer, the closing date, not published, the answer limit.
+ * The order: a replay, closed by the designer, the closing date, not published, the response limit.
  */
 export function answerGate(form: Pick<Form, 'status' | 'closesAt' | 'maxAnswers'>, context: GateContext): GateResult {
   if (context.replay === true) return { open: true };

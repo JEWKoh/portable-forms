@@ -53,7 +53,7 @@ export function QuestionList(props: QuestionListProps): ReactNode {
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const countText = countLabel(form);
   return (
-    <section className={mode ? `list-side shrunk${mode.via === 'drag' ? ' dragging' : ''}` : 'list-side'} aria-label="Questions" inert={props.inert} onKeyDown={keysOf(props)}>
+    <section className={mode ? `list-side ${mode.via === 'drag' ? 'dragging' : 'shrunk'}` : 'list-side'} aria-label="Questions" inert={props.inert} onKeyDown={keysOf(props)}>
       <div className="list-head">
         <h2>Questions</h2>
         {countText ? <p className="count">{countText}</p> : null}
@@ -61,7 +61,7 @@ export function QuestionList(props: QuestionListProps): ReactNode {
       <div id="move-status" className="sr-only" role="status">
         {props.live}
       </div>
-      {mode ? (
+      {mode?.via === 'pick' ? (
         <div className="move-bar" role="group" aria-label="Moving">
           <p>{`Choose a place for "${nameOf(form, mode.id)}".`}</p>
           <button type="button" onClick={props.onCancelMove}>
@@ -69,7 +69,7 @@ export function QuestionList(props: QuestionListProps): ReactNode {
           </button>
         </div>
       ) : null}
-      {props.moved ? (
+      {props.moved && !mode ? (
         <p className="moved">
           Moved{' '}
           <button type="button" aria-label="Undo the move" onClick={props.onUndoMove}>

@@ -83,7 +83,7 @@ describe('diffForms', () => {
   it('T-HIS-005: the settings of the form are named', () => {
     const base = four();
     const after = must(editForm(base, { title: 'Other', description: 'Hi', closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 5 }));
-    expect(diffForms(base, after).settings).toEqual(['title', 'description', 'closing date', 'answer limit']);
+    expect(diffForms(base, after).settings).toEqual(['title', 'description', 'closing date', 'response limit']);
   });
 
   it('T-HIS-005: with no form before, everything is added', () => {
@@ -116,7 +116,7 @@ describe('describeChanges', () => {
     expect(describeChanges(base, two)).toEqual(['2 sections added']);
     expect(describeChanges(two, base)).toEqual(['2 sections removed']);
     const after = must(editForm(base, { description: 'Hi', closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 3 }));
-    expect(describeChanges(base, after)).toEqual(['description changed', 'closing date changed', 'answer limit changed']);
+    expect(describeChanges(base, after)).toEqual(['description changed', 'closing date changed', 'response limit changed']);
   });
 
   it('T-HIS-001: no difference gives no words', () => {

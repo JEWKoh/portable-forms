@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { codePoints, lengthHint, TEXT_CAPS, type Question } from '@portable-forms/core';
 import type { AnswerStore } from './store';
+import { columnClass } from './columns';
 
 export interface FieldProps {
   question: Question;
@@ -75,20 +76,22 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
             {mark}
           </legend>
           {help}
-          {options.map((option) => (
-            <label className="choice" key={option.id}>
-              <input
-                type={question.type === 'radio' ? 'radio' : 'checkbox'}
-                name={id}
-                checked={chosen.includes(option.value)}
-                onChange={() => {
-                  if (question.type === 'radio') store.set(question.id, option.value);
-                  else store.set(question.id, options.map((o) => o.value).filter((v) => (v === option.value ? !chosen.includes(v) : chosen.includes(v))));
-                }}
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
+          <div className={columnClass(options.map((o) => o.label))}>
+            {options.map((option) => (
+              <label className="choice" key={option.id}>
+                <input
+                  type={question.type === 'radio' ? 'radio' : 'checkbox'}
+                  name={id}
+                  checked={chosen.includes(option.value)}
+                  onChange={() => {
+                    if (question.type === 'radio') store.set(question.id, option.value);
+                    else store.set(question.id, options.map((o) => o.value).filter((v) => (v === option.value ? !chosen.includes(v) : chosen.includes(v))));
+                  }}
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         {mistake}
       </div>

@@ -21,7 +21,7 @@ describe('forms list', () => {
     expect(queryButton(view, 'New form')).toBeDefined();
   });
 
-  it('F-FRM-01: rows show title, status and the number of answers, newest first', async () => {
+  it('F-FRM-01: rows show title, status and the number of responses, newest first', async () => {
     const a = buildForm('First form', [], 'aaa').form;
     const b = buildForm('Second form', [{ label: 'Name' }], 'bbb').form;
     const { backend } = await seeded(a, b);
@@ -33,9 +33,9 @@ describe('forms list', () => {
     const rows = [...view.querySelectorAll('ul.forms > li')];
     expect(rows.map((r) => r.querySelector('a')?.textContent)).toEqual(['Second form', 'First form']);
     expect(rows[0]?.textContent).toContain('Published');
-    expect(rows[0]?.textContent).toContain('1 answer');
+    expect(rows[0]?.textContent).toContain('1 response');
     expect(rows[1]?.textContent).toContain('Draft');
-    expect(rows[1]?.textContent).toContain('0 answers');
+    expect(rows[1]?.textContent).toContain('0 responses');
     expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe(`#/forms/${b.id}`);
   });
 
@@ -99,7 +99,7 @@ describe('forms list', () => {
     const { backend } = await seeded();
     const device = await mount(<FormsList backend={backend} />);
     await settle();
-    expect(text(device)).toContain('Forms and answers are kept in this browser on this device.');
+    expect(text(device)).toContain('Forms and responses are kept in this browser on this device.');
     expect(text(device)).toContain('Clearing site data removes them.');
     await cleanup();
     const server = await mount(<FormsList backend={wrap(backend, { mode: 'server' })} />);
