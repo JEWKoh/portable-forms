@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Updated | 2027-01-01 |
-| Done | Part 2 batches 2.1 to 2.6 and the hardening (D-37 to D-44). Typed text that starts like a placeholder keeps every letter (T-QST-014, D-44). Secret-scan job green on the pull request (L-SEC-01 done). CI was green on 939c4e1
-| Now | Waits for CI on the pull request (phone use fixes, T-QST-014, D-44). Part 3A has not been started
+| Done | Part 2 batches 2.1 to 2.6 and the hardening (D-37 to D-44). Typed text that starts like a placeholder keeps every letter (T-QST-014, D-44). Secret-scan job green on the pull request (L-SEC-01 done). CI was green on 939c4e1 |
+| Now | Waits for CI on the pull request (phone use fixes, T-QST-014, D-44). Part 3A has not been started |
 | Branch | fix-phone-use (from main 5cb5a47) |
 | Next | Part 3: all other inputs (and more rows in the type change table) |
-| Verified | Typecheck, lint, both builds, 1088 tests passed and 60 skipped, both check scripts, e2e in Chromium phone and desktop (127 passed, 7 skipped) with T-QST-014. T-QST-014 fails without the QuestionPanel.tsx change and passes with it. CI at 939c4e1: test, db-tests, e2e, secret-scan green
-| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check
+| Verified | Typecheck, lint, both builds, 1088 tests passed and 60 skipped, both check scripts, e2e in Chromium phone and desktop (127 passed, 7 skipped) with T-QST-014. T-QST-014 fails without the QuestionPanel.tsx change and passes with it. CI at 939c4e1: test, db-tests, e2e, secret-scan green |
+| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check |
 | Blocked by | none |
 
 ## Open findings
