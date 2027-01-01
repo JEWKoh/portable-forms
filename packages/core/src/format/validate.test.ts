@@ -198,10 +198,9 @@ describe('format 2: sections', () => {
 
   it('T-SCT-001: 50 sections pass and 51 are E_LIMIT', () => {
     let form = emptyForm();
-    for (let i = 1; i <= 51; i++) form = withSection(form, `sect-${String(i).padStart(6, '0')}`, undefined);
-    const fifty = { ...form, items: { ...form.items, [form.root]: { id: form.root, kind: 'container' as const, children: (form.items[form.root] as { children: string[] }).children.slice(0, 50) } } };
-    expect(parseForm(fifty).ok).toBe(true);
-    const result = parseForm(form);
+    for (let i = 1; i <= 50; i++) form = withSection(form, `sect-${String(i).padStart(6, '0')}`, undefined);
+    expect(parseForm(form).ok).toBe(true);
+    const result = parseForm(withSection(form, 'sect-000051', undefined));
     expect(!result.ok && result.code).toBe('E_LIMIT');
   });
 

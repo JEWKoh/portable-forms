@@ -7,6 +7,7 @@ export type ErrorCode =
   | 'E_HIDDEN_ANSWER'
   | 'E_FORM_NOT_PUBLISHED'
   | 'E_LIMIT'
+  | 'E_FORM_CLOSED'
   | 'E_FORMAT_TOO_NEW';
 
 /** One broken rule. `path` is a question id or a path inside the form. */

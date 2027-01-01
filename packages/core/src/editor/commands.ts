@@ -2,6 +2,7 @@ import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
 import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
+import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
 
@@ -95,6 +96,30 @@ export interface QuestionPatch {
   options?: { id?: string; label: string }[];
   /** null removes the condition. */
   condition?: Condition | null;
+  /** Checkboxes only. null removes the limit. */
+  minChoices?: number | null;
+  maxChoices?: number | null;
+}
+
+/** Fewest and most choices cannot be more than the options that are left. */
+function lowerChoiceLimits(q: Question): void {
+  const count = q.options?.length ?? 0;
+  if (q.minChoices !== undefined && q.minChoices > count) q.minChoices = Math.max(count, 1);
+  if (q.maxChoices !== undefined && q.maxChoices > count) q.maxChoices = Math.max(count, 1);
+}
+
+function setOrClear(q: Question, key: 'minChoices' | 'maxChoices', value: number | null | undefined): void {
+  if (value === undefined) return;
+  if (value === null) delete q[key];
+  else q[key] = value;
+}
+
+function applyChoiceLimits(next: Question, patch: QuestionPatch): Result<never> | undefined {
+  if (patch.minChoices === undefined && patch.maxChoices === undefined) return undefined;
+  setOrClear(next, 'minChoices', patch.minChoices);
+  setOrClear(next, 'maxChoices', patch.maxChoices);
+  const message = choiceLimitProblem(next.type, next.minChoices, next.maxChoices, next.options?.length ?? 0);
+  return message === undefined ? undefined : fail('E_VALIDATION', next.id, 'choiceLimits', message);
 }
 
 export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: IdFn = newId): Result<Form> {
@@ -128,7 +153,10 @@ export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: 
       listed.push({ id: optionId, label });
     }
     next.options = withValues(listed, form.frozenNames?.[id]?.options);
+    lowerChoiceLimits(next);
   }
+  const limits = applyChoiceLimits(next, patch);
+  if (limits) return limits;
   if (patch.condition !== undefined) {
     if (patch.condition === null) delete next.condition;
     else next.condition = patch.condition;
@@ -174,6 +202,10 @@ export interface FormPatch {
   title?: string;
   /** null or an empty text removes the description. */
   description?: string | null;
+  /** ISO time text in UTC. null removes the closing date. */
+  closesAt?: string | null;
+  /** 1 to 10,000. null removes the limit. */
+  maxAnswers?: number | null;
 }
 
 export function editForm(form: Form, patch: FormPatch): Result<Form> {
@@ -187,6 +219,20 @@ export function editForm(form: Form, patch: FormPatch): Result<Form> {
     if (patch.description === null || patch.description === '') delete next.description;
     else if (patch.description.length > 2000) return fail('E_VALIDATION', 'description', 'max', 'The description has at most 2000 characters.');
     else next.description = patch.description;
+  }
+  return editSettings(next, patch);
+}
+
+function editSettings(next: Form, patch: FormPatch): Result<Form> {
+  if (patch.closesAt !== undefined) {
+    if (patch.closesAt === null) delete next.closesAt;
+    else if (!isValidClosesAt(patch.closesAt)) return fail('E_VALIDATION', 'closesAt', 'closesAt', 'The closing date must be a UTC time from the year 2000 to 2100.');
+    else next.closesAt = patch.closesAt;
+  }
+  if (patch.maxAnswers !== undefined) {
+    if (patch.maxAnswers === null) delete next.maxAnswers;
+    else if (!isValidMaxAnswers(patch.maxAnswers)) return fail('E_VALIDATION', 'maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
+    else next.maxAnswers = patch.maxAnswers;
   }
   return ok(next);
 }

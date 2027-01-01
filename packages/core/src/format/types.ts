@@ -1,4 +1,4 @@
-/** Form format version 1 (D-03, openapi.yaml schema Form). */
+/** Form format version 2 (D-03, D-22, openapi.yaml schema Form). */
 
 export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes'] as const;
 export type InputType = (typeof INPUT_TYPES)[number];
@@ -32,12 +32,19 @@ export interface Question {
   dataName: string;
   options?: Option[];
   condition?: Condition;
+  /** Checkboxes only. Fewest and most choices an answer may hold (D-22). */
+  minChoices?: number;
+  maxChoices?: number;
 }
 
-/** An ordered list of ids. Part 1 has one container, the root. Sections can hold lists later. */
+/**
+ * An ordered list of ids. The root holds sections and questions. A section is a container in the root with a title and questions only (D-22).
+ */
 export interface Container {
   id: string;
   kind: 'container';
+  /** Sections only. The root has none. */
+  title?: string;
   children: string[];
 }
 
@@ -62,6 +69,10 @@ export interface Form {
   publishedVersion?: number;
   createdAt?: string;
   updatedAt?: string;
+  /** ISO time text in UTC. After it the form takes no answers. Belongs to the live form, not to a version's copy (D-32). */
+  closesAt?: string;
+  /** Whole number, 1 to 10,000. Live form only (D-32). */
+  maxAnswers?: number;
   /** Id of the top container. */
   root: string;
   /** Owned by the store, written by publishing, never inside a version's copy of the form (D-21). */

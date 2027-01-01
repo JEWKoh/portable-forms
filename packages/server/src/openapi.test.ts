@@ -151,13 +151,13 @@ describe('format versions through the API', () => {
     expect(await t.store.get('forms', FORM)).toBeUndefined();
   });
 
-  it('T-STO-004: a stored form of format 0 is read as format 1', async () => {
+  it('T-STO-004: a stored form of format 0 is read as format 2', async () => {
     const t = await makeApp();
     await t.store.create('forms', { id: FORM, doc: { id: FORM, title: 'Old form', status: 'draft', revision: 1, formatVersion: 0, questions: [{ id: 'q-old-00001', type: 'text', label: 'Your name', required: true }] } });
     const r = await checked(t, 'GET', `/api/forms/${FORM}`);
     expect(r.status).toBe(200);
     const form = r.as<Form>();
-    expect(form.formatVersion).toBe(1);
+    expect(form.formatVersion).toBe(2);
     expect(form.items['q-old-00001']).toMatchObject({ kind: 'question', type: 'shortText', dataName: 'your_name' });
   });
 });

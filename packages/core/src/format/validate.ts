@@ -1,8 +1,9 @@
 import { failWith, ok, type Problem, type Result } from '../errors.js';
 import { ID_PATTERN } from '../ids.js';
 import { findUncleanText } from '../text.js';
-import { MAX_QUESTIONS } from './limits.js';
+import { MAX_QUESTIONS, MAX_SECTIONS } from './limits.js';
 import { migrateForm } from './migrate.js';
+import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers, MAX_SECTION_TITLE } from './rules.js';
 import { isInputType, type Form } from './types.js';
 
 const DATA_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -51,6 +52,8 @@ export function validateForm(form: unknown): Problem[] {
   if (form['description'] !== undefined && !text(form['description'], 0, 2000)) add('description', 'length', 'The description has at most 2000 characters.');
   if (typeof form['status'] !== 'string' || !STATUSES.includes(form['status'])) add('status', 'enum', 'The status must be draft, published or closed.');
   if (typeof form['revision'] !== 'number' || !Number.isInteger(form['revision']) || form['revision'] < 0) add('revision', 'integer', 'The revision must be a whole number.');
+  if (form['closesAt'] !== undefined && !isValidClosesAt(form['closesAt'])) add('closesAt', 'closesAt', 'The closing date must be a UTC time like 2028-03-01T17:00:00.000Z, from the year 2000 to 2100.');
+  if (form['maxAnswers'] !== undefined && !isValidMaxAnswers(form['maxAnswers'])) add('maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
   const items = form['items'];
   if (!isRecord(items)) {
     add('items', 'type', 'The items must be an object.');
@@ -75,7 +78,9 @@ export function validateForm(form: unknown): Problem[] {
       for (const child of children) {
         owners.set(child, (owners.get(child) ?? 0) + 1);
         if (!Object.hasOwn(items, child)) add(child, 'exists', 'A list holds an id that is not an item.');
+        else if (key !== form['root'] && isRecord(items[child]) && items[child]['kind'] === 'container') add(key, 'nested', 'A section holds questions only, not another section.');
       }
+      if (item['title'] !== undefined && !text(item['title'], 1, MAX_SECTION_TITLE)) add(key, 'title', `The title of a section needs 1 to ${MAX_SECTION_TITLE} characters.`);
     } else if (item['kind'] === 'question') {
       validateQuestion(item, key, names, add);
     } else {
@@ -83,6 +88,9 @@ export function validateForm(form: unknown): Problem[] {
     }
   }
   for (const [id, n] of owners) if (n > 1) add(id, 'duplicate', 'An item stands in a list more than once.');
+  for (const [key, item] of Object.entries(items)) {
+    if (isRecord(item) && item['kind'] === 'container' && key !== form['root'] && !owners.has(key)) add(key, 'orphan', 'A section is in no list.');
+  }
 
   const root = typeof form['root'] === 'string' && Object.hasOwn(items, form['root']) ? items[form['root']] : undefined;
   if (!isRecord(root) || root['kind'] !== 'container') {
@@ -163,14 +171,22 @@ function validateQuestion(q: Doc, id: string, names: Set<string>, add: (path: st
   else if (choice && (!Array.isArray(options) || options.length === 0)) add(id, 'options', 'A choice question needs at least one option.');
   else if (!choice && options !== undefined) add(id, 'options', 'Only choice questions have options.');
   if (q['condition'] !== undefined && !validCondition(q['condition'])) add(id, 'condition', 'The condition is not well formed.');
+  const limits = choiceLimitProblem(type, q['minChoices'], q['maxChoices'], Array.isArray(options) ? options.length : 0);
+  if (limits !== undefined) add(id, 'choiceLimits', limits);
+}
+
+function countOf(items: Doc, wanted: 'question' | 'container', root: unknown): number {
+  return Object.entries(items).filter(([key, i]) => isRecord(i) && i['kind'] === wanted && key !== root).length;
 }
 
 /** The count limit first (E_LIMIT), then the structure (E_VALIDATION). Does not convert or look at characters. */
 export function checkForm(form: unknown): Result<Form> {
   if (isRecord(form) && isRecord(form['items'])) {
-    const count = Object.values(form['items']).filter((i) => isRecord(i) && i['kind'] === 'question').length;
-    if (count > MAX_QUESTIONS) {
+    if (countOf(form['items'], 'question', undefined) > MAX_QUESTIONS) {
       return failWith('E_LIMIT', [{ path: 'items', rule: 'max-questions', message: `A form has at most ${MAX_QUESTIONS} questions.` }]);
+    }
+    if (countOf(form['items'], 'container', form['root']) > MAX_SECTIONS) {
+      return failWith('E_LIMIT', [{ path: 'items', rule: 'max-sections', message: `A form has at most ${MAX_SECTIONS} sections.` }]);
     }
   }
   const problems = validateForm(form);

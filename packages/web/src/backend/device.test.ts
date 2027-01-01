@@ -379,11 +379,11 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await store.get('forms', form.id))?.doc).toMatchObject({ formatVersion: 99 });
   });
 
-  it('T-STO-004: a form of format 0 is read as format 1', async () => {
+  it('T-STO-004: a form of format 0 is read as format 2', async () => {
     // Format 0 was a flat list of questions and had no formatVersion.
     await store.create('forms', { id: 'form-000001', doc: { id: 'form-000001', title: 'Old form', questions: [{ id: 'question-0001', type: 'text', label: 'Main dish' }] } });
     const read = await backend.getForm('form-000001');
-    expect(read.formatVersion).toBe(1);
+    expect(read.formatVersion).toBe(2);
     expect(read.items['question-0001']).toMatchObject({ kind: 'question', type: 'shortText', label: 'Main dish' });
   });
 }
