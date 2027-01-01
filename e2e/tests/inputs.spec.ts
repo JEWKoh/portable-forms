@@ -114,7 +114,7 @@ test('T-SEC-011: the server refuses a wrong shape for each simple input', async 
   for (const [name, value] of [['phone', { $gt: '' }], ['website', ['a']], ['amount', 5], ['happy', true], ['city', { $ne: null }], ['stars', null], ['terms', { $where: 'sleep(1000)' }]] as const) {
     const r = await send({ terms: 'true', [name]: value }, ++n);
     expect(refused(r.status()), `${name} ${JSON.stringify(value)} gave ${r.status()}`).toBe(true);
-    expect((await r.json()) as { code: string }, name).toMatchObject({ code: expect.stringMatching(/^E_(VALIDATION|BAD_REQUEST)$/) as string });
+    expect(((await r.json()) as { code: string }).code, name).toMatch(/^E_(VALIDATION|BAD_REQUEST)$/);
   }
 });
 
