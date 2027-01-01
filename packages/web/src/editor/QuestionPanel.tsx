@@ -31,6 +31,9 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   const options = question.options;
   const noText = props.missing && question.label === UNNAMED_QUESTION;
   const noOption = (label: string): boolean => props.missing && isUnnamedOption(label);
+  // "Untitled question" and "Option 1" are shown as placeholders, but not while somebody types exactly that text.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const shown = (id: string, label: string, unnamed: boolean): string => (unnamed && typed[id]?.trim() !== label ? '' : label);
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const [changing, setChanging] = useState(false);
   const canChange = possibleTypes(form, question.id).length > 0;
@@ -59,12 +62,13 @@ export function QuestionPanel(props: PanelProps): ReactNode {
         <label htmlFor="question-label">Question</label>
         <TextInput
           id="question-label"
-          value={question.label === UNNAMED_QUESTION ? '' : question.label}
+          value={shown(question.id, question.label, question.label === UNNAMED_QUESTION)}
           placeholder={UNNAMED_QUESTION}
           invalid={noText}
           describedBy={noText ? 'question-missing' : undefined}
           maxLength={200}
           onText={(text) => {
+            setTyped((before) => ({ ...before, [question.id]: text }));
             onPatch({ label: text.trim() === '' ? UNNAMED_QUESTION : text }, `label:${question.id}`);
           }}
         />
@@ -100,12 +104,13 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                 <label htmlFor={`${uid}-o-${option.id}`}>Option {i + 1}</label>
                 <TextInput
                   id={`${uid}-o-${option.id}`}
-                  value={isUnnamedOption(option.label) ? '' : option.label}
+                  value={shown(option.id, option.label, isUnnamedOption(option.label))}
                   placeholder={isUnnamedOption(option.label) ? option.label : `Option ${i + 1}`}
                   maxLength={200}
                   invalid={noOption(option.label)}
                   describedBy={noOption(option.label) ? `${uid}-m-${option.id}` : undefined}
                   onText={(text) => {
+                    setTyped((before) => ({ ...before, [option.id]: text }));
                     setOptions(
                       options.map((o) => (o.id === option.id ? { id: o.id, label: text.trim() === '' ? `Option ${i + 1}` : text } : { id: o.id, label: o.label })),
                       `option:${option.id}`,

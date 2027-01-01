@@ -68,6 +68,14 @@ Feature: Questions and the editor
     And the stored label is still "Untitled question" and the data name is still made from it
 
   @F-QST-02
+  Scenario: A text that starts like a placeholder keeps every letter
+    When the designer types "Untitled question about food" in the field "Question"
+    And the designer types "Option 1 with rice" in the field "Option 1"
+    Then each field shows the whole text that was typed
+    When the designer clears a field
+    Then the placeholder is there again
+
+  @F-QST-02
   Scenario: Equal labels get different data names
     When the designer adds two questions both labelled "Name"
     Then their data names are "name" and "name_2"

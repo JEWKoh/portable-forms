@@ -323,6 +323,40 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await expectNoAxeViolations(page);
 });
 
+test('T-QST-014: a text that starts like a placeholder keeps every letter while it is typed', async ({ page }) => {
+  await createForm(page, unique('Typed letters'));
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await kindButton(page, 'Single choice').click();
+  for (const [name, start, rest] of [
+    ['Question', 'Untitled question', ' about food'],
+    ['Option 1', 'Option 1', ' with rice'],
+    ['Option 2', 'Option 2', '5 plates'],
+  ] as const) {
+    const field = page.getByLabel(name, { exact: true });
+    await field.pressSequentially(start);
+    await expect(field).toHaveValue(start);
+    await field.pressSequentially(rest);
+    await expect(field).toHaveValue(start + rest);
+    await field.fill('');
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveAttribute('placeholder', start);
+    await field.pressSequentially(start);
+  }
+  // Moving on to the next field does not empty the one before it.
+  for (const [name, text] of [['Question', 'Untitled question'], ['Option 1', 'Option 1'], ['Option 2', 'Option 2']] as const) {
+    await expect(page.getByLabel(name, { exact: true })).toHaveValue(text);
+  }
+  await page.getByLabel('Question', { exact: true }).press('End');
+  await page.getByLabel('Question', { exact: true }).pressSequentially(' about food');
+  await page.getByLabel('Option 1', { exact: true }).press('End');
+  await page.getByLabel('Option 1', { exact: true }).pressSequentially(' with rice');
+  await backToList(page);
+  await settled(page);
+  await page.reload();
+  await page.getByRole('button', { name: /Untitled question about food/ }).first().click();
+  await expect(page.getByLabel('Option 1', { exact: true })).toHaveValue('Option 1 with rice');
+});
+
 /** Opens the question that has no text yet. */
 async function openUnnamed(page: Page): Promise<void> {
   await page.locator('li[data-row] .row-open', { hasText: 'Untitled question' }).click();
