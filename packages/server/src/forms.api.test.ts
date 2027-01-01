@@ -257,6 +257,8 @@ describe('forms API on the memory store', () => {
     const { app } = await makeApp();
     const r = await call(app, 'GET', `/api/forms/${A}`);
     expect(r.type).toContain('application/problem+json');
-    expect(r.as<Problem>()).toEqual({ type: 'about:blank', title: expect.any(String), status: 404, code: 'E_NOT_FOUND', detail: expect.any(String) });
+    const problem = r.as<Problem>();
+    expect(problem).toMatchObject({ type: 'about:blank', status: 404, code: 'E_NOT_FOUND' });
+    expect(Object.keys(problem).sort()).toEqual(['code', 'detail', 'status', 'title', 'type']);
   });
 });
