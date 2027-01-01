@@ -157,12 +157,15 @@ describe('publish', () => {
   });
 });
 
+/** A function that every object inherits. A frozen name must never be written onto it. */
+const inherited = Reflect.get(Object.prototype, 'toString') as object;
+
 describe('publishing keeps the name of every question', () => {
   // Before the fix a question with the id __proto__ made publishing write into Object.prototype. Keep that from reaching the other tests.
   afterEach(() => {
     delete (Object.prototype as { options?: unknown }).options;
-    delete (Object.prototype.toString as { dataName?: unknown }).dataName;
-    delete (Object.prototype.toString as { options?: unknown }).options;
+    delete (inherited as { dataName?: unknown }).dataName;
+    delete (inherited as { options?: unknown }).options;
     delete (Object as { options?: unknown }).options;
     delete (Object as { dataName?: unknown }).dataName;
   });
@@ -184,8 +187,8 @@ describe('publishing keeps the name of every question', () => {
     const { form: live } = published(form);
     expect(Object.hasOwn(live.frozenNames ?? {}, 'toString')).toBe(true);
     expect(Object.hasOwn(live.frozenNames ?? {}, 'constructor')).toBe(true);
-    expect(live.frozenNames?.['toString']).toEqual({ dataName: 'enjoy', options: { 'opt-yes-01': 'yes', 'opt-no-001': 'no' } });
-    expect(Object.hasOwn(Object.prototype.toString, 'dataName')).toBe(false);
+    expect(Object.entries(live.frozenNames ?? {}).find(([id]) => id === 'toString')?.[1]).toEqual({ dataName: 'enjoy', options: { 'opt-yes-01': 'yes', 'opt-no-001': 'no' } });
+    expect(Object.hasOwn(inherited, 'dataName')).toBe(false);
     expect(Object.hasOwn(Object, 'options')).toBe(false);
   });
 
