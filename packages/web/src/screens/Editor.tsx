@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { exportForm, findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
@@ -61,6 +61,12 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   const covered = phone && open !== undefined;
   const placing = move.mode !== undefined;
 
+  useEffect(() => {
+    const outside = document.querySelectorAll<HTMLElement>('.skip, .site-head');
+    outside.forEach((el) => (el.inert = covered || placing));
+    return () => outside.forEach((el) => (el.inert = false));
+  }, [covered, placing]);
+
   const removeForm = (): void => {
     backend
       .deleteForm(form.id)
@@ -73,6 +79,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
   return (
     <div className="editor">
+      <h1 inert={covered}>Edit form</h1>
       <div className="behind" inert={covered || placing}>
         <Header form={form} autosave={autosave} busy={busy} onEdit={commands.run} onReload={onReload} />
         <Toolbar

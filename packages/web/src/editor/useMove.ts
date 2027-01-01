@@ -43,6 +43,7 @@ export function useMove(form: Form, onPlace: (id: string, place: Place) => void,
   const [mode, setMode] = useState<MoveMode>();
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const returnTo = useRef<string>(undefined);
   const formRef = useRef(form);
   formRef.current = form;
 
@@ -58,7 +59,7 @@ export function useMove(form: Form, onPlace: (id: string, place: Place) => void,
     if (!current) return;
     setMode(undefined);
     say('Cancelled. Nothing was moved.');
-    if (current.via === 'pick') document.querySelector<HTMLElement>(`[data-pick="${current.id}"]`)?.focus();
+    if (current.via === 'pick') returnTo.current = current.id;
   }, [say]);
 
   const place = useCallback(
@@ -83,7 +84,12 @@ export function useMove(form: Form, onPlace: (id: string, place: Place) => void,
   );
 
   // A picked question starts on the first lit place, so the keyboard can go on from there.
+  // After Escape the focus goes back to its Move button, which can take it only once the rows are shown again.
   useEffect(() => {
+    if (!mode && returnTo.current) {
+      document.querySelector<HTMLElement>(`[data-pick="${returnTo.current}"]`)?.focus();
+      returnTo.current = undefined;
+    }
     if (mode?.via === 'pick') document.querySelector<HTMLElement>('[data-place]')?.focus();
   }, [mode?.id, mode?.via]);
 

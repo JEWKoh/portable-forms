@@ -7,7 +7,7 @@ export function PlaceRow(props: { form: Form; movingId: string; place: Place; on
   const { form, place } = props;
   return (
     <li className="place">
-      <button type="button" className="place-button" data-place={placeKey(place)} aria-label={`Place "${nameOf(form, props.movingId)}" here, ${placeWords(form, place)}`} onClick={() => props.onPlace(place)}>
+      <button type="button" className="place-button" data-place={placeKey(place)} aria-label={`Place here: "${nameOf(form, props.movingId)}", ${placeWords(form, place)}`} onClick={() => props.onPlace(place)}>
         Place here
       </button>
     </li>

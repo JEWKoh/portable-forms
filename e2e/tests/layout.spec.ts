@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addQuestion, createForm, expectNoAxeViolations, openQuestion, publish, unique } from './support';
+import { backToList, addQuestion, createForm, expectNoAxeViolations, openQuestion, publish, unique } from './support';
 
 /** The box of an element, or a failure that names it. */
 async function boxOf(locator: ReturnType<Page['locator']>): Promise<{ x: number; y: number; width: number; height: number }> {
@@ -104,6 +104,7 @@ test('T-FOC-003: every control the Tab key reaches shows a focus ring of at leas
   await page.getByLabel('Question', { exact: true }).focus();
   expect(await missingRings(page)).toEqual([]);
 
+  await backToList(page);
   const link = await publish(page);
   await page.goto(link);
   await expect(page.getByLabel('Your name')).toBeVisible();

@@ -109,7 +109,10 @@ describe.skipIf(!url)('PostgreSQL', () => {
       expect(list.as<{ items: unknown[] }>().items).toEqual([]);
       const form = read.as<{ revision: number; title: string }>();
       expect((await call(t.app, 'PUT', `/api/forms/${old.id}`, { body: { ...read.as<object>(), title: 'After the upgrade' }, headers: ifMatch(form.revision) })).status).toBe(200);
-      expect((await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: unknown[] }>().items).toHaveLength(1);
+      // The state before the save stays as the first entry (D-36).
+      const entries = (await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: { summary: string[] }[] }>().items;
+      expect(entries).toHaveLength(2);
+      expect(entries[1]?.summary).toEqual(['State before the history began']);
       expect((await call(t.app, 'DELETE', `/api/forms/${old.id}`)).status).toBe(204);
       expect((await pool.query('SELECT 1 FROM pf_history')).rowCount).toBe(0);
     } finally {

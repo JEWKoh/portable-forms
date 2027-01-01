@@ -18,7 +18,6 @@ export function Header(props: HeaderProps): ReactNode {
   const [titleError, setTitleError] = useState(false);
   return (
     <header className="editor-head">
-      <h1>Edit form</h1>
       <p>
         <a href={hrefFor({ name: 'list' })}>All forms</a>
       </p>

@@ -103,6 +103,8 @@ test.describe('device mode', () => {
 
 /** Walks the screens and states that Part 2 adds and asks axe about each one. */
 async function walkPart2(page: Page): Promise<void> {
+  // About 25 axe runs in one walk need more than the 30 seconds of an ordinary test.
+  test.setTimeout(120_000);
   const title = unique('Event feedback');
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name');
@@ -118,7 +120,7 @@ async function walkPart2(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Move "Your name" to another place', exact: true }).click();
   await expect(page.locator('button.place-button').first()).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: 'Place "Your name" here, position 1 of Extras' }).click();
+  await page.getByRole('button', { name: 'Place here: "Your name", position 1 of Extras' }).click();
   await expect(page.getByRole('button', { name: 'Undo the move' })).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Edit section "Extras"' }).click();

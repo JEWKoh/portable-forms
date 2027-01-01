@@ -97,6 +97,11 @@ test('T-TEC-05: the editor can be used with the keyboard only', async ({ page })
   await expect(page.locator('.row-label', { hasText: 'Your name' })).toBeVisible();
   await expect(page.getByText('All changes saved')).toBeVisible();
 
+  // On a phone the open question covers the page, so the way out is the Back button.
+  if (await page.getByRole('button', { name: 'Back to the list' }).isVisible()) {
+    await tabTo(page, 'Back to the list', true);
+    await page.keyboard.press('Enter');
+  }
   await tabTo(page, 'Publish', true);
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Link to fill this form')).toBeVisible();

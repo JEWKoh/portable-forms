@@ -32,6 +32,8 @@ export function useDrag(api: DragApi): (id: string, event: ReactPointerEvent) =>
 
     const end = (): void => {
       clearTimeout(timer);
+      document.removeEventListener('mousedown', hold);
+      document.removeEventListener('dragstart', hold);
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', abort);
@@ -59,10 +61,16 @@ export function useDrag(api: DragApi): (id: string, event: ReactPointerEvent) =>
       end();
       if (was) apiRef.current.cancel();
     }
+    /** No text selection and no drag of the browser itself, which would swallow the drop and Escape. */
+    function hold(e: Event): void {
+      e.preventDefault();
+    }
     function key(e: KeyboardEvent): void {
       if (e.key === 'Escape') abort();
     }
 
+    document.addEventListener('mousedown', hold);
+    document.addEventListener('dragstart', hold);
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', abort);

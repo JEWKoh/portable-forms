@@ -150,7 +150,7 @@ test('T-SCT-005: a section is made, filled, closed, renamed and shown on the fil
   await expect(toggle).toContainText('0 questions');
 
   await page.getByRole('button', { name: 'Move "B" to another place', exact: true }).click();
-  await page.getByRole('button', { name: 'Place "B" here, position 1 of Extras' }).click();
+  await page.getByRole('button', { name: 'Place here: "B", position 1 of Extras' }).click();
   await expect(toggle).toContainText('1 question');
   await expect(rowLabels(page)).toHaveText(['A', 'C', 'B']);
 
@@ -184,9 +184,9 @@ test('T-SCT-006: deleting a section keeps its questions in the form, and the oth
     await page.getByRole('button', { name: `Edit section "${name}"` }).click();
   }
   await page.getByRole('button', { name: 'Move "A" to another place', exact: true }).click();
-  await page.getByRole('button', { name: 'Place "A" here, position 1 of First' }).click();
+  await page.getByRole('button', { name: 'Place here: "A", position 1 of First' }).click();
   await page.getByRole('button', { name: 'Move "B" to another place', exact: true }).click();
-  await page.getByRole('button', { name: 'Place "B" here, position 1 of Second' }).click();
+  await page.getByRole('button', { name: 'Place here: "B", position 1 of Second' }).click();
 
   await page.getByRole('button', { name: 'Edit section "First"' }).click();
   await page.getByRole('button', { name: 'Delete section', exact: true }).click();
@@ -256,15 +256,17 @@ test('T-TYP-006: limits on the number of choices are set in the editor and held 
   await openQuestion(page, 'Toppings');
   await page.getByRole('button', { name: 'Add option' }).click();
   await page.getByLabel('Option 3', { exact: true }).fill('Olives');
-  await page.getByLabel('Fewest choices').fill('1');
+  await page.getByLabel('Fewest choices').fill('2');
   await page.getByLabel('Most choices').fill('2');
   await expectNoAxeViolations(page);
   await backToList(page);
   const link = await publish(page);
 
   await page.goto(link);
+  // The question is optional, so the fewest counts only when something was ticked.
+  await page.getByRole('checkbox', { name: 'Cheese', exact: true }).check();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Choose at least 1.')).toBeVisible();
+  await expect(page.getByText('Choose at least 2.')).toBeVisible();
   for (const name of ['Cheese', 'Ham', 'Olives']) await page.getByRole('checkbox', { name, exact: true }).check();
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText('Choose at most 2.')).toBeVisible();

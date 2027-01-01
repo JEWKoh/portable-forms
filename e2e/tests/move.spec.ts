@@ -109,7 +109,7 @@ test('T-MOV-010: Down on the last question of a section leaves the section, and 
   await page.getByLabel('Section title').fill('Extras');
   await page.getByRole('button', { name: 'Edit section "Extras"' }).click();
   await moveButton(page, 'B').click();
-  await page.getByRole('button', { name: 'Place "B" here, position 1 of Extras' }).click();
+  await page.getByRole('button', { name: 'Place here: "B", position 1 of Extras' }).click();
   const section = page.locator('li[data-section]', { hasText: 'Extras' });
   await expect(section.locator('li[data-row] .row-label')).toHaveText(['B']);
 
