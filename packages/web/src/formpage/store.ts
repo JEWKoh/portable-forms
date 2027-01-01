@@ -1,4 +1,4 @@
-import { DEFAULT_COUNTRY, decimalSeparatorOf, getQuestion, isCountryCode, orderedQuestionIds, readNumber, readPhone, visibleItems, type AddressValue, type Answers, type Form, type NumberReading } from '@portable-forms/core';
+import { addressStartCountry, DEFAULT_COUNTRY, decimalSeparatorOf, getQuestion, isCountryCode, orderedQuestionIds, readNumber, readPhone, visibleItems, type AddressValue, type Answers, type Form, type NumberReading } from '@portable-forms/core';
 
 /** A typed text, a list of texts, or the typed parts of an address. */
 export type Value = string | string[] | AddressValue;
@@ -80,7 +80,9 @@ export class AnswerStore {
         continue;
       }
       if (q.type === 'address' && typeof value === 'object' && !Array.isArray(value)) {
-        out[q.dataName] = Object.fromEntries(Object.entries(value).filter(([, part]) => part.trim() !== ''));
+        // The unit and the building stay in the store when the country changes, and are sent for Singapore only (D-52).
+        const sg = (value['country'] ?? addressStartCountry(q)) === 'SG';
+        out[q.dataName] = Object.fromEntries(Object.entries(value).filter(([name, part]) => part.trim() !== '' && (sg || (name !== 'unit' && name !== 'building'))));
         continue;
       }
       // A number is sent with a dot, whatever the person typed. A doubtful or wrong text goes as typed, and the check says why.

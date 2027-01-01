@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { ADDRESS_MOST, ADDRESS_MOST_LINES, addressKindOf, DEFAULT_COUNTRY, DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
+import { ADDRESS_MOST, ADDRESS_MOST_LINES, DEFAULT_COUNTRY, DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
 import { CountryField } from '../formpage/CountryField';
 import { LimitField, limitsKey, SettingField } from './LimitField';
@@ -16,7 +16,7 @@ export function startsOpen(question: Question): boolean {
 }
 
 function isSet(q: Question): boolean {
-  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest, q.country, q.addressKind].some((v) => v !== undefined);
+  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest, q.country].some((v) => v !== undefined);
 }
 
 function TextLimits(props: { question: Question; type: 'shortText' | 'longText'; onLimits: OnLimits }): ReactNode {
@@ -133,7 +133,7 @@ function FixedMost(props: { question: Question }): ReactNode {
   );
 }
 
-/** The start country of a phone: the searchable country field. Singapore when nothing is set (D-51). */
+/** The start country of a phone or an address: the searchable country field. Singapore when nothing is set (D-51). */
 function StartCountry(props: { question: Question; onLimits: OnLimits }): ReactNode {
   const { question } = props;
   const id = `${useId()}-start-country`;
@@ -152,42 +152,25 @@ function StartCountry(props: { question: Question; onLimits: OnLimits }): ReactN
   );
 }
 
-const KIND_WORDS = [
-  { kind: 'sg', label: 'Singapore' },
-  { kind: 'any', label: 'Any country' },
-] as const;
-
-/** The kind of an address, two radio buttons, and the fixed most of each part. Nothing else can be set (D-52). */
+/** The fixed most of each part of an address, for Singapore and for another country. Nothing else can be set but the start country (D-52). */
 function AddressLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
-  const { question } = props;
-  const kind = addressKindOf(question);
-  const name = useId();
   return (
     <>
-      <fieldset className="limits">
-        <legend>Kind of address</legend>
-        {KIND_WORDS.map((k) => (
-          <label key={k.kind} className="choice">
-            <input type="radio" name={name} checked={kind === k.kind} onChange={() => props.onLimits({ addressKind: k.kind === 'sg' ? null : k.kind }, `addressKind:${question.id}`)} />
-            <span>{k.label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <StartCountry question={props.question} onLimits={props.onLimits} />
       <fieldset className="limits">
         <legend>Length</legend>
-        {kind === 'sg' ? (
-          <ul>
-            <li>{`Block or house number and street: at most ${ADDRESS_MOST.sgLines} characters.`}</li>
-            <li>{`Unit number: at most ${ADDRESS_MOST.unit} characters.`}</li>
-            <li>{`Building name: at most ${ADDRESS_MOST.building} characters.`}</li>
-            <li>Postal code: 6 digits.</li>
-          </ul>
-        ) : (
-          <ul>
-            <li>{`Address: at most ${ADDRESS_MOST.anyLines} characters and ${ADDRESS_MOST_LINES} lines.`}</li>
-            <li>{`Postal code: at most ${ADDRESS_MOST.postalCode} characters.`}</li>
-          </ul>
-        )}
+        <p>Singapore:</p>
+        <ul>
+          <li>{`Block or house number and street: at most ${ADDRESS_MOST.sgLines} characters.`}</li>
+          <li>{`Unit number: at most ${ADDRESS_MOST.unit} characters.`}</li>
+          <li>{`Building name: at most ${ADDRESS_MOST.building} characters.`}</li>
+          <li>Postal code: 6 digits.</li>
+        </ul>
+        <p>Another country:</p>
+        <ul>
+          <li>{`Address: at most ${ADDRESS_MOST.anyLines} characters and ${ADDRESS_MOST_LINES} lines.`}</li>
+          <li>{`Postal code: at most ${ADDRESS_MOST.postalCode} characters.`}</li>
+        </ul>
         <p className="muted">These limits are fixed. They are the same in the browser and on the server.</p>
       </fieldset>
     </>
