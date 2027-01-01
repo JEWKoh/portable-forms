@@ -1,7 +1,7 @@
 import { MAX_DECIMALS } from '../format/inputLimits.js';
 import type { Question } from '../format/types.js';
 import { compareDecimal, decimalPlaces, isDecimalText } from './decimal.js';
-import type { InputHandler } from './types.js';
+import { asText, type InputHandler } from './types.js';
 
 const MOST_CHARACTERS = 40;
 
@@ -33,7 +33,7 @@ export const number: InputHandler = {
   },
   oneOfSchema: () => undefined,
   check: (value, q) => {
-    const text = String(value);
+    const text = asText(value);
     if (!isDecimalText(text)) return { rule: 'pattern', message: SHAPE };
     const d = places(q);
     if (decimalPlaces(text) > d) return { rule: 'pattern', message: d === 0 ? 'Whole numbers only.' : `At most ${d} ${d === 1 ? 'decimal' : 'decimals'}.` };
@@ -42,5 +42,5 @@ export const number: InputHandler = {
     return undefined;
   },
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? SHAPE : undefined),
-  render: (value) => String(value),
+  render: (value) => asText(value),
 };

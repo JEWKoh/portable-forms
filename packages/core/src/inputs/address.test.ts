@@ -222,3 +222,11 @@ describe('T-ADR-003: text for people, and the address is never called verified',
     expect(handlerFor('address').oneOfSchema(make('sg'), ['x'])).toBeUndefined();
   });
 });
+
+describe('T-SEC-011: a name that is no part is refused even when its text is empty', () => {
+  it('{"$gt":""} is refused and is not taken for an empty answer', () => {
+    const r = run(make('sg', false), JSON.parse('{"$gt":""}') as unknown);
+    expect(r.ok).toBe(false);
+    expect(r.problems.map((p) => p.rule)).toContain('$gt');
+  });
+});

@@ -14,6 +14,7 @@ export const TYPE_CHANGES: readonly { from: InputType; to: InputType }[] = [
   { from: 'longText', to: 'shortText' },
   { from: 'email', to: 'shortText' },
   { from: 'phone', to: 'shortText' },
+  { from: 'address', to: 'longText' },
   { from: 'radio', to: 'dropdown' },
   { from: 'dropdown', to: 'radio' },
   { from: 'radio', to: 'yesNo' },
@@ -31,7 +32,8 @@ export const TYPE_CHANGES: readonly { from: InputType; to: InputType }[] = [
 
 /** A rule that stops protecting future answers after a change. It is said before, and the designer confirms it. */
 export type Loss = { kind: 'choiceLimits'; min?: number; max?: number } | { kind: 'textLimit'; from: number; to: number } | { kind: 'textRange'; min?: number; max?: number } | { kind: 'emailCheck' }
-  | { kind: 'phoneCheck' }
+  | { kind: 'phoneCheck'; country?: string }
+  | { kind: 'addressParts' }
   | { kind: 'yesNoTexts'; first: string; second: string }
   | { kind: 'numberSettings'; unit?: string; min?: string; max?: string; decimals?: number; step?: string }
   | { kind: 'stars'; stars: number }
@@ -71,7 +73,8 @@ function lossesOf(q: Question, to: InputType): Loss[] {
   }
   if (q.type === 'longText' && to === 'shortText') return [{ kind: 'textLimit', from: TEXT_CAPS.longText, to: TEXT_CAPS.shortText }, ...rangeLoss(q)];
   if (q.type === 'email' && to === 'shortText') return [{ kind: 'emailCheck' }];
-  if (q.type === 'phone' && to === 'shortText') return [{ kind: 'phoneCheck' }];
+  if (q.type === 'phone' && to === 'shortText') return [q.country === undefined ? { kind: 'phoneCheck' } : { kind: 'phoneCheck', country: q.country }];
+  if (q.type === 'address' && to === 'longText') return [{ kind: 'addressParts' }];
   if (to === 'yesNo') return [{ kind: 'yesNoTexts', first: q.options?.[0]?.label ?? '', second: q.options?.[1]?.label ?? '' }];
   if (q.type === 'date' && to === 'datetime') {
     const loss: Loss = { kind: 'dayLimits' };
@@ -164,6 +167,8 @@ export function changeType(form: Form, id: string, to: InputType, options: { con
     delete next.earliest;
     delete next.latest;
   }
+  delete next.country;
+  delete next.addressKind;
   if (to !== 'checkboxes') {
     delete next.minChoices;
     delete next.maxChoices;

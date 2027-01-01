@@ -17,5 +17,5 @@ export const ranking: InputHandler = {
   // Every answer holds every option, so no rule can name one of them.
   oneOfSchema: () => undefined,
   message: (rule) => (['enum', 'minItems', 'maxItems', 'uniqueItems'].includes(rule) ? SENTENCE : undefined),
-  render: (value, q) => (Array.isArray(value) ? value : [value]).map((v) => q.options?.find((o) => o.value === v)?.label ?? v).join(', '),
+  render: (value, q) => (typeof value === 'string' ? [value] : Array.isArray(value) ? value : []).map((v) => q.options?.find((o) => o.value === v)?.label ?? v).join(', '),
 };

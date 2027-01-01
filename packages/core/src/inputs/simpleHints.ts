@@ -13,7 +13,7 @@ export function numberHint(q: Question): string | undefined {
 
 /** The fixed most of a phone number or a web address, as the editor says it. Other types have none. */
 export function fixedMostOf(type: InputType): string | undefined {
-  if (type === 'phone') return `At most ${PHONE_DIGITS} digits, with or without a + at the start`;
+  if (type === 'phone') return `At most ${PHONE_DIGITS} digits with the country code`;
   if (type === 'url') return `At most ${URL_MAX} characters`;
   return undefined;
 }

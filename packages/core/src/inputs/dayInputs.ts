@@ -1,7 +1,7 @@
 import type { Question } from '../format/types.js';
 import { DAY_PATTERN, isRealDay, MOMENT_PATTERN, isMoment, momentMs, isClockTime, TIME_PATTERN } from './days.js';
 import { isText, isTexts, tidyText, tidyTexts } from './shapes.js';
-import type { InputHandler } from './types.js';
+import { asText, type InputHandler } from './types.js';
 
 const DAY_SENTENCE = 'Enter a real day as YYYY-MM-DD, like 2024-02-29.';
 const BOTH_DAYS = 'Give both days.';
@@ -42,9 +42,9 @@ export const date: InputHandler = {
   normalise: tidyText,
   schema: (q) => ({ type: 'string', minLength: 1, maxLength: 10, pattern: DAY_PATTERN, ...limits(q) }),
   oneOfSchema: () => undefined,
-  check: (value, q) => dayProblem(String(value), q),
+  check: (value, q) => dayProblem(asText(value), q),
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? DAY_SENTENCE : undefined),
-  render: (value) => String(value),
+  render: (value) => asText(value),
 };
 
 /** Two days, the start first. The end is not before the start. Earliest and latest apply to both. */
@@ -67,7 +67,7 @@ export const dateRange: InputHandler = {
     return (list[0] as string) > (list[1] as string) ? { rule: 'order', message: END_FIRST } : undefined;
   },
   message: (rule) => (rule === 'minItems' || rule === 'maxItems' ? BOTH_DAYS : rule === 'pattern' || rule === 'maxLength' || rule === 'minLength' ? DAY_SENTENCE : undefined),
-  render: (value) => (Array.isArray(value) ? value.join(' to ') : value),
+  render: (value) => (Array.isArray(value) ? value.join(' to ') : asText(value)),
 };
 
 /** A time of day HH:MM from 00:00 to 23:59, with an earliest and a latest time. */
@@ -79,9 +79,9 @@ export const time: InputHandler = {
   normalise: tidyText,
   schema: (q) => ({ type: 'string', minLength: 1, maxLength: 5, pattern: TIME_PATTERN, ...limits(q) }),
   oneOfSchema: () => undefined,
-  check: (value, q) => (isClockTime(String(value)) ? outside(String(value), q, 'a time', byText) : { rule: 'pattern', message: TIME_SENTENCE }),
+  check: (value, q) => (isClockTime(asText(value)) ? outside(asText(value), q, 'a time', byText) : { rule: 'pattern', message: TIME_SENTENCE }),
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? TIME_SENTENCE : undefined),
-  render: (value) => String(value),
+  render: (value) => asText(value),
 };
 
 /** A day and a time with the time zone: YYYY-MM-DDTHH:MM and Z or an offset. Earliest and latest compare the instant. */
@@ -93,10 +93,10 @@ export const datetime: InputHandler = {
   normalise: tidyText,
   schema: (q) => ({ type: 'string', minLength: 1, maxLength: 22, pattern: MOMENT_PATTERN, ...limits(q) }),
   oneOfSchema: () => undefined,
-  check: (value, q) => (isMoment(String(value)) ? outside(String(value), q, 'a moment', byInstant) : { rule: 'pattern', message: MOMENT_SENTENCE }),
+  check: (value, q) => (isMoment(asText(value)) ? outside(asText(value), q, 'a moment', byInstant) : { rule: 'pattern', message: MOMENT_SENTENCE }),
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? MOMENT_SENTENCE : undefined),
   render: (value) => {
-    const text = String(value);
+    const text = asText(value);
     const at = text.indexOf('T');
     if (!isMoment(text)) return text;
     const zone = text.slice(at + 6);

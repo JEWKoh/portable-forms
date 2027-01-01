@@ -35,7 +35,9 @@ export function lossWords(question: Question, to: Question['type'], loss: Loss):
     case 'emailCheck':
       return `${way} stops checking that the answer looks like an email address.`;
     case 'phoneCheck':
-      return `${way} stops checking that the answer looks like a phone number.`;
+      return `${way} stops checking that the answer looks like a phone number${loss.country === undefined ? '' : ' and drops the start country'}.`;
+    case 'addressParts':
+      return `${way} turns the parts into one text, with one part on each line.`;
     case 'yesNoTexts':
       return `${way} replaces the texts "${loss.first}" and "${loss.second}" with Yes and No.`;
     case 'numberSettings':

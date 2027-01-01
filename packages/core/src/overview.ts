@@ -2,6 +2,7 @@ import type { Answers } from './conditions.js';
 import { getQuestion, optionsOf, orderedQuestionIds } from './format/access.js';
 import type { Form, InputType, Question } from './format/types.js';
 import { compareDecimal, isDecimalText, meanOfDecimals } from './inputs/decimal.js';
+import type { AnswerValue } from './inputs/index.js';
 
 /** One stored answer with the form of the version it was made for. */
 export interface OverviewEntry {
@@ -25,8 +26,8 @@ export interface QuestionOverview {
 const COUNTED: readonly InputType[] = ['radio', 'checkboxes', 'dropdown', 'yesNo', 'rating', 'agree'];
 const NUMERIC: readonly InputType[] = ['number', 'slider'];
 
-function valuesOf(q: Question, entries: readonly OverviewEntry[]): (string | string[])[] {
-  const out: (string | string[])[] = [];
+function valuesOf(q: Question, entries: readonly OverviewEntry[]): AnswerValue[] {
+  const out: AnswerValue[] = [];
   for (const { form, values } of entries) {
     const own = getQuestion(form, q.id);
     if (!own || !Object.hasOwn(values, own.dataName)) continue;
@@ -36,10 +37,10 @@ function valuesOf(q: Question, entries: readonly OverviewEntry[]): (string | str
   return out;
 }
 
-function countsOf(q: Question, values: readonly (string | string[])[]): NonNullable<QuestionOverview['counts']> {
+function countsOf(q: Question, values: readonly AnswerValue[]): NonNullable<QuestionOverview['counts']> {
   const counts = q.type === 'agree' ? [{ value: 'true', label: 'Yes', count: 0 }] : (optionsOf(q) ?? []).map((o) => ({ value: o.value, label: o.label, count: 0 }));
   for (const value of values) {
-    for (const one of Array.isArray(value) ? value : [value]) {
+    for (const one of typeof value === 'string' ? [value] : Array.isArray(value) ? value : []) {
       const found = counts.find((c) => c.value === one);
       if (found) found.count++;
     }
@@ -47,7 +48,7 @@ function countsOf(q: Question, values: readonly (string | string[])[]): NonNulla
   return counts;
 }
 
-function numbersOf(values: readonly (string | string[])[]): QuestionOverview['numbers'] {
+function numbersOf(values: readonly AnswerValue[]): QuestionOverview['numbers'] {
   const list = values.filter((v): v is string => typeof v === 'string' && isDecimalText(v));
   if (list.length === 0) return undefined;
   const sorted = [...list].sort(compareDecimal);

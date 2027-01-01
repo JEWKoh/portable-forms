@@ -1,10 +1,10 @@
 import type { Problem } from './errors.js';
 import { getQuestion, optionsOf, optionValues, orderedQuestionIds } from './format/access.js';
 import type { Condition, Form, InputType, Question } from './format/types.js';
-import { INPUT_HANDLERS } from './inputs/index.js';
+import { INPUT_HANDLERS, type AnswerValue } from './inputs/index.js';
 
-/** Answers by data name. Text for the inputs with one value (an option value for a choice), a list of option values for checkboxes. */
-export type Answers = Record<string, string | string[]>;
+/** Answers by data name. Text for the inputs with one value (an option value for a choice), a list of option values for checkboxes, an object of parts for an address. */
+export type Answers = Record<string, AnswerValue>;
 
 type Op = Condition['op'];
 
@@ -13,18 +13,19 @@ export function allowedOps(type: InputType): Op[] {
   return (INPUT_HANDLERS[type].hasOptions && type !== 'ranking') || type === 'yesNo' || type === 'rating' ? ['oneOf', 'noneOf', 'given'] : ['given'];
 }
 
-function valueOf(answers: Answers, dataName: string): string | string[] | undefined {
+function valueOf(answers: Answers, dataName: string): AnswerValue | undefined {
   return Object.hasOwn(answers, dataName) ? answers[dataName] : undefined;
 }
 
-function chosen(value: string | string[] | undefined): string[] {
-  if (value === undefined) return [];
+function chosen(value: AnswerValue | undefined): string[] {
+  if (value === undefined || typeof value === 'object' && !Array.isArray(value)) return [];
   return Array.isArray(value) ? value : [value];
 }
 
-function isGiven(value: string | string[] | undefined): boolean {
+function isGiven(value: AnswerValue | undefined): boolean {
   if (value === undefined) return false;
-  return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
+  if (typeof value === 'string') return value.trim() !== '';
+  return Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0;
 }
 
 function holds(condition: Condition, source: Question, answers: Answers): boolean {

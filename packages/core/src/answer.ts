@@ -145,16 +145,21 @@ export function validateAnswer(version: Pick<Version, 'form' | 'answerSchema'>, 
   }
   if (hidden.length > 0 && options.hidden !== 'strip') return failWith('E_HIDDEN_ANSWER', hidden);
 
-  const problems = [...lengthProblems(byName, values), ...checkProblems(byName, values)];
+  const checked = checkProblems(byName, values);
+  const problems = [...lengthProblems(byName, values), ...checked];
+  const reported = new Set(checked.map((p) => p.path));
   const result = validatorFor(version.answerSchema).validate(values);
   if (result.valid && problems.length === 0) return ok(values);
   const seen = new Set<string>(problems.map((p) => `${p.path}|${p.rule}`));
   for (const p of problems) if (p.rule === 'length') seen.add(`${p.path}|length`);
   for (const e of result.valid ? [] : result.errors) {
     if (WRAPPERS.has(e.keyword)) continue;
-    const named = e.keyword === 'required' ? /"([^"]+)"/.exec(e.error)?.[1] : e.instanceLocation.split('/')[1];
+    const inside = e.instanceLocation.split('/')[1];
+    const named = e.keyword === 'required' && inside === undefined ? /"([^"]+)"/.exec(e.error)?.[1] : inside;
     const q = named === undefined ? undefined : byName.get(named);
     const path = q?.id ?? named ?? '';
+    // The parts of an address have their own problems from the handler (one for each part). The schema says the same again.
+    if (q?.type === 'address' && reported.has(path)) continue;
     const key = `${path}|${e.keyword}`;
     if (seen.has(key) || ((e.keyword === 'maxLength' || e.keyword === 'minLength') && seen.has(`${path}|length`))) continue;
     seen.add(key);
@@ -181,7 +186,8 @@ function checkProblems(byName: Map<string, Question>, values: Answers): Problem[
   for (const [name, value] of Object.entries(values)) {
     const q = byName.get(name);
     const found = q === undefined ? undefined : handlerFor(q.type).check?.(value, q);
-    if (q && found) out.push({ path: q.id, rule: found.rule, message: found.message });
+    if (!q || !found) continue;
+    for (const one of Array.isArray(found) ? found : [found]) out.push({ path: q.id, rule: one.rule, message: one.message });
   }
   return out;
 }

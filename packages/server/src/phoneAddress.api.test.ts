@@ -78,7 +78,7 @@ describe('T-PHC-001 T-ADR-001: the phone and the address on the server', () => {
 
   it('the page and the server give the same answer: the international form the page makes is accepted', async () => {
     const t = await ready();
-    expect((await send(t, { ...GOOD, mobile: '+601234567890' })).status).toBe(422);
+    expect((await send(t, { ...GOOD, mobile: '+60123456789012' })).status).toBe(422);
     expect((await send(t, { ...GOOD, mobile: '+60123456789' }, 2)).status).toBe(201);
   });
 
@@ -189,7 +189,7 @@ describe('T-SEC-010 T-SEC-011: hostile and wrong answers to the phone and the ad
     }
     expect(await stored(t)).toBe(0);
     const hostile = { home: { lines: '<script>alert(1)</script>', unit: '{"$gt":""}', building: 'javascript:alert(1)', postalCode: '123456' }, abroad: { ...ABROAD, postalCode: '=HYPERLINK(1)', lines: "Robert'); DROP TABLE pf_answers;--" } };
-    expect((await send(t, hostile, n++)).status).toBe(201);
+    expect((await send(t, hostile, n)).status).toBe(201);
     const list = await call(t.app, 'GET', `/api/forms/${FORM}/answers`);
     expect(list.as<{ items: { values: Record<string, unknown> }[] }>().items[0]?.values).toMatchObject({ home: { ...hostile.home, country: 'SG' }, abroad: hostile.abroad });
   });
@@ -205,7 +205,7 @@ describe('T-SEC-010 T-SEC-011: hostile and wrong answers to the phone and the ad
         expect(r.as<Problem>().code).toBe('E_BAD_REQUEST');
       }
     }
-    const raw = `{"id":"${id(n++)}","version":1,"values":{"mobile":"+60\\u0000123"}}`;
+    const raw = `{"id":"${id(n)}","version":1,"values":{"mobile":"+60\\u0000123"}}`;
     expect((await call(t.app, 'POST', `/api/public/forms/${FORM}/answers`, { raw })).status).toBe(400);
     expect(await stored(t)).toBe(0);
   });

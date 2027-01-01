@@ -29,10 +29,10 @@ function must<T>(r: { ok: true; value: T } | { ok: false; code: string; problems
 const q1 = (f: Form): Question => f.items['q-000001'] as Question;
 const mk = (type: InputType, extra: Partial<Question> = {}): Question => question('q-000001', { type, dataName: 'thing', ...extra });
 
-describe('the 19 inputs', () => {
-  it('the table holds nineteen types', () => {
-    expect(INPUT_TYPES).toHaveLength(19);
-    for (const t of ['slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking']) expect(INPUT_TYPES).toContain(t);
+describe('the 20 inputs', () => {
+  it('the table holds twenty types', () => {
+    expect(INPUT_TYPES).toHaveLength(20);
+    for (const t of ['address', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking']) expect(INPUT_TYPES).toContain(t);
   });
 });
 

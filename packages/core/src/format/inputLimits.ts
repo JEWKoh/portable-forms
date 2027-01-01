@@ -1,4 +1,5 @@
 import { isClockTime, isMoment, isRealDay, momentMs } from '../inputs/days.js';
+import { isCountryCode } from '../inputs/countries.js';
 import { compareDecimal, isDecimalText, isOnStep } from '../inputs/decimal.js';
 
 /** Settings of the simple inputs of Part 3 (D-45). Every one belongs to its own type and nothing else. */
@@ -51,7 +52,21 @@ export function inputSettingsProblem(type: unknown, q: Doc): string | undefined 
     if (type !== 'rating') return 'Only a rating has stars.';
     if (!isWhole(q['stars'], MIN_STARS, MAX_STARS)) return `A rating has ${MIN_STARS} to ${MAX_STARS} stars.`;
   }
-  return dayLimitsProblem(type, q);
+  const placeProblem = placeSettingsProblem(type, q);
+  return placeProblem ?? dayLimitsProblem(type, q);
+}
+
+/** The start country of a phone and the kind of an address. Each belongs to its own type (D-51, D-52). */
+function placeSettingsProblem(type: unknown, q: Doc): string | undefined {
+  if (q['country'] !== undefined) {
+    if (type !== 'phone') return 'Only a phone question has a start country.';
+    if (!isCountryCode(q['country'])) return 'The start country must be a country of the list, in two capital letters like SG.';
+  }
+  if (q['addressKind'] !== undefined) {
+    if (type !== 'address') return 'Only an address question has a kind.';
+    if (q['addressKind'] !== 'sg' && q['addressKind'] !== 'any') return 'The kind of an address is sg (Singapore) or any (any country).';
+  }
+  return undefined;
 }
 
 function slidersProblem(q: Doc): string | undefined {

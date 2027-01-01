@@ -258,11 +258,14 @@ export interface QuestionLimits {
   step?: string | null;
   earliest?: string | null;
   latest?: string | null;
+  /** Phone: the start country. Address: the kind, `sg` or `any`. */
+  country?: string | null;
+  addressKind?: 'sg' | 'any' | null;
 }
 
 type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
 const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
-const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest'] as const;
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country', 'addressKind'] as const;
 
 /** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
 function limitSentence(q: Question): string | undefined {

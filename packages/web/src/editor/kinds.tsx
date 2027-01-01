@@ -19,6 +19,15 @@ function ShortTextIcon(): ReactNode {
   );
 }
 
+function AddressIcon(): ReactNode {
+  return (
+    <Picture>
+      <rect x="2" y="2" width="36" height="24" rx="3" />
+      <path d="M8 9h24M8 14h24M8 19h9M21 19h11" />
+    </Picture>
+  );
+}
+
 function LongTextIcon(): ReactNode {
   return (
     <Picture>
@@ -229,6 +238,7 @@ export const KINDS: Kind[] = [
   { type: 'time', name: 'Time', help: 'A time of day, such as 09:30', Icon: TimeIcon },
   { type: 'datetime', name: 'Date and time', help: 'A day and a time with its time zone', Icon: DateTimeIcon },
   { type: 'ranking', name: 'Ranking', help: 'People put the options in order', Icon: RankingIcon },
+  { type: 'address', name: 'Address', help: 'Singapore or any country', Icon: AddressIcon },
 ];
 
 export function kindName(type: InputType): string {

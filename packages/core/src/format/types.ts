@@ -1,6 +1,6 @@
 /** Form format version 3 (D-03, D-22, D-45, openapi.yaml schema Form). */
 
-export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking'] as const;
+export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking', 'address'] as const;
 export type InputType = (typeof INPUT_TYPES)[number];
 
 export function isInputType(value: unknown): value is InputType {
@@ -52,6 +52,10 @@ export interface Question {
   /** Date, date range (a day YYYY-MM-DD), time (HH:MM) and date and time (a moment with its offset). Earliest not after latest (D-49). */
   earliest?: string;
   latest?: string;
+  /** Phone only. The start country of the country field, two capital letters of the list of countries. Singapore when missing (D-51). */
+  country?: string;
+  /** Address only. `sg` (Singapore, the default when missing) or `any` (any country) (D-52). */
+  addressKind?: 'sg' | 'any';
 }
 
 /**

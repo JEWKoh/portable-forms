@@ -1,7 +1,7 @@
 import type { Answers } from './conditions.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import type { Form, Question } from './format/types.js';
-import { handlerFor } from './inputs/index.js';
+import { handlerFor, type AnswerValue } from './inputs/index.js';
 
 /** One stored answer with the form copy of the version it was made for. */
 export interface CsvEntry {
@@ -26,12 +26,30 @@ function field(cell: string): string {
   return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-function textOf(q: Question | undefined, value: string | string[] | undefined): string {
+function textOf(q: Question | undefined, value: AnswerValue | undefined): string {
   if (value === undefined) return '';
+  if (typeof value === 'object' && !Array.isArray(value)) return q ? handlerFor(q.type).render(value, q) : Object.values(value).join('; ');
   if (!q) return Array.isArray(value) ? value.join('; ') : value;
   const handler = handlerFor(q.type);
   const one = (v: string): string => handler.render(handler.isList ? [v] : v, q);
   return Array.isArray(value) ? value.map(one).join('; ') : one(value);
+}
+
+/** The column of one part of an address. A data name has no dot, so this name is never a data name (D-52). */
+/** The parts of an address as columns, in the order of the responses (D-52). */
+const CSV_PARTS = ['lines', 'unit', 'building', 'postalCode', 'country'] as const;
+
+const partColumn = (dataName: string, part: string): string => `${dataName}.${part}`;
+
+/** The cell of a column: the text of an answer, or one part of an address. A part that is not in the answer is empty. */
+function cellOf(column: string, byName: Map<string, Question> | undefined, values: Answers): string {
+  const dot = column.indexOf('.');
+  const name = dot === -1 ? column : column.slice(0, dot);
+  const value = Object.hasOwn(values, name) ? values[name] : undefined;
+  if (dot === -1) return textOf(byName?.get(name), value);
+  const part = column.slice(dot + 1);
+  if (value === undefined || typeof value !== 'object' || Array.isArray(value)) return '';
+  return Object.hasOwn(value, part) ? (value[part] as string) : '';
 }
 
 interface Version {
@@ -44,10 +62,10 @@ function versionOf(form: Form): Version {
   const names: string[] = [];
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
-    if (q) {
-      byName.set(q.dataName, q);
-      names.push(q.dataName);
-    }
+    if (!q) continue;
+    byName.set(q.dataName, q);
+    if (q.type === 'address') names.push(...CSV_PARTS.map((part) => partColumn(q.dataName, part)));
+    else names.push(q.dataName);
   }
   return { byName, names };
 }
@@ -72,7 +90,7 @@ export function answersToCsv(entries: readonly CsvEntry[]): string {
   const lines = [[...FIXED, ...columns].map(field).join(',')];
   for (const { answer } of entries) {
     const byName = versions.get(answer.version)?.byName;
-    const cells = [answer.id, answer.submittedAt, String(answer.version), ...columns.map((name) => textOf(byName?.get(name), Object.hasOwn(answer.values, name) ? answer.values[name] : undefined))];
+    const cells = [answer.id, answer.submittedAt, String(answer.version), ...columns.map((column) => cellOf(column, byName, answer.values))];
     lines.push(cells.map(field).join(','));
   }
   return `${BOM}${lines.join(EOL)}${EOL}`;

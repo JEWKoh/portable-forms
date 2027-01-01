@@ -48,10 +48,13 @@ describe('T-PHC-004: the start country and the kind of an address are settings o
     [question('q-000001', { type: 'phone', addressKind: 'sg' })],
     [question('q-000001', { type: 'shortText', addressKind: 'any' })],
     [question('q-000001', { type: 'address', addressKind: 'world' as unknown as 'sg' })],
-    [question('q-000001', { type: 'address', maxLength: 5 })],
-    [question('q-000001', { type: 'address', options: [{ id: 'opt-1-0001', label: 'A', value: 'a' }] })],
   ])('%# a wrong setting is refused', (q) => {
     expect(bad(q)).toContain('settings');
+  });
+
+  it('an address has no length limits and no options', () => {
+    expect(bad(question('q-000001', { type: 'address', maxLength: 5 }))).toContain('textLimits');
+    expect(bad(question('q-000001', { type: 'address', options: [{ id: 'opt-1-0001', label: 'A', value: 'a' }] }))).toContain('options');
   });
 
   it('the editor sets and removes them, and refuses them on another type', () => {

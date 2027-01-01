@@ -2,7 +2,7 @@ import { sliderBounds } from '../format/inputLimits.js';
 import type { Question } from '../format/types.js';
 import { compareDecimal, isDecimalText, isOnStep } from './decimal.js';
 import { isText, isTexts, tidyText, tidyTexts } from './shapes.js';
-import type { InputHandler } from './types.js';
+import { asText, type InputHandler } from './types.js';
 
 const MOST_CHARACTERS = 40;
 const SHAPE = 'Use digits only, with a dot for decimals, like 12.5.';
@@ -34,9 +34,9 @@ export const slider: InputHandler = {
   normalise: tidyText,
   schema: (q) => ({ type: 'string', minLength: 1, maxLength: MOST_CHARACTERS, pattern: DECIMAL_PATTERN, ...bounds(q) }),
   oneOfSchema: () => undefined,
-  check: (value, q) => problemOf(String(value), q),
+  check: (value, q) => problemOf(asText(value), q),
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? SHAPE : undefined),
-  render: (value) => String(value),
+  render: (value) => asText(value),
 };
 
 /** Two numbers, the lower first. Each as for the slider, and the lower not above the upper. */
@@ -59,5 +59,5 @@ export const rangeSlider: InputHandler = {
     return compareDecimal(list[0] as string, list[1] as string) > 0 ? { rule: 'order', message: ORDER } : undefined;
   },
   message: (rule) => (rule === 'minItems' || rule === 'maxItems' ? BOTH : rule === 'pattern' || rule === 'maxLength' || rule === 'minLength' ? SHAPE : undefined),
-  render: (value) => (Array.isArray(value) ? value.join(' to ') : value),
+  render: (value) => (Array.isArray(value) ? value.join(' to ') : asText(value)),
 };
