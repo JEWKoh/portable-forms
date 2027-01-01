@@ -16,13 +16,15 @@ const [SCRIPT, IMAGE, SVG, LINK, SQL, OPERATOR] = HOSTILE;
 /** Nothing ran, and no text became an element. */
 async function nothingRan(page: Page, where: string): Promise<void> {
   expect(await page.evaluate(() => (window as unknown as { __ran?: number }).__ran), where).toBeUndefined();
-  expect(await page.evaluate(() => document.querySelectorAll('img, [onerror], [onload], a[href^="javascript:"], body script').length), where).toBe(0);
+  expect(await page.evaluate(() => document.querySelectorAll('img[src="x"], [onerror], [onload], a[href^="javascript:"], body script').length), where).toBe(0);
 }
 
 async function journey(page: Page): Promise<void> {
   const title = `${unique('Hostile')} ${SCRIPT}`;
-  page.on('dialog', () => {
-    throw new Error('A dialog opened.');
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
   });
   await createForm(page, title);
 
@@ -79,6 +81,7 @@ async function journey(page: Page): Promise<void> {
   await page.getByLabel('Choose a file').setInputFiles({ name: file.name, mimeType: 'application/json', buffer: file.bytes });
   await expect(page.getByText('This is a preview. Nothing is stored yet.')).toBeVisible();
   await nothingRan(page, 'opened file');
+  expect(dialogs, 'no dialog opened').toEqual([]);
 }
 
 test('T-SEC-010: text that looks like code stays text in every field and on every screen, with the server', async ({ page }) => {

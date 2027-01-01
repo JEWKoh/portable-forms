@@ -94,6 +94,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
         {options ? (
           <fieldset className="options">
             <legend>Options</legend>
+            <p className="hint">An option named only &quot;Option&quot; and a number, such as Option 3, counts as empty.</p>
             {options.map((option, i) => (
               <div className="option" key={option.id}>
                 <label htmlFor={`${uid}-o-${option.id}`}>Option {i + 1}</label>
@@ -121,8 +122,12 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                 ) : null}
               </div>
             ))}
-            {props.missing && options.length < MIN_OPTIONS ? <p className="error missing">{`Add at least ${MIN_OPTIONS} options.`}</p> : null}
-            <button type="button" onClick={() => setOptions([...options.map((o) => ({ id: o.id, label: o.label })), { label: `Option ${options.length + 1}` }])}>
+            {props.missing && options.length < MIN_OPTIONS ? (
+              <p className="error missing" id={`${uid}-few`}>
+                {`Add at least ${MIN_OPTIONS} options.`}
+              </p>
+            ) : null}
+            <button type="button" id="add-option" aria-describedby={props.missing && options.length < MIN_OPTIONS ? `${uid}-few` : undefined} onClick={() => setOptions([...options.map((o) => ({ id: o.id, label: o.label })), { label: `Option ${options.length + 1}` }])}>
               Add option
             </button>
           </fieldset>

@@ -67,7 +67,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   // To the first field that needs a text, once the question and its marks are drawn.
   const [goTo, setGoTo] = useState(0);
   useEffect(() => {
-    if (goTo > 0) document.querySelector<HTMLElement>('.panel [aria-invalid="true"]')?.focus();
+    if (goTo > 0) document.querySelector<HTMLElement>('.panel [aria-invalid="true"], .panel #add-option')?.focus();
   }, [goTo]);
 
   const publish = (): void => {

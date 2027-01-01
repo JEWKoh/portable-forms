@@ -30,7 +30,7 @@ export const Row = memo(function Row({ question, number, level, tie, open, missi
     <li className={classes} data-row={question.id} data-level={level} data-type={question.type}>
       <div className="row-line">
         {onDrag ? <span className="row-drag" aria-hidden="true" onPointerDown={(e) => onDrag(question.id, e)} /> : null}
-        <button type="button" className="row-open" aria-expanded={open} onClick={() => onOpen(question.id)}>
+        <button type="button" className="row-open" aria-expanded={open} aria-describedby={missing ? `missing-${question.id}` : undefined} onClick={() => onOpen(question.id)}>
           <span className="row-head">
             <span className="row-num">{number}.</span> <span className="row-label">{question.label}</span>
           </span>{' '}
@@ -51,7 +51,7 @@ export const Row = memo(function Row({ question, number, level, tie, open, missi
           ) : null}
         </span>
       </div>
-      {missing ? <p className="error missing">{missing}</p> : null}
+      {missing ? <p className="error missing" id={`missing-${question.id}`}>{missing}</p> : null}
       {tie ? <p className={tie.broken ? 'tie broken' : 'tie'}>{tie.text}</p> : null}
     </li>
   );
