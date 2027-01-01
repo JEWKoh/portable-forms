@@ -40,17 +40,24 @@ Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, 
 
 ### Part 2: Full editor
 
-- Sections that open and close. Copy one of my forms as a start.
+The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
+
+- Sections that open and close. A section is one level deep, sits in the top container and holds questions only. A form has at most 50 sections and still at most 100 questions in all. Open or closed is a state of the screen and is not stored in the form. A section has no data name and no answer: answers stay flat. Copy one of my forms as a start: a new draft with a new id and the title "Copy of ...", without published version, frozen names, answers, closing date and answer limit.
 - Drag and drop. Holding a question shrinks the form to short rows, so that a long form fits on a phone. The question lands with a short movement, and an Undo button appears.
-- Pick up and place without dragging: tap Move, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command.
-- Change the input type, only between types that fit: dropdown, radio and yes/no change into each other (yes/no needs exactly two options). Choose one and choose several keep the options. Going back drops limits on the number of choices, after a notice. Short text and message box change into each other. Email and phone can become short text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first. Types from Part 3 join then.
+- Pick up and place without dragging: tap Move, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command. A move is never refused because of a condition: the editor says which questions now depend on a later one.
+- Change the input type, only between types that fit. In Part 2 these are: choose one and choose several into each other, short text and message box into each other, email into short text. Part 3 adds its types as rows of the same table (dropdown, radio and yes/no, with yes/no needing exactly two options, number, slider and rating, date and date and time, phone into short text). A change that loses a setting or a rule says so first and waits for a confirmation: the limits on the number of choices (choose several into choose one), the limit of 5000 characters (message box into short text, 500 remain), the email check (email into short text). Choose several may have a smallest and a largest number of choices.
 - History of edits for every form. Every saved change is kept with when it happened and, in words, what changed, such as "2 questions added, 1 moved". Changes without a pause of 10 minutes become one entry, and publishing always closes an entry. Published versions stand in the same list with their number.
-- From the history: look at an older state as a working form, compare it with the current one (added, removed, changed, moved), and restore it. Restoring adds a new entry and never removes one. It changes only the draft, until the form is published again. Published versions, their answers and the frozen names stay as they are. Undo stays separate from history.
-- Limits of the history: all published versions and the last 50 other entries of a form are kept, and the screen says so. Deleting a form deletes its history. There is no login, so the history does not say who made a change.
-- Storage of the history: its own table or collection, `pf_history`, added by a new numbered database step. Forms made with Part 1 still open and start with an empty history. It works the same in the on-device version.
+- From the history: look at an older state as a working form, compare it with the current one (added, removed, changed, moved), and restore it. Restoring adds a new entry and never removes one. It changes only the draft, until the form is published again. Published versions, their answers and the frozen names stay as they are: a restored question gets its frozen data name, and a name that is frozen for another question is not taken. Undo stays separate from history.
+- Limits of the history: all published versions and the last 50 other entries of a form are kept, and the screen says so. Deleting a form deletes its history. There is no login, so the history does not say who made a change. If the write of an entry fails, the save of the form stands and that change has no entry of its own until the next save.
+- Storage of the history: its own table or collection, `pf_history`, added by a new numbered database step (step 2). Forms made with Part 1 still open and start with an empty history. It works the same in the on-device version.
 - A working form from JSON: the form page is one component that needs only the JSON of a form and gives back the answers. It knows no editor, server or database. The preview, the fill page, the history view and the import all use it.
-- Save a form as a JSON file, and open a JSON file as a new draft with a preview. A wrong file is refused with the place and the reason. An older format is converted and a newer one is refused. Text in the file is only ever shown as text.
-- QR code of the link, CSV export of the answers (safe against formulas in spreadsheets), a closing date, a limit on the number of answers.
+- Save a form as a JSON file, and open a JSON file as a new draft with a preview. The file holds the form without id, revision, status, published version, frozen names and times. A wrong file is refused with the place and the reason, in fixed sentences. A file over 256 KiB, with more than 100 questions, 50 sections or 50 options in a question is refused. An older format is converted and a newer one is refused (E_FORMAT_TOO_NEW). Text in the file is only ever shown as text, and a key named `__proto__` or an item id that starts with two underscores is refused.
+- QR code of the link, drawn as SVG and equal to the link that "Copy link" copies.
+- CSV export of the answers, newest first, one column per data name after the columns `_id`, `_submitted_at` and `_version`. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it.
+- A closing date (UTC time, between 2000 and 2100) and a limit on the number of answers (1 to 10,000). Both belong to the live form and take effect without publishing again. After the date an answer is refused with E_FORM_CLOSED, when the limit is reached with E_LIMIT. A stored answer sent again is still returned. The fill page shows the closing date and never the number of answers.
+- The format number of a form is now 2. A form of format 1 is valid as it is, and older formats are converted on read.
+
+Done when: every F-ID of Part 2 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
 ### Part 3: All other inputs without files
 
@@ -120,6 +127,27 @@ The text of each requirement is in `.kiro/specs/part-1-start-to-end/requirements
 | NF-API-01 | Responses match openapi.yaml |
 | NF-SUP-01 | Exact versions and audit |
 
+## Requirement IDs of Part 2
+
+The text of each requirement is in `.kiro/specs/part-2-full-editor/requirements.md`.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| SEC | F-SEC-01 to F-SEC-04 | Sections: add, rename, delete, open and close, fill page |
+| CPY | F-CPY-01 | Copy a form |
+| MOV | F-MOV-01 to F-MOV-05 | One move command, possible places, pick up and place, drag and drop, up and down |
+| TYP | F-TYP-01 to F-TYP-03 | Allowed type changes, losses, limits on choices |
+| HIS | F-HIS-01 to F-HIS-06 | Entries, coalescing, retention, list, older state, compare |
+| RST | F-RST-01 to F-RST-02 | Restore, frozen names |
+| PRV | F-PRV-01 to F-PRV-03 | The form page, preview, boundary |
+| IMP | F-IMP-01 to F-IMP-04 | Save and open a JSON file, formats, text is text |
+| CSV | F-CSV-01 | CSV export |
+| QRC | F-QRC-01 | QR code |
+| CLS | F-CLS-01 to F-CLS-03 | Closing date, answer limit, what is shown |
+| A11Y | F-A11Y-01 | Nothing behind an open question can be reached |
+
+Non-functional: NF-SEC-07 to NF-SEC-10, NF-PERF-02, NF-A11Y-02, NF-DATA-02, NF-API-02, NF-SUP-02.
+
 ## Error codes
 
 Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `code`. The screen shows a plain sentence and no technical detail. The log holds no answers.
@@ -133,8 +161,8 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_PRECONDITION_REQUIRED | 428 | A change came without the revision it is based on. |
 | E_HIDDEN_ANSWER | 422 | An answer was sent for a question that is hidden by its condition. |
 | E_FORM_NOT_PUBLISHED | 409 | The form has no published version yet. |
-| E_FORM_CLOSED | 409 | The form is closed and takes no more answers. |
-| E_LIMIT | 422 | A count limit is reached, such as 100 questions. |
+| E_FORM_CLOSED | 409 | The form is closed, or its closing date has passed, and it takes no more answers. |
+| E_LIMIT | 422 | A count limit is reached, such as 100 questions, 50 sections, or the answer limit of a form. |
 | E_FORMAT_TOO_NEW | 422 | The stored or sent form has a newer format than this program knows. |
 | E_HOST_FORBIDDEN | 403 | The Host or Origin header is not allowed. |
 | E_BODY_TOO_LARGE | 413 | The request body is over the size limit. |
@@ -142,10 +170,15 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_RATE_LIMITED | 429 | Too many requests from this client. |
 | E_INTERNAL | 500 | Anything unexpected. The body says nothing more. |
 
-The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed), state (published, closed), rules.
+The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed or is full), state (closed by the designer, closing date passed, published), the answer limit (E_LIMIT), rules. A second count after the write removes an answer that took a place over the limit.
 
-## Known limitations of Part 1
+## Known limitations of Part 2
 
-- No login. The server answers this computer only, unless opened on purpose (D-14).
-- Device mode keeps data in one browser. Clearing site data deletes it. There is no export of forms in Part 1 (JSON file save and open come in Part 2).
-- The editor has no drag and drop and no type change (Part 2).
+- No login. The server answers this computer only, unless opened on purpose (D-14). Anyone who can reach it can use it, and the history does not say who changed a form.
+- Device mode keeps data in one browser. Clearing site data deletes it. A form can be saved as a JSON file and opened again. Answers can be saved as a CSV file. A file does not hold answers.
+- Only the five inputs of Part 1 exist. Part 3 adds the others and rows of the type change table.
+- No queue of answers while offline: a lost connection keeps the typed answer and Send is pressed again.
+- The history keeps all published versions and the last 50 other entries. Older edits are gone.
+- The answer limit is checked by count after the write, so under very many simultaneous answers the last places are decided by the order of the count, and one answer may be refused although it arrived first.
+- The QR code is checked by a test against its source text only. Reading it with a phone camera is a manual check (not run here).
+- The drag needs pointer events. Pick up and place and the up and down buttons do the same without them.
