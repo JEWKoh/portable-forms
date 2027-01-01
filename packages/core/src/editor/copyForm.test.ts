@@ -53,7 +53,7 @@ describe('copy a form as a start', () => {
   });
 
   it('T-CPY-001: a form in an old format is read through the format check, a newer one is refused', () => {
-    expect(copyForm({ ...emptyForm(), formatVersion: 3 } as never, counter('copy'))).toMatchObject({ ok: false, code: 'E_FORMAT_TOO_NEW' });
+    expect(copyForm({ ...emptyForm(), formatVersion: 3 }, counter('copy'))).toMatchObject({ ok: false, code: 'E_FORMAT_TOO_NEW' });
     expect(must(copyForm(withQuestions(emptyForm(), question('q-000001')), counter('copy'))).formatVersion).toBe(2);
   });
 });

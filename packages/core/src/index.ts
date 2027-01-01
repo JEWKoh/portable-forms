@@ -10,6 +10,8 @@ export * from './format/migrate.js';
 export * from './format/rules.js';
 export * from './editor/commands.js';
 export * from './editor/sections.js';
+export * from './editor/move.js';
+export * from './editor/copyForm.js';
 export * from './editor/history.js';
 export * from './editor/autosave.js';
 export * from './conditions.js';

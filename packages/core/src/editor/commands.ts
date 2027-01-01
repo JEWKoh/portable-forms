@@ -5,6 +5,7 @@ import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
+import { moveItem } from './move.js';
 
 /**
  * Editing commands. Each is a pure function: it gets a form and returns a new one, or a problem.
@@ -184,18 +185,14 @@ export function deleteQuestion(form: Form, id: string): Result<Form> {
   return ok(withItems(form, { [parent.id]: { ...parent, children } }, [id]));
 }
 
-/** One id moves to position `toIndex` of its list. Nothing else changes. Up and down buttons use this. */
+/** One id moves to position `toIndex` of its list. Nothing else changes. A thin call of moveItem (D-23). */
 export function moveQuestion(form: Form, id: string, toIndex: number): Result<Form> {
   const parent = findParent(form, id);
   if (!getQuestion(form, id) || !parent) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
   if (!Number.isInteger(toIndex) || toIndex < 0 || toIndex >= parent.children.length) {
     return fail('E_VALIDATION', id, 'index', 'The question cannot move there.');
   }
-  const from = parent.children.indexOf(id);
-  if (from === toIndex) return ok(form);
-  const children = parent.children.filter((c) => c !== id);
-  children.splice(toIndex, 0, id);
-  return ok(withItems(form, { [parent.id]: { ...parent, children } }));
+  return moveItem(form, id, { containerId: parent.id, index: toIndex });
 }
 
 export interface FormPatch {
