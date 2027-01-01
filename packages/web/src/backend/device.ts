@@ -2,7 +2,7 @@ import {
   answerLabels,
   closeForm,
   CoreError,
-  frozenNameProblems,
+  frozenNameProblemsOf,
   ID_PATTERN,
   parseForm,
   publishForm,
@@ -88,12 +88,25 @@ async function require_(store: Store, id: string): Promise<StoredRecord> {
   return record;
 }
 
-async function removeAllOf(store: Store, collection: 'answers' | 'versions', formId: string): Promise<void> {
+async function removeAllOf(store: Store, collection: 'answers' | 'versions', formId: string): Promise<number> {
+  let removed = 0;
   for (;;) {
     const page = await store.list(collection, { limit: 500, formId });
-    if (page.items.length === 0) return;
-    for (const item of page.items) await store.delete(collection, item.id);
+    if (page.items.length === 0) return removed;
+    for (const item of page.items) {
+      await store.delete(collection, item.id);
+      removed += 1;
+    }
   }
+}
+
+async function publishedForms(store: Store, formId: string, latest: number): Promise<Form[]> {
+  const forms: Form[] = [];
+  for (let number = 1; number <= latest; number += 1) {
+    const record = await store.get('versions', versionId(formId, number));
+    if (record) forms.push((record.doc as Version).form);
+  }
+  return forms;
 }
 
 async function countAnswers(store: Store, formId: string): Promise<number> {
@@ -190,8 +203,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const record = await require_(store, sent.id);
         const stored = readForm(record);
         if (stored.publishedVersion !== undefined) {
-          const published = await store.get('versions', versionId(sent.id, stored.publishedVersion));
-          const problems = published ? frozenNameProblems((published.doc as Version).form, sent) : [];
+          const problems = frozenNameProblemsOf(await publishedForms(store, sent.id, stored.publishedVersion), sent);
           if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
         }
         const next: Form = { ...sent, status: stored.status };
@@ -204,10 +216,12 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
 
     deleteForm: (id) =>
       guard(async () => {
-        await require_(store, id);
-        await store.delete('forms', id);
-        await removeAllOf(store, 'answers', id);
-        await removeAllOf(store, 'versions', id);
+        requireId(id, 'form');
+        const record = await store.get('forms', id);
+        if (record) await store.delete('forms', id);
+        // A repeated delete, after a stop halfway, removes what is left. It is not found only when nothing was left.
+        const removed = (await removeAllOf(store, 'answers', id)) + (await removeAllOf(store, 'versions', id));
+        if (!record && removed === 0) throw new BackendError('E_NOT_FOUND', 'There is no such form.');
       }),
 
     publishForm: (id, revision) =>
