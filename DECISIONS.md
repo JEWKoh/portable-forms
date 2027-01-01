@@ -115,6 +115,7 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | mongodb | 8.0.0 | Apache-2.0 | MongoDB client, ships its own types. | server |
 | @cfworker/json-schema | 4.6.0 | MIT | JSON Schema 2020-12 without code generation (D-09). | core |
 | ajv | 8.21.0 | MIT | Second opinion on schemas, tests only (D-19). | core tests |
+| @vitest/coverage-v8 | 5.1.2 | MIT | Coverage numbers and limits (90 percent) for core. Same version as vitest, which it requires. | core tests |
 | react | 19.3.1 | MIT | UI. | web |
 | react-dom | 19.3.1 | MIT | UI in the browser. | web |
 | @types/react | 19.3.4 | MIT | Types. | web |

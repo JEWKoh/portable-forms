@@ -8,12 +8,14 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --coverage"
   },
   "dependencies": {
     "@cfworker/json-schema": "4.6.0"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.21.0"
   }
 }
