@@ -1,6 +1,6 @@
 # Part 3: All other inputs without files, tasks
 
-Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hold the whole Part. The branch keeps its name although it holds 3A and 3B. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0 to 3.5 are done: the simple inputs (3A) and the other inputs with the overview (3B). Batch 3.6 adds the phone with a country and the address to the same branch. Batch 3.6 is done (K-3.6.1 to K-3.6.7). The label suggestion of SPEC.md Part 4 ("Mobile", "Address") is left to Part 4.
+Refers to `SPEC.md`. One branch and one pull request hold the whole Part. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0 to 3.5 are done: the simple inputs and the other inputs with the overview. Batch 3.6 adds the phone with a country and the address to the same branch. Batch 3.6 is done (K-3.6.1 to K-3.6.7). The label suggestion of SPEC.md Part 4 ("Mobile", "Address") is left to Part 4.
 
 ## Batch 3.0: Baseline, review, documents, scenarios      Modules: docs
 

@@ -1,6 +1,6 @@
 import type { AnswerValue } from './types.js';
 
-/** The shapes of the answers of the Part 3B inputs. */
+/** The shapes of the answers of the slider, range slider, date, date range, time, date and time and ranking inputs. */
 export const isText = (value: unknown): boolean => typeof value === 'string';
 export const isTexts = (value: unknown): boolean => Array.isArray(value) && value.every((v) => typeof v === 'string');
 
