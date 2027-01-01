@@ -97,6 +97,9 @@ describe('publish', () => {
   it('T-FRM-004: frozenNameProblemsOf compares with every published version, also for a question that was removed in between', () => {
     const one = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Mail', dataName: 'mail' })));
     const rest = Object.fromEntries(Object.entries(one.form.items).filter(([id]) => id !== 'q-000002'));
+    const root = one.form.items[one.form.root];
+    if (root?.kind !== 'container') throw new Error('container expected');
+    rest[one.form.root] = { ...root, children: ['q-000001'] };
     const two = published({ ...one.form, items: rest });
     const back = { ...two.form, items: { ...two.form.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'email_address' }) } };
     expect(frozenNameProblems(two.form, back)).toEqual([]);
