@@ -11,48 +11,48 @@ Framework 3.0.0. Profile: web, API. Checked by `scripts/check-lifecycle.mjs`.
 | L-PLAN-01 | must | The problem, the users, what is in scope and what is out | done | Problem, users and scope are in `SPEC.md` |
 | L-PLAN-02 | must | Parts in order, smallest useful version first, each with a completion list | done | `SPEC.md` lists seven Parts in order, Part 1 with its completion rule |
 | L-PLAN-03 |  | Risks, assumptions and outside rules (store, law, platform), each with a source and the date it was read | open | Risks and outside rules (GitHub Pages, WebKit on iPhone) are not yet written with sources and dates |
-| L-REQ-01 | must | Functional requirements, each with a scenario and a test | open | Requirements in `.kiro/specs/part-1-start-to-end/requirements.md` and scenarios in `features/forms.feature` exist. No test is written yet |
+| L-REQ-01 | must | Functional requirements, each with a scenario and a test | done | Every F-ID has scenarios in `features/forms.feature` and the other files in `features`, and a test: for example T-FIL-001, T-FRM-002, T-STO-003. The manual check for the Pages address is not run yet, and the PostgreSQL, MongoDB and e2e tests are written but have not run locally |
 | L-REQ-02 | must | Non-functional requirements: security, privacy, accessibility, performance, reliability | done | `.kiro/specs/part-1-start-to-end/requirements.md` (NF-SEC, NF-A11Y, NF-PERF, NF-DATA, NF-API, NF-SUP). Privacy is open under L-SEC-06 |
 | L-REQ-03 | must | The chain is checked by a script in CI | open | Only the two framework scripts run in `.github/workflows/ci.yml`. No script yet checks that each F-ID has a scenario and a test |
 | L-DES-01 | must | Architecture: parts, boundaries, who may call whom, and the patterns in use with their reason | done | `.kiro/specs/part-1-start-to-end/design.md` (modules and boundaries), `DECISIONS.md` (patterns and reasons) |
-| L-DES-02 |  | Data model, migrations, and how long data is kept | open | The data model is in `.kiro/specs/part-1-start-to-end/design.md`. Migrations and how long data is kept are not written yet |
+| L-DES-02 |  | Data model, migrations, and how long data is kept | open | Data model is in `.kiro/specs/part-1-start-to-end/design.md` and the first step is `packages/server/migrations/postgres/0001-create-tables.sql`. How long data is kept is not written |
 | L-DES-03 |  | API contracts, error codes and versions | done | `openapi.yaml` and the error table in `SPEC.md` |
-| L-DES-04 |  | Screens, all states (empty, loading, error, filled, long content) and design tokens | open | States are listed in `UIUX.md`. No screen exists yet and there are no design tokens |
+| L-DES-04 |  | Screens, all states (empty, loading, error, filled, long content) and design tokens | open | States are in `UIUX.md` and drawn in `packages/web/src/screens/Editor.tsx`. There is no design token document, and layout and contrast were never looked at in a real browser |
 | L-DES-05 | must | Threats and trust boundaries, each with a control | done | Threats and controls are in `SECURITY.md` |
 | L-DES-06 | must | Decisions recorded with options and reason | done | D-01 to D-20 are in `DECISIONS.md` |
-| L-DES-07 |  | User journeys for a product with screens: goal, steps, what can go wrong, and the test that walks each one | open | Journeys J-1 to J-10 are in `UIUX.md`. The end-to-end test for each does not exist yet |
-| L-BLD-01 | must | Code standards enforced by lint and type check | done | `eslint.config.js` and `tsconfig.base.json` (strict). Set to run in `.github/workflows/ci.yml`, not yet run there |
-| L-BLD-02 | must | Tests committed before the code they drive | open | No feature code exists yet. The rule starts with batch 1.2 |
+| L-DES-07 |  | User journeys for a product with screens: goal, steps, what can go wrong, and the test that walks each one | open | Journeys J-1 to J-10 in `UIUX.md` each have a written Playwright test (T-E2E-01, T-FIL-001, T-STO-002 and others in `e2e/tests`). None has run yet. Mark done after the first green e2e job |
+| L-BLD-01 | must | Code standards enforced by lint and type check | done | `eslint.config.js` (typed rules) and `tsconfig.base.json` (strict). Typecheck and lint ran clean locally on Node 24. The CI run is pending |
+| L-BLD-02 | must | Tests committed before the code they drive | done | Each batch K-1.2 to K-1.5.1 has its `test` commit before its `feat` commit, see `.kiro/specs/part-1-start-to-end/tasks.md`. Exception: some type fixes of test files came inside later commits |
 | L-BLD-03 | must | Exact versions, a lock file and a clean install | done | `package-lock.json`, exact versions, `.npmrc` with save-exact. `npm ci` ran clean on Node 24 |
-| L-BLD-04 |  | Every setting documented, no secret in the repository | open | No setting exists in code yet. Settings are planned in `.kiro/specs/part-1-start-to-end/design.md` |
-| L-BLD-05 | must | Errors are handled, messages are safe, logs hold no personal data | open | No code handles errors yet. The rules are in `SECURITY.md` |
-| L-TST-01 | must | Unit, contract and integration tests, with coverage limits enforced in CI | open | Not started |
-| L-TST-02 | must | Functional end-to-end tests, one for each user journey | open | Not started |
-| L-TST-03 | must | Technical end-to-end tests: restart, failure, rights, sizes, volume, upgrade, restore | open | Not started |
-| L-TST-04 |  | Accessibility: automated checks on every screen, large text, keyboard or screen reader | open | Not started |
-| L-TST-05 |  | Performance with a realistic large amount of data, with the measured numbers | open | Not started |
-| L-TST-06 |  | Upgrade from the previous version keeps the data | open | Not started |
-| L-TST-07 | must | A runbook for what cannot be automated, each check with its real result or "not run" | open | Not started |
-| L-SEC-01 | must | Secret scan | open | Not started |
-| L-SEC-02 | must | Vulnerability audit of the packages | open | Not started |
-| L-SEC-03 | must | Licence audit of the packages | open | Not started |
-| L-SEC-04 | must | Static analysis of the code | open | Not started |
-| L-SEC-05 | must | Least privilege: permissions, roles, tokens and CI rights | open | Not started |
-| L-SEC-06 |  | Personal data: what, why, how long, how to delete it, and the privacy policy | open | Not started |
-| L-REV-01 | must | Senior review of each Part, with findings and what was fixed | open | Not started |
-| L-REV-02 | must | The tests were proven able to fail | open | Not started |
+| L-BLD-04 |  | Every setting documented, no secret in the repository | done | Settings are in the table of `README.md` and are read in `packages/server/src/config.ts`. No secret is in the repository (manual search). CI database passwords belong to throwaway service containers |
+| L-BLD-05 | must | Errors are handled, messages are safe, logs hold no personal data | done | Problem bodies are fixed sentences in `packages/server/src/problem.ts`. T-SEC-007 checks that a server error shows no detail and the log holds no answer text |
+| L-TST-01 | must | Unit, contract and integration tests, with coverage limits enforced in CI | open | Unit, contract and API tests exist (for example T-STO-003, T-API-001). The 90 percent limit is set in `packages/core/vitest.config.ts` but CI runs the root `npm test`, which does not enforce it |
+| L-TST-02 | must | Functional end-to-end tests, one for each user journey | open | One written Playwright test per journey in `e2e/tests` (T-E2E-01 to T-E2E-09, T-FIL-001 to T-FIL-004, T-STO-002). Not run: browsers cannot be installed here. Mark done after the first green e2e job |
+| L-TST-03 | must | Technical end-to-end tests: restart, failure, rights, sizes, volume, upgrade, restore | open | Restart, wrong step, foreign Host, CSP and keyboard tests are written (T-TEC-01 to T-TEC-05) but have not run. Sizes, volume, upgrade and restore are not covered |
+| L-TST-04 |  | Accessibility: automated checks on every screen, large text, keyboard or screen reader | open | An axe check of every screen and state is written (T-A11Y-001 in `e2e/tests/a11y.spec.ts`) but has not run. Large text is not tested |
+| L-TST-05 |  | Performance with a realistic large amount of data, with the measured numbers | open | T-PERF-001 counts redraws on 100 questions. No time was measured with a large amount of data |
+| L-TST-06 |  | Upgrade from the previous version keeps the data | open | Only the format steps are tested (T-STO-004). There is no earlier release to upgrade from yet |
+| L-TST-07 | must | A runbook for what cannot be automated, each check with its real result or "not run" | open | The manual check of the Pages address on an iPhone is in `.kiro/specs/part-1-start-to-end/design.md`. There is no runbook file and the check has not been run |
+| L-SEC-01 | must | Secret scan | open | Only a manual search for secrets was made. No scanner runs in CI |
+| L-SEC-02 | must | Vulnerability audit of the packages | done | `npm audit --audit-level=high` runs in `.github/workflows/ci.yml` and found 0 vulnerabilities locally |
+| L-SEC-03 | must | Licence audit of the packages | open | Direct packages and their licences are in `DECISIONS.md`. Licences of indirect packages are not audited |
+| L-SEC-04 | must | Static analysis of the code | open | Only lint runs (`eslint.config.js`). No security scanner such as CodeQL runs |
+| L-SEC-05 | must | Least privilege: permissions, roles, tokens and CI rights | done | `.github/workflows/ci.yml` gives read access by default and write access only to the pages job. The server listens on loopback by default (T-SEC-008) |
+| L-SEC-06 |  | Personal data: what, why, how long, how to delete it, and the privacy policy | open | Answers may hold names and emails and can be deleted one by one (T-ANS-003). How long they are kept and a privacy text are not written |
+| L-REV-01 | must | Senior review of each Part, with findings and what was fixed | done | `.kiro/specs/part-1-start-to-end/review.md` holds the findings on five axes and what was fixed |
+| L-REV-02 | must | The tests were proven able to fail | done | Three important rules were broken on purpose and a test failed each time: `.kiro/specs/part-1-start-to-end/review.md` |
 | L-REV-03 |  | Design review of every screen, on a small size and in each theme | open | Not started |
 | L-REV-04 |  | Junior review of the whole project by a fresh reader | open | Not started |
-| L-REL-01 | must | Version numbers and a build that can be repeated | open | Not started |
-| L-REL-02 | must | Release steps, who approves, and what must be set up first | open | Not started |
-| L-REL-03 |  | Checks on the built package or the deployed site, not only on the source | open | Not started |
+| L-REL-01 | must | Version numbers and a build that can be repeated | open | Versions are exact and `package-lock.json` is committed, but every package is 0.0.0 and there is no release or tag |
+| L-REL-02 | must | Release steps, who approves, and what must be set up first | open | Not started. The Pages deploy runs on a merge to main (`.github/workflows/ci.yml`), but nobody has set down who approves |
+| L-REL-03 |  | Checks on the built package or the deployed site, not only on the source | open | Not started. The built site is checked only by the e2e tests, which have not run |
 | L-REL-04 | must | What to do when a release is bad: stop, roll back or replace | open | Not started |
 | L-REL-05 |  | A list of the packages inside the release (SBOM) | open | Not started |
-| L-DOC-01 | must | README and repository description to the house standard | open | Not started |
-| L-DOC-02 | must | Known limitations, honest and complete | open | Not started |
-| L-DOC-03 | must | How to install, run, configure and test | open | Not started |
-| L-DOC-04 |  | Licence, and notices for third-party work | open | Not started |
-| L-OPS-01 | must | Dependency updates arrive by themselves and are tested | open | Not started |
-| L-OPS-02 | must | A way to report a bug and a vulnerability | open | Not started |
-| L-OPS-03 |  | Backup and restore, tried once | open | Not started |
-| L-OPS-04 |  | How a failure in use is noticed: health check, logs or crash report | open | Not started |
+| L-DOC-01 | must | README and repository description to the house standard | open | `README.md` is written (119 lines). The GitHub repository description is not set |
+| L-DOC-02 | must | Known limitations, honest and complete | done | The section Known limitations in `README.md` and in `SPEC.md` |
+| L-DOC-03 | must | How to install, run, configure and test | done | Install, run, configure and test are in `README.md` |
+| L-DOC-04 |  | Licence, and notices for third-party work | done | `LICENSE` (MIT). Licences of the packages are in `DECISIONS.md` |
+| L-OPS-01 | must | Dependency updates arrive by themselves and are tested | open | No dependency update tool is set up. There is no dependabot file |
+| L-OPS-02 | must | A way to report a bug and a vulnerability | open | The route for a private report is written in `SECURITY.md`. That the advisory page is switched on in GitHub is not checked |
+| L-OPS-03 |  | Backup and restore, tried once | open | Not started. No backup or restore was tried |
+| L-OPS-04 |  | How a failure in use is noticed: health check, logs or crash report | done | The route /api/health is in `openapi.yaml` and is tested in T-SEC-008. Logs hold no answer text (T-SEC-007) |
