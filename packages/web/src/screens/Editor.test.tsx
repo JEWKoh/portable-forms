@@ -3,7 +3,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addQuestion, type Form } from '@portable-forms/core';
 import { createBlankForm } from '../forms';
-import { cleanup, click, getButton, getByLabel, mount, optionTexts, queryButton, select, settle, text, type as typeInto } from '../testing/dom';
+import { cleanup, click, getButton, getByLabel, getKindButton, mount, optionTexts, queryButton, select, settle, text, type as typeInto } from '../testing/dom';
 import { buildForm, counter, must, survey } from '../testing/fixtures';
 import { seeded, wrap } from '../testing/backend';
 import { Editor } from './Editor';
@@ -56,7 +56,7 @@ describe('editor: the list of questions', () => {
     for (const [i, name] of names.entries()) {
       // The list of kinds is open for the first one. After adding, it closes.
       if (i > 0) await click(getButton(view, 'Add question'));
-      await click(getButton(view, name));
+      await click(getKindButton(view, name));
       expect(rows(view)).toHaveLength(i + 1);
       expect(rows(view)[i]?.getAttribute('data-type')).toBe(expected[i]);
     }
@@ -65,7 +65,7 @@ describe('editor: the list of questions', () => {
   it('T-QST-002: changing the label and required shows in the row, and the new question is open for typing', async () => {
     const { view } = await open(createBlankForm('Lunch order'));
     await click(getButton(view, 'Add question'));
-    await click(getButton(view, 'Short text'));
+    await click(getKindButton(view, 'Short text'));
     const label = getByLabel(view, 'Question');
     expect(document.activeElement).toBe(label);
     await typeInto(label, 'Main dish');
@@ -151,7 +151,7 @@ describe('editor: editing after Publish', () => {
     await openQuestion(view, 'Main dish');
     await click(getButton(view, 'Delete question'));
     await click(getButton(view, 'Add question'));
-    await click(getButton(view, 'Short text'));
+    await click(getKindButton(view, 'Short text'));
     await typeInto(getByLabel(view, 'Question'), 'Main dish');
     await advance(800);
     await settle();
@@ -248,7 +248,7 @@ describe('editor: undo', () => {
     expect((getButton(view, 'Redo')).disabled).toBe(true);
     for (const name of ['Short text', 'Email']) {
       await click(getButton(view, 'Add question'));
-      await click(getButton(view, name));
+      await click(getKindButton(view, name));
     }
     expect(rows(view)).toHaveLength(2);
     await click(getButton(view, 'Undo'));

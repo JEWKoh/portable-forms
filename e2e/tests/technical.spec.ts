@@ -68,10 +68,11 @@ async function focusedName(page: Page): Promise<string> {
 }
 
 /** Moves the focus with Tab (or Shift+Tab) until the wanted name has it. Fails when it is never reached. */
-async function tabTo(page: Page, name: string, backwards = false): Promise<void> {
+async function tabTo(page: Page, name: string, backwards = false, prefix = false): Promise<void> {
   for (let step = 0; step < 60; step++) {
     await page.keyboard.press(backwards ? 'Shift+Tab' : 'Tab');
-    if ((await focusedName(page)) === name) return;
+    const focused = await focusedName(page);
+    if (prefix ? focused.startsWith(name) : focused === name) return;
   }
   throw new Error(`The focus never reached "${name}" with the keyboard.`);
 }
@@ -88,7 +89,7 @@ test('T-TEC-05: the editor can be used with the keyboard only', async ({ page })
 
   await tabTo(page, 'Add question');
   await page.keyboard.press('Enter');
-  await tabTo(page, 'Short text');
+  await tabTo(page, 'Short text', false, true);
   await page.keyboard.press('Enter');
   // The new question opens with the focus in its label field.
   await expect(page.getByLabel('Question', { exact: true })).toBeFocused();

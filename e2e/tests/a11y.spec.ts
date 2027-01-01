@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEVICE_URL } from '../urls';
-import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations, openLimits, openQuestion, publish, settled, showOnlyWhen, unique } from './support';
+import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations, kindButton, openLimits, openQuestion, publish, settled, showOnlyWhen, unique } from './support';
 
 /** Walks every screen and every state of Part 1 and asks axe about each one. */
 async function walk(page: Page): Promise<void> {
@@ -22,7 +22,7 @@ async function walk(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Add question' }).click();
   await expect(page.getByRole('group', { name: 'Kinds of question' })).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: 'Single choice', exact: true }).click();
+  await kindButton(page, 'Single choice').click();
   await page.getByLabel('Question', { exact: true }).fill('Did you enjoy it?');
   await page.getByLabel('Answer is required').check();
   await page.getByLabel('Option 1', { exact: true }).fill('Yes');

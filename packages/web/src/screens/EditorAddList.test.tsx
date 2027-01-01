@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { createBlankForm } from '../forms';
-import { cleanup, click, getButton, mount, settle, text } from '../testing/dom';
+import { cleanup, click, getButton, getKindButton, mount, nameOf, settle, text } from '../testing/dom';
 import { seeded } from '../testing/backend';
 import { Editor } from './Editor';
 
@@ -51,13 +51,12 @@ describe('the Add question list (F-ADD-01)', () => {
     }
   });
 
-  it('T-ADD-001: a button is named by its name alone and described by its help line, so a screen reader says both', async () => {
+  it('T-ADD-001: a button is named by its name and its help line, so the name holds all the words on the button', async () => {
     const view = await open();
     await click(getButton(view, 'Add question'));
     for (const [name, help] of WORDS) {
-      const button = getButton(group(view), name);
-      const described = (button.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim();
-      expect(described, name).toBe(help);
+      const button = getKindButton(group(view), name);
+      expect(nameOf(button), name).toBe(`${name} ${help}`);
     }
   });
 
@@ -73,7 +72,7 @@ describe('the Add question list (F-ADD-01)', () => {
   it('T-ADD-001: the list closes after a question was added, and the new question is open for typing', async () => {
     const view = await open();
     await click(getButton(view, 'Add question'));
-    await click(getButton(group(view), 'Multiple choice'));
+    await click(getKindButton(group(view), 'Multiple choice'));
     expect(view.querySelector('[aria-label="Kinds of question"]')).toBeNull();
     expect(view.querySelector('ol.questions > li')?.getAttribute('data-type')).toBe('checkboxes');
   });

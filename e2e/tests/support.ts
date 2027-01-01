@@ -37,14 +37,21 @@ export interface QuestionOptions {
   options?: string[];
 }
 
+/** The row of a kind in the Add question menu. Its name is the kind name followed by its help line. */
+export function kindButton(page: Page, kind: Kind): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${kind}(\\s|$)`) });
+}
+
 /** Adds a question at the end, gives it a label, and leaves the list showing. */
 export async function addQuestion(page: Page, kind: Kind, label: string, options: QuestionOptions = {}): Promise<void> {
   await page.getByRole('button', { name: 'Add question' }).click();
-  await page.getByRole('button', { name: kind, exact: true }).click();
+  await kindButton(page, kind).click();
   await page.getByLabel('Question', { exact: true }).fill(label);
   if (options.required) await page.getByLabel('Answer is required').check();
   const labels = options.options ?? [];
   for (const [index, text] of labels.entries()) {
+    // A new choice question starts with two options.
+    if (index >= 2) await page.getByRole('button', { name: 'Add option' }).click();
     await page.getByLabel(`Option ${index + 1}`, { exact: true }).fill(text);
   }
   await backToList(page);

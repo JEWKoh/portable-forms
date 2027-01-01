@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, openLimits, openQuestion, publish, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openLimits, openQuestion, publish, unique } from './support';
 
 const WORDS = [
   ['Short text', 'One line, such as a name'],
@@ -29,7 +29,7 @@ test('T-ADD-003: the Add question list shows five rows with picture, name and he
 test('T-ADD-004: a row is chosen with the keyboard, and a tap on its help line adds the question', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
-  await page.getByRole('button', { name: 'Email', exact: true }).focus();
+  await kindButton(page, 'Email').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('section.panel .tag')).toHaveText('Email');
   await expect(page.getByLabel('Question', { exact: true })).toBeFocused();

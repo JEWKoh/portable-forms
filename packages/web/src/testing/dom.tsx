@@ -39,7 +39,7 @@ export function text(container: ParentNode): string {
   return (container.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-function nameOf(el: Element): string {
+export function nameOf(el: Element): string {
   const aria = el.getAttribute('aria-label');
   if (aria !== null) return aria.trim();
   const by = el.getAttribute('aria-labelledby');
@@ -86,6 +86,13 @@ export function getButton(container: ParentNode, name: string): HTMLButtonElemen
     throw new Error(`No button named "${name}". Buttons: ${names}`);
   }
   return button;
+}
+
+/** A row of the Add question list by its kind name. The button is named by the kind name and its help line. */
+export function getKindButton(container: ParentNode, name: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll<HTMLButtonElement>('button.kind-row')].filter((b) => b.querySelector('.kind-name')?.textContent?.trim() === name);
+  if (found.length !== 1 || !found[0]) throw new Error(`Expected one kind row named "${name}", found ${found.length}.`);
+  return found[0];
 }
 
 export async function click(el: HTMLElement): Promise<void> {
