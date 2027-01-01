@@ -127,6 +127,7 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | fake-indexeddb | 6.2.9 | Apache-2.0 | An IndexedDB in memory, so the browser store runs the shared store contract in Node (D-18). Dev dependency, not shipped. | web tests |
 | @playwright/test | 1.66.1 | Apache-2.0 | End-to-end tests in Chromium and WebKit. | e2e |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks in the e2e tests. The licence applies to changes of its own files only. It is a dev dependency and is not shipped. | e2e |
+| uqr | 0.1.3 | MIT | QR code of the fill link (D-27). No dependencies, ships types. Only `encode` is used, and the web app draws the matrix as SVG elements. Read with `npm view uqr@0.1.3 license` on 2027-01-01 and again when it was installed. | web |
 
 What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Express, an ORM, a state library, a router library (a small hash router is enough for Part 1), a CSS framework. Packages that a later batch adds are added to this table in that batch.
 
@@ -161,7 +162,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Why: correctness and smaller change. Forms made with Part 1 open with an empty history.
 
 ### D-27: QR code
-- Decided: `uqr` 0.1.3, licence MIT, read with `npm view uqr@0.1.3 license` on 2027-01-01. It has no dependencies, ships types, and returns the matrix of modules for a text. About 79 KB unpacked, one function used. The web app draws the matrix as one SVG path with React elements. No `innerHTML`, no image file, no inline style, so the CSP of D-13 and the meta tag of the device build stay as they are. The package joins the table of D-20 in the batch that installs it (K-2.3.7).
+- Decided: `uqr` 0.1.3, licence MIT, read with `npm view uqr@0.1.3 license` on 2027-01-01. It has no dependencies, ships types, and returns the matrix of modules for a text. About 79 KB unpacked, one function used. The web app draws the matrix as one SVG path with React elements. No `innerHTML`, no image file, no inline style, so the CSP of D-13 and the meta tag of the device build stay as they are. The package joined the table of D-20 in K-2.3.7.
 - Options: `qrcode-generator` 2.0.4 (MIT, 555 KB unpacked, older API); `qrcode` 1.5.4 (MIT, many dependencies, draws to a canvas); an own encoder (about 300 lines to write and prove, kept as the fallback if `uqr` does not fit).
 - Why: smaller change and security (no markup is made from text). Cost: a 0.x package, so the version is pinned and the test compares its matrix with a fixed one.
 
