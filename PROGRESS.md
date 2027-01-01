@@ -16,6 +16,9 @@
 - Required: the e2e tests ran in chromium only (headless shell, locally). The first green e2e job with webkit is needed before merge
 - Required: PostgreSQL and MongoDB stores never ran. The first green db-tests job is needed before merge
 - Required: layout at 720 px and focus rings are unchecked in a real browser. Axe and the 44 px move buttons passed in chromium
+- Accepted: no migration of data stored before D-21 (Part 1 is unreleased), see D-21. Recreate such forms and answers
+- Accepted: the CSS tests in styles.test.ts only guard the rules. The phone layout is checked by the chromium e2e run
+- Accepted: T-E2E-07 needs two undos for add and label, because each is one history step. UIUX.md does not require one undo per gesture
 - Optional: answers are not queued for automatic sending when the connection returns
 - Optional: the rate limit counts per client address, so one proxy means one shared counter
 - Optional: server and device builds share packages/web/dist, so the last build wins on a developer machine
