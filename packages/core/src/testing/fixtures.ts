@@ -1,0 +1,41 @@
+import type { Form, Question } from '../format/types.js';
+
+/** Ids that are the same on every run: `id-000001`, `id-000002`, ... (at least 8 characters, as the id pattern needs). */
+export function counter(prefix = 'id'): () => string {
+  let n = 0;
+  return () => `${prefix}-${String(++n).padStart(6, '0')}`;
+}
+
+export const ROOT_ID = 'root-000001';
+
+export function emptyForm(): Form {
+  return {
+    formatVersion: 1,
+    id: 'form-000001',
+    revision: 1,
+    title: 'Lunch order',
+    status: 'draft',
+    root: ROOT_ID,
+    items: { [ROOT_ID]: { id: ROOT_ID, kind: 'container', children: [] } },
+  };
+}
+
+export function question(id: string, overrides: Partial<Question> = {}): Question {
+  return { id, kind: 'question', type: 'shortText', label: `Label of ${id}`, required: false, dataName: `name_${id.replace(/-/g, '_')}`, ...overrides };
+}
+
+/** A copy of the form with the questions appended to the top container in the given order. */
+export function withQuestions(form: Form, ...questions: Question[]): Form {
+  const root = form.items[form.root];
+  if (root?.kind !== 'container') throw new Error('fixture form has no root container');
+  const items = { ...form.items, [root.id]: { ...root, children: [...root.children, ...questions.map((q) => q.id)] } };
+  for (const q of questions) items[q.id] = q;
+  return { ...form, items };
+}
+
+/** A form with n short text questions q-000001 ... */
+export function formWithCount(n: number): Form {
+  const questions: Question[] = [];
+  for (let i = 1; i <= n; i++) questions.push(question(`q-${String(i).padStart(6, '0')}`, { dataName: `question_${i}` }));
+  return withQuestions(emptyForm(), ...questions);
+}
