@@ -22,7 +22,8 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@cfworker/json-schema": "4.6.0"
+    "@cfworker/json-schema": "4.6.0",
+    "libphonenumber-js": "1.13.19"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",
