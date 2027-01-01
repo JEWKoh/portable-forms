@@ -34,3 +34,40 @@ export function compareDecimal(a: string, b: string): number {
   if (order === 0) order = fa < fb ? -1 : fa > fb ? 1 : 0;
   return negA ? -order : order;
 }
+
+function scaled(value: string, places: number): bigint {
+  const negative = value.startsWith('-');
+  const [whole = '0', fraction = ''] = value.replace('-', '').split('.');
+  const n = BigInt(whole + fraction.padEnd(places, '0'));
+  return negative ? -n : n;
+}
+
+function mostPlaces(values: readonly string[]): number {
+  return Math.max(0, ...values.map(decimalPlaces));
+}
+
+function unscale(n: bigint, places: number): string {
+  const digits = (n < 0n ? -n : n).toString().padStart(places + 1, '0');
+  const text = places === 0 ? digits : `${digits.slice(0, -places)}.${digits.slice(-places)}`;
+  const trimmed = places === 0 ? text : text.replace(/0+$/, '').replace(/\.$/, '');
+  return n < 0n && /[1-9]/.test(trimmed) ? `-${trimmed}` : trimmed;
+}
+
+/** Is `value` the smallest plus a whole number of steps? Exact, with no binary rounding. The step must be above 0. */
+export function isOnStep(value: string, min: string, step: string): boolean {
+  const places = mostPlaces([value, min, step]);
+  const by = scaled(step, places);
+  return by > 0n && (scaled(value, places) - scaled(min, places)) % by === 0n;
+}
+
+/** The mean of decimal texts, exact, rounded half away from zero to two places more than the most places of the values. */
+export function meanOfDecimals(values: readonly string[]): string {
+  if (values.length === 0) return '';
+  const places = mostPlaces(values);
+  const sum = values.reduce((total, v) => total + scaled(v, places), 0n);
+  const count = BigInt(values.length);
+  const up = sum * 100n;
+  const half = count / 2n;
+  const rounded = (up < 0n ? up - half : up + half) / count;
+  return unscale(rounded, places + 2);
+}

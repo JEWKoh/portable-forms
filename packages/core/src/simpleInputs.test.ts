@@ -138,8 +138,8 @@ describe('T-TYP-007: type changes of the simple inputs', () => {
     expect(possibleTypes(form(question('q-000001', { type: 'yesNo' })), 'q-000001').sort()).toEqual(['dropdown', 'radio']);
     expect(possibleTypes(form(question('q-000001', { type: 'phone' })), 'q-000001')).toEqual(['shortText']);
     expect(possibleTypes(form(question('q-000001', { type: 'email' })), 'q-000001')).toEqual(['shortText']);
-    expect(possibleTypes(form(num()), 'q-000001')).toEqual(['rating']);
-    expect(possibleTypes(form(question('q-000001', { type: 'rating' })), 'q-000001')).toEqual(['number']);
+    expect(possibleTypes(form(num()), 'q-000001').sort()).toEqual(['rating', 'slider']);
+    expect(possibleTypes(form(question('q-000001', { type: 'rating' })), 'q-000001').sort()).toEqual(['number', 'slider']);
   });
 
   it('a pair outside the table is refused', () => {

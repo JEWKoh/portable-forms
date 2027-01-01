@@ -1,6 +1,6 @@
 /** Form format version 3 (D-03, D-22, D-45, openapi.yaml schema Form). */
 
-export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree'] as const;
+export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking'] as const;
 export type InputType = (typeof INPUT_TYPES)[number];
 
 export function isInputType(value: unknown): value is InputType {
@@ -40,13 +40,18 @@ export interface Question {
   maxLength?: number;
   /** Number only. Text of 1 to 20 characters such as SGD or % (D-45). */
   unit?: string;
-  /** Number only. Smallest and largest value, as decimal texts so no binary rounding happens (D-45). */
+  /** Number, slider and range slider. Smallest and largest value, as decimal texts so no binary rounding happens (D-45). */
   min?: string;
   max?: string;
   /** Number only. Most places after the point, a whole number from 0 to 10. */
   decimals?: number;
   /** Rating only. Whole number from 3 to 10. No value means 5. */
   stars?: number;
+  /** Slider and range slider only. Decimal text above 0. The largest minus the smallest is a whole number of steps (D-49). */
+  step?: string;
+  /** Date, date range (a day YYYY-MM-DD), time (HH:MM) and date and time (a moment with its offset). Earliest not after latest (D-49). */
+  earliest?: string;
+  latest?: string;
 }
 
 /**

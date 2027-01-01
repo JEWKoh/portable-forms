@@ -1,7 +1,7 @@
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
-import { visibleItems, type Answers } from '../conditions.js';
+import { allowedOps, visibleItems, type Answers } from '../conditions.js';
 import { orderedQuestionIds, getQuestion, optionsOf } from '../format/access.js';
-import type { Condition, Container, Form, InputType, Item, Option, Question } from '../format/types.js';
+import { INPUT_TYPES, type Condition, type Container, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { FORMAT_VERSION } from '../format/migrate.js';
 
 /** A small seeded random number generator (mulberry32). The same seed always gives the same numbers. */
@@ -18,7 +18,7 @@ function prng(seed: number): () => number {
 
 type Random = () => number;
 
-const TYPES: InputType[] = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree'];
+const TYPES: InputType[] = [...INPUT_TYPES];
 
 /** A whole number from 0 to n - 1. */
 function below(r: Random, n: number): number {
@@ -44,7 +44,7 @@ function makeCondition(r: Random, earlier: Question[]): Condition | undefined {
   if (earlier.length === 0 || r() >= 0.35) return undefined;
   const source = earlier[below(r, earlier.length)] as Question;
   const options = optionsOf(source) ?? [];
-  if (options.length === 0 || r() < 0.2) return { questionId: source.id, op: 'given' };
+  if (options.length === 0 || !allowedOps(source.type).includes('oneOf') || r() < 0.2) return { questionId: source.id, op: 'given' };
   const chosen = options.filter(() => r() < 0.5);
   const values = (chosen.length > 0 ? chosen : [options[0] as Option]).map((o) => o.id);
   return { questionId: source.id, op: r() < 0.5 ? 'oneOf' : 'noneOf', values };
@@ -57,13 +57,30 @@ function makeQuestion(r: Random, index: number, names: Set<string>, earlier: Que
   names.add(dataName);
   const q: Question = { id: `q-${pad(index)}`, kind: 'question', type, label, required: r() < 0.4, dataName };
   if (r() < 0.3) q.help = `Help for question ${index}`;
-  if (type === 'radio' || type === 'checkboxes' || type === 'dropdown') q.options = makeOptions(r, index);
+  if (type === 'radio' || type === 'checkboxes' || type === 'dropdown' || type === 'ranking') q.options = makeOptions(r, index);
   if (type === 'rating' && r() < 0.6) q.stars = 3 + below(r, 8);
   if (type === 'number' && r() < 0.7) {
     if (r() < 0.5) q.unit = 'SGD';
     q.decimals = below(r, 4);
     q.min = String(-below(r, 20));
     q.max = String(50 + below(r, 100));
+  }
+  if ((type === 'slider' || type === 'rangeSlider') && r() < 0.7) {
+    q.min = String(-below(r, 20));
+    q.max = String(50 + below(r, 100));
+    q.step = '1';
+  }
+  if (type === 'date' || type === 'dateRange') {
+    if (r() < 0.5) q.earliest = '2020-01-01';
+    if (r() < 0.5) q.latest = '2030-12-31';
+  }
+  if (type === 'time' && r() < 0.5) {
+    q.earliest = '06:00';
+    q.latest = '22:00';
+  }
+  if (type === 'datetime' && r() < 0.5) {
+    q.earliest = '2020-01-01T00:00Z';
+    q.latest = '2030-12-31T00:00+08:00';
   }
   if (type === 'checkboxes' && r() < 0.4) {
     const count = q.options?.length ?? 1;
@@ -141,6 +158,16 @@ function valueFor(r: Random, q: Question, n: number): string | string[] {
   if (q.type === 'yesNo') return r() < 0.5 ? 'yes' : 'no';
   if (q.type === 'rating') return String(1 + below(r, q.stars ?? 5));
   if (q.type === 'agree') return 'true';
+  if (q.type === 'slider') return String((q.min === undefined ? 0 : Number(q.min)) + below(r, 30));
+  if (q.type === 'rangeSlider') {
+    const low = (q.min === undefined ? 0 : Number(q.min)) + below(r, 20);
+    return [String(low), String(low + below(r, 20))];
+  }
+  if (q.type === 'date') return `2024-0${1 + below(r, 9)}-${String(10 + below(r, 18))}`;
+  if (q.type === 'dateRange') return [`2024-0${1 + below(r, 4)}-10`, `2024-0${5 + below(r, 5)}-20`];
+  if (q.type === 'time') return `${String(8 + below(r, 12)).padStart(2, '0')}:${String(below(r, 60)).padStart(2, '0')}`;
+  if (q.type === 'datetime') return `2024-0${1 + below(r, 9)}-15T${String(8 + below(r, 12)).padStart(2, '0')}:30${r() < 0.5 ? 'Z' : '+08:00'}`;
+  if (q.type === 'ranking') return [...values].sort(() => r() - 0.5);
   if (q.type === 'radio' || q.type === 'dropdown') return values[below(r, values.length)] as string;
   if (q.type === 'checkboxes') return pickSome(r, values, q.minChoices ?? 1, q.maxChoices ?? values.length);
   if (q.type === 'longText') return `Line one ${n}\nLine two ${below(r, 1000)}`;

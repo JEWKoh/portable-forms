@@ -34,7 +34,7 @@ describe('the table of type changes', () => {
   it('T-TYP-001: the table holds the five pairs of Part 1 and the pairs of Part 3', () => {
     const pairs = TYPE_CHANGES.map((r) => `${r.from}>${r.to}`).sort();
     expect(pairs).toEqual(expect.arrayContaining(['checkboxes>radio', 'email>shortText', 'longText>shortText', 'radio>checkboxes', 'shortText>longText']));
-    expect(pairs).toEqual(['checkboxes>radio', 'dropdown>radio', 'dropdown>yesNo', 'email>shortText', 'longText>shortText', 'number>rating', 'phone>shortText', 'radio>checkboxes', 'radio>dropdown', 'radio>yesNo', 'rating>number', 'shortText>longText', 'yesNo>dropdown', 'yesNo>radio']);
+    expect(pairs).toEqual(['checkboxes>radio', 'date>datetime', 'dropdown>radio', 'dropdown>yesNo', 'email>shortText', 'longText>shortText', 'number>rating', 'number>slider', 'phone>shortText', 'radio>checkboxes', 'radio>dropdown', 'radio>yesNo', 'rating>number', 'rating>slider', 'shortText>longText', 'slider>number', 'slider>rating', 'yesNo>dropdown', 'yesNo>radio']);
   });
 
   it('T-TYP-001: possibleTypes lists the targets of a question', () => {

@@ -10,7 +10,7 @@ type Op = Condition['op'];
 
 /** The rules a designer may choose for a question as the source of a condition. Text offers only "given". */
 export function allowedOps(type: InputType): Op[] {
-  return INPUT_HANDLERS[type].hasOptions || type === 'yesNo' || type === 'rating' ? ['oneOf', 'noneOf', 'given'] : ['given'];
+  return (INPUT_HANDLERS[type].hasOptions && type !== 'ranking') || type === 'yesNo' || type === 'rating' ? ['oneOf', 'noneOf', 'given'] : ['given'];
 }
 
 function valueOf(answers: Answers, dataName: string): string | string[] | undefined {

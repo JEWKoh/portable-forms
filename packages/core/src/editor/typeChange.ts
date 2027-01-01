@@ -1,6 +1,7 @@
 import { fail, ok, type Result } from '../errors.js';
 import { getQuestion } from '../format/access.js';
 import type { Condition, Form, InputType, Item, Option, Question } from '../format/types.js';
+import { inputSettingsProblem } from '../format/inputLimits.js';
 import { TEXT_CAPS } from '../format/limits.js';
 import { newId } from '../ids.js';
 import { withValues, type IdFn } from './commands.js';
@@ -21,14 +22,20 @@ export const TYPE_CHANGES: readonly { from: InputType; to: InputType }[] = [
   { from: 'yesNo', to: 'dropdown' },
   { from: 'number', to: 'rating' },
   { from: 'rating', to: 'number' },
+  { from: 'slider', to: 'number' },
+  { from: 'number', to: 'slider' },
+  { from: 'slider', to: 'rating' },
+  { from: 'rating', to: 'slider' },
+  { from: 'date', to: 'datetime' },
 ];
 
 /** A rule that stops protecting future answers after a change. It is said before, and the designer confirms it. */
 export type Loss = { kind: 'choiceLimits'; min?: number; max?: number } | { kind: 'textLimit'; from: number; to: number } | { kind: 'textRange'; min?: number; max?: number } | { kind: 'emailCheck' }
   | { kind: 'phoneCheck' }
   | { kind: 'yesNoTexts'; first: string; second: string }
-  | { kind: 'numberSettings'; unit?: string; min?: string; max?: string; decimals?: number }
-  | { kind: 'stars'; stars: number };
+  | { kind: 'numberSettings'; unit?: string; min?: string; max?: string; decimals?: number; step?: string }
+  | { kind: 'stars'; stars: number }
+  | { kind: 'dayLimits'; earliest?: string; latest?: string };
 
 function allowed(from: InputType, to: unknown): to is InputType {
   return TYPE_CHANGES.some((row) => row.from === from && row.to === to);
@@ -66,16 +73,50 @@ function lossesOf(q: Question, to: InputType): Loss[] {
   if (q.type === 'email' && to === 'shortText') return [{ kind: 'emailCheck' }];
   if (q.type === 'phone' && to === 'shortText') return [{ kind: 'phoneCheck' }];
   if (to === 'yesNo') return [{ kind: 'yesNoTexts', first: q.options?.[0]?.label ?? '', second: q.options?.[1]?.label ?? '' }];
-  if (q.type === 'number' && to === 'rating') {
-    const loss: Loss = { kind: 'numberSettings' };
-    if (q.unit !== undefined) loss.unit = q.unit;
-    if (q.min !== undefined) loss.min = q.min;
-    if (q.max !== undefined) loss.max = q.max;
-    if (q.decimals !== undefined) loss.decimals = q.decimals;
-    return loss.unit === undefined && loss.min === undefined && loss.max === undefined && loss.decimals === undefined ? [] : [loss];
+  if (q.type === 'date' && to === 'datetime') {
+    const loss: Loss = { kind: 'dayLimits' };
+    if (q.earliest !== undefined) loss.earliest = q.earliest;
+    if (q.latest !== undefined) loss.latest = q.latest;
+    return loss.earliest === undefined && loss.latest === undefined ? [] : [loss];
   }
-  if (q.type === 'rating' && to === 'number') return q.stars === undefined ? [] : [{ kind: 'stars', stars: q.stars }];
-  return [];
+  return numberFamilyLosses(q, to);
+}
+
+/** The settings of a number, a slider and a rating. Each type keeps what it has and loses the rest. */
+const SETTINGS_OF: Partial<Record<InputType, readonly NumberKey[]>> = {
+  number: ['unit', 'min', 'max', 'decimals'],
+  slider: ['min', 'max', 'step'],
+  rating: ['stars'],
+};
+type NumberKey = 'unit' | 'min' | 'max' | 'decimals' | 'step' | 'stars';
+const NUMBER_KEYS: readonly NumberKey[] = ['unit', 'min', 'max', 'decimals', 'step', 'stars'];
+
+/** The question as the other type of the number family, with the settings that do not fit left out. */
+function carry(q: Question, to: InputType): Question {
+  const keep = SETTINGS_OF[to] ?? [];
+  const next: Question = { ...q, type: to };
+  for (const key of NUMBER_KEYS) if (!keep.includes(key)) delete next[key];
+  // A smallest and a largest that the slider could not meet with its step (a slider needs whole steps) go too.
+  if (to === 'slider' && inputSettingsProblem(to, next as unknown as Record<string, unknown>) !== undefined) {
+    delete next.min;
+    delete next.max;
+  }
+  return next;
+}
+
+function numberFamilyLosses(q: Question, to: InputType): Loss[] {
+  if (!(q.type in SETTINGS_OF) || !(to in SETTINGS_OF)) return [];
+  const next = carry(q, to);
+  const lost = NUMBER_KEYS.filter((key) => q[key] !== undefined && next[key] === undefined);
+  const out: Loss[] = [];
+  const plain = lost.filter((key) => key !== 'stars');
+  if (plain.length > 0) {
+    const loss: Loss = { kind: 'numberSettings' };
+    for (const key of plain) (loss as Record<string, unknown>)[key] = q[key];
+    out.push(loss);
+  }
+  if (lost.includes('stars') && q.stars !== undefined) out.push({ kind: 'stars', stars: q.stars });
+  return out;
 }
 
 function check(form: Form, id: string, to: unknown): Result<{ question: Question; to: InputType }> {
@@ -118,7 +159,11 @@ export function changeType(form: Form, id: string, to: InputType, options: { con
   const { question } = checked.value;
   const losses = lossesOf(question, to);
   if (losses.length > 0 && !options.confirmed) return fail('E_VALIDATION', id, 'confirm', 'This change loses a rule. Confirm it first.');
-  const next: Question = { ...question, type: to };
+  const next: Question = question.type in SETTINGS_OF && to in SETTINGS_OF ? carry(question, to) : { ...question, type: to };
+  if (question.type === 'date' && to === 'datetime') {
+    delete next.earliest;
+    delete next.latest;
+  }
   if (to !== 'checkboxes') {
     delete next.minChoices;
     delete next.maxChoices;
@@ -130,7 +175,6 @@ export function changeType(form: Form, id: string, to: InputType, options: { con
       if (drop.max !== undefined) delete next.maxLength;
     }
   }
-  if (to === 'rating' || to === 'number') for (const key of ['unit', 'min', 'max', 'decimals', 'stars'] as const) delete next[key];
   let changes: Record<string, Item> = { [id]: next };
   if (to === 'yesNo') {
     const rename = new Map((question.options ?? []).map((o, i) => [o.id, i === 0 ? 'yes' : 'no']));

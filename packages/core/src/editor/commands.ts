@@ -254,11 +254,15 @@ export interface QuestionLimits {
   max?: string | null;
   decimals?: number | null;
   stars?: number | null;
+  /** Slider and range slider: the step. Date, time and date and time: earliest and latest. */
+  step?: string | null;
+  earliest?: string | null;
+  latest?: string | null;
 }
 
 type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
 const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
-const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars'] as const;
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest'] as const;
 
 /** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
 function limitSentence(q: Question): string | undefined {

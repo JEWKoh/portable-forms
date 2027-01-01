@@ -32,7 +32,7 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars'] as const;
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest'] as const;
 
 function fieldsChanged(before: Item, after: Item): string[] {
   if (before.kind === 'container' || after.kind === 'container') {

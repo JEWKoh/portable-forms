@@ -34,7 +34,7 @@ function itemOut(item: Item): Doc {
   const out = pick(item, ['id', 'kind', 'type', 'label', 'help', 'required', 'dataName']);
   if (item.options) out['options'] = item.options.map(optionOut);
   if (item.condition) out['condition'] = conditionOut(item.condition);
-  return { ...out, ...pick(item, ['minChoices', 'maxChoices', 'minLength', 'maxLength', 'unit', 'min', 'max', 'decimals', 'stars']) };
+  return { ...out, ...pick(item, ['minChoices', 'maxChoices', 'minLength', 'maxLength', 'unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest']) };
 }
 
 /**
