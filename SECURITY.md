@@ -24,8 +24,9 @@ Forms (not secret, but the designer's work) and answers (may hold personal data 
 | Another website or a DNS rebinding page talks to the local server | Host and Origin must match the listening address or the allow-list, else E_HOST_FORBIDDEN (D-14) | NF-SEC-01 |
 | The server is exposed to a network by accident | Loopback by default. A network address needs `PF_ALLOW_NETWORK=1` and prints a warning | NF-SEC-06 |
 | Script injection through a label or an answer | React escapes text. No `dangerouslySetInnerHTML`. CSP: `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, no inline script, no eval. The server sends it as a header. The on-device build on GitHub Pages carries the same policy in a meta tag, without `frame-ancestors`, which a meta tag ignores | NF-SEC-02 |
+| Text that looks like code (`<script>`, `'); DROP TABLE`, `{"$gt":""}`, `=HYPERLINK(...)`) in a title, question, help text, option, section title or answer | Check when it comes in, store it unchanged, show it only as text, and never put it into HTML, SQL, a database operator, a link or a spreadsheet formula (D-43). `5 < 7` and `O'Neil` are valid text and stay unchanged. Each place makes the text safe for itself | NF-SEC-11, T-SEC-010, T-SEC-011 |
 | Injection into the database | Only parameterised statements in PostgreSQL. Documents are stored as JSON values. Mongo filters are built from ids checked as strings, never from request objects | NF-SEC-03 |
-| A value of the wrong shape (an object instead of text) causes a server error | Shape check against the version's schema before any store call (D-16) | NF-SEC-03 |
+| A value of the wrong shape (an object instead of text) causes a server error | Shape check against the version's schema before any store call (D-16). An object such as `{"$gt":""}`, a list, a number or a key such as `$where` or `__proto__` is refused with a 4xx and nothing is stored | NF-SEC-03, NF-SEC-11, T-SEC-011 |
 | NUL or lone surrogate characters, which PostgreSQL refuses in JSON | Refused with E_BAD_REQUEST before the database | NF-SEC-03 |
 | Huge bodies, many questions, many options | Body limit 256 KiB, 100 questions, 50 options per question, label 200 characters, answer text 5000 characters. E_BODY_TOO_LARGE or E_LIMIT | NF-SEC-04 |
 | A client floods the answer endpoint | Per-client rate limit in memory. E_RATE_LIMITED | NF-SEC-04 |
@@ -45,9 +46,11 @@ Forms (not secret, but the designer's work) and answers (may hold personal data 
 | More answers than the limit arrive at once, or after the closing date | The gate runs before the write and the count again after it. An answer over the limit is deleted and refused. The rate limit of the answer route stays | F-CLS-02, T-CLS-003 |
 | The QR code shows a link other than the one that is copied, or makes markup from text | The matrix is made from the same link text that Copy link copies. The code is drawn as SVG elements by React, with no `innerHTML`, image or style attribute | F-QRC-01, T-QRC-001 |
 | A new package brings a known weakness | `uqr` is exact, MIT, has no dependencies, and `npm audit --audit-level=high` runs in CI (D-27) | NF-SUP-02 |
+| An email address with a typing mistake is accepted and a mail is lost | The rule of the HTML standard, with no dot at either end or doubled before the @ and a domain ending of 2 or more letters, checked on the page, the server and the device (F-FIL-02 R6). The address is text, so it is never made into a link | T-INP-010 |
 | Vulnerable or hostile packages | Exact versions, lock file, `npm audit --audit-level=high` in CI, no `@fastify/static`, no Ajv at runtime | NF-SUP-01 |
 | Tampered build pipeline | Workflow permissions `contents: read`. Pages rights only on the deploy job. Actions pinned by commit | NF-SUP-01 |
-| Secrets in the repository | None are needed. Database test credentials exist only for throwaway service containers in the workflow | NF-SUP-01 |
+| Secrets in the repository | None are needed. Database test credentials exist only for throwaway service containers in the workflow. The job `secret-scan` in `.github/workflows/ci.yml` runs gitleaks over the whole history, with the action pinned by commit. `.gitleaksignore` names one finding, an invented text in a test (D-43) | NF-SUP-01, NF-SUP-03 |
+| A package with a licence that does not allow this use | `node scripts/check-licences.mjs` runs in CI over every package of the lock file, also the indirect ones. MPL-2.0 is allowed only for tools that are not shipped (D-43) | NF-SUP-03 |
 
 ## Not covered in Part 2
 

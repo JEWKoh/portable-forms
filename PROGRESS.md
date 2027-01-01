@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Updated | 2027-01-01 |
-| Done | Part 2 batches 2.1 to 2.6: sections, move, type change, history, import and export, CSV, QR code, closing date, response limit, Add question list, Single and Multiple choice names, limits per question, phone use fixes (D-37 to D-42). CI run 53142343026 was green up to 7491a95 only |
-| Now | Waits for CI on the pull request of the phone use fixes (F-MOV-04 R1, R6 to R8, F-FIL-07, F-QST-02 R5, F-FRM-04 R6, D-42 responses). Batch 2.6 specs (T-LAY-003, T-FOC-003, T-A11Y-002, limits.spec.ts) ran in Chromium here |
+| Done | Part 2 batches 2.1 to 2.6 (sections, move, types, history, import, CSV, QR, limits, phone fixes) and the hardening: email rule, Publish refusals, hostile text tests, licence check, secret scan (D-37 to D-43). CI run 53142343026 was green up to 7491a95 only |
+| Now | Waits for CI on the pull request of the phone use fixes (F-MOV-04, F-FIL-07, F-FRM-04 R6 to R7, F-FIL-02 R5 to R6, D-42, D-43) and for the first run of the secret-scan job (L-SEC-01). Batch 2.6 specs (T-LAY-003, T-FOC-003, T-A11Y-002, limits.spec.ts) ran in Chromium here |
 | Branch | fix-phone-use (from main 5cb5a47) |
 | Next | Part 3: all other inputs (and more rows in the type change table) |
-| Verified | Typecheck, lint, both builds, 1078 tests passed and 60 skipped (PostgreSQL and MongoDB, run by CI), both check scripts, audit, and e2e in Chromium phone and desktop (121 passed, 7 skipped) at fe014ab. Later commits change documents only |
-| Not run | PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check |
+| Verified | Typecheck, lint, both builds, 1088 tests passed and 60 skipped (PostgreSQL and MongoDB, run by CI), both check scripts, licence check, audit, and e2e in Chromium phone and desktop (125 passed, 7 skipped) at 756e0c1. Later commits change documents only |
+| Not run | The secret-scan job (gitleaks, runs in CI only), PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check |
 | Blocked by | none |
 
 ## Open findings
