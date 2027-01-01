@@ -19,7 +19,7 @@ const SG_PARTS: readonly AddressPart[] = ['country', 'lines', 'unit', 'building'
 const OTHER_PARTS: readonly AddressPart[] = ['country', 'lines', 'postalCode'];
 
 /** The start country of the question: a valid code, Singapore when missing. Any old addressKind is ignored. */
-const startOf = (q: Pick<Question, 'country'>): string => (q.country !== undefined && isCountryCode(q.country) ? q.country : 'SG');
+export const addressStartCountry = (q: Pick<Question, 'country'>): string => (q.country !== undefined && isCountryCode(q.country) ? q.country : 'SG');
 
 /** The sentence for a part that a kind does not have, or that no kind has. */
 const NO_SUCH_PART = 'This part does not exist.';
@@ -101,7 +101,7 @@ function partProblems(value: Raw, start: string): { part: string; message: strin
  * not required calls this only when some part is filled. The start country alone is no answer and has no problem.
  */
 export function addressProblems(value: Raw, question: Pick<Question, 'country'>): { part: string; message: string }[] {
-  const start = startOf(question);
+  const start = addressStartCountry(question);
   const tidy = tidyParts(value, start);
   if (tidy === undefined && value['country']?.trim() === start) return [];
   return partProblems(tidy ?? {}, start);
@@ -145,11 +145,11 @@ export const address: InputHandler = {
   hasOptions: false,
   isList: false,
   isShape: (value) => isPlainObject(value) && Object.keys(value).length <= MOST_NAMES && Object.values(value).every((v) => typeof v === 'string'),
-  normalise: (value, q) => tidyParts(value as Raw, startOf(q)),
+  normalise: (value, q) => tidyParts(value as Raw, addressStartCountry(q)),
   schema: () => SCHEMA,
   oneOfSchema: () => undefined,
   check: (value, q) => {
-    const problems = partProblems(value as Raw, startOf(q));
+    const problems = partProblems(value as Raw, addressStartCountry(q));
     const out: CheckProblem[] = problems.map((p) => ({ rule: p.part, message: p.message }));
     return out.length === 0 ? undefined : out;
   },
