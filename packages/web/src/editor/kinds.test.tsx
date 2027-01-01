@@ -27,7 +27,7 @@ describe('the table of inputs carries the words and the picture (F-ADD-02, D-39)
       ['email', 'Email', 'Checks that it looks like an email address'],
       ['radio', 'Single choice', 'People pick one answer'],
       ['checkboxes', 'Multiple choice', 'People pick one or more answers'],
-      ['phone', 'Phone number', 'Checks that it looks like a phone number'],
+      ['phone', 'Phone', 'With country code'],
       ['url', 'Web address', 'Only links that start with http or https'],
       ['number', 'Number', 'A number, with an optional unit and limits'],
       ['yesNo', 'Yes or no', 'Two buttons, Yes and No'],

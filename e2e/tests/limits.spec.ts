@@ -7,21 +7,22 @@ const WORDS = [
   ['Email', 'Checks that it looks like an email address'],
   ['Single choice', 'People pick one answer'],
   ['Multiple choice', 'People pick one or more answers'],
-  ['Phone number', 'Checks that it looks like a phone number'],
+  ['Phone', 'With country code'],
   ['Web address', 'Only links that start with http or https'],
   ['Number', 'A number, with an optional unit and limits'],
   ['Yes or no', 'Two buttons, Yes and No'],
   ['Dropdown', 'A list with a search box, for many options'],
   ['Star rating', 'People give a number of stars'],
   ['I agree', 'A box to tick, such as for the terms'],
+  ['Address', 'Singapore or any country'],
 ] as const;
 
-test('T-ADD-003: the Add question list shows nineteen rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
+test('T-ADD-003: the Add question list shows twenty rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   const group = page.getByRole('group', { name: 'Kinds of question' });
   await expect(group).toBeVisible();
-  await expect(group.locator('li')).toHaveCount(19);
+  await expect(group.locator('li')).toHaveCount(20);
   for (const [name, help] of WORDS) {
     const row = group.locator('li', { hasText: help });
     await expect(row.getByRole('button', { name: `${name} ${help}`, exact: true })).toBeVisible();

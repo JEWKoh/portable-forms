@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export type Kind = 'Short text' | 'Message box' | 'Email' | 'Single choice' | 'Multiple choice' | 'Phone number' | 'Web address' | 'Number' | 'Yes or no' | 'Dropdown' | 'Star rating' | 'I agree' | 'Slider' | 'Range slider' | 'Date' | 'Date range' | 'Time' | 'Date and time' | 'Ranking';
+export type Kind = 'Short text' | 'Message box' | 'Email' | 'Single choice' | 'Multiple choice' | 'Phone' | 'Web address' | 'Number' | 'Yes or no' | 'Dropdown' | 'Star rating' | 'I agree' | 'Slider' | 'Range slider' | 'Date' | 'Date range' | 'Time' | 'Date and time' | 'Ranking' | 'Address';
 
 /** A title that no other test uses, so tests share one server without meeting each other's forms. */
 export function unique(name: string): string {

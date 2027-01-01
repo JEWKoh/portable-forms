@@ -50,9 +50,9 @@ describe('editor: the list of questions', () => {
     expect(text(view)).toContain('This form has no questions. Add the first one.');
     await click(getButton(view, 'Add question'));
     const group = view.querySelector('[role="group"][aria-label="Kinds of question"]');
-    expect([...(group?.querySelectorAll('li > button') ?? [])].map((b) => text(b.querySelector('.kind-name') as HTMLElement))).toEqual(['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone number', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree', 'Slider', 'Range slider', 'Date', 'Date range', 'Time', 'Date and time', 'Ranking', 'Address']);
+    expect([...(group?.querySelectorAll('li > button') ?? [])].map((b) => text(b.querySelector('.kind-name') as HTMLElement))).toEqual(['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree', 'Slider', 'Range slider', 'Date', 'Date range', 'Time', 'Date and time', 'Ranking', 'Address']);
     const expected = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking', 'address'];
-    const names = ['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone number', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree', 'Slider', 'Range slider', 'Date', 'Date range', 'Time', 'Date and time', 'Ranking', 'Address'];
+    const names = ['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree', 'Slider', 'Range slider', 'Date', 'Date range', 'Time', 'Date and time', 'Ranking', 'Address'];
     for (const [i, name] of names.entries()) {
       // The list of kinds is open for the first one. After adding, it closes.
       if (i > 0) await click(getButton(view, 'Add question'));

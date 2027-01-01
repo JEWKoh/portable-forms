@@ -89,7 +89,6 @@ describe('T-LIM-010: the Limits section of the new inputs', () => {
   });
 
   it.each([
-    ['phone', /At most 15 digits/],
     ['url', /At most 2048 characters/],
   ] as const)('%s shows its fixed most and has no field to change it', async (type, words) => {
     const { form } = build(type);
@@ -206,7 +205,7 @@ describe('T-TYP-007: the new type changes', () => {
     const { view } = await openEditor(build('phone').form);
     await openQuestion(view, 'Thing');
     await click(getButton(view, 'Change type'));
-    expect(text(dialog(view))).toContain('Going from "Phone number" to "Short text" stops checking that the answer looks like a phone number.');
+    expect(text(dialog(view))).toContain('Going from "Phone" to "Short text" stops checking that the answer looks like a phone number.');
   });
 
   it('a number with settings says which go, and Undo brings them back', async () => {
@@ -276,7 +275,7 @@ describe('T-CND-012: a condition can point to the new inputs', () => {
 
 describe('T-ADD-004: the new rows add the new inputs', () => {
   it.each([
-    ['Phone number', 'phone'],
+    ['Phone', 'phone'],
     ['Web address', 'url'],
     ['Number', 'number'],
     ['Yes or no', 'yesNo'],

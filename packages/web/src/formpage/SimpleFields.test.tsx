@@ -31,17 +31,19 @@ async function send(view: HTMLElement): Promise<void> {
 }
 
 describe('T-PHN-001: phone on the fill page', () => {
-  it('is a phone box that the phone keyboard knows, with a label', async () => {
+  const number = (view: HTMLElement): HTMLInputElement => field(view).querySelector('input[type="tel"]') as HTMLInputElement;
+
+  it('is a phone box that the phone keyboard knows, after the country field, in a group with the question as its name', async () => {
     const view = await mount(<FormPage form={one({ type: 'phone' })} onSubmit={ok} />);
-    expect(box(view).type).toBe('tel');
-    expect(box(view).autocomplete).toBe('tel');
-    expect(field(view).querySelector('label')?.textContent).toBe('Thing');
+    expect(number(view).autocomplete).toBe('tel-national');
+    expect(number(view).inputMode).toBe('tel');
+    expect(field(view).querySelector('legend')?.textContent).toBe('Thing');
   });
 
   it('sends the digits without what was typed between them', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={one({ type: 'phone' })} onSubmit={onSubmit} />);
-    await typeInto(box(view), '+65 6123-4567');
+    await typeInto(number(view), '+65 6123-4567');
     await send(view);
     expect(onSubmit).toHaveBeenCalledWith({ thing: '+6561234567' });
   });
@@ -49,13 +51,13 @@ describe('T-PHN-001: phone on the fill page', () => {
   it('a wrong phone stands in red under the field, in a sentence that names a phone number, and nothing is sent', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={one({ type: 'phone' })} onSubmit={onSubmit} />);
-    await typeInto(box(view), 'abc');
+    await typeInto(number(view), 'abc');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toMatch(/phone number with 7 to 15 digits/);
+    expect(mistake(view)).toBe('Enter a phone number for Singapore, like 8123 4567.');
     expect(mistake(view)).not.toMatch(/email/i);
-    expect(box(view).getAttribute('aria-invalid')).toBe('true');
-    expect(box(view).getAttribute('aria-describedby')).toContain(field(view).querySelector('.error')?.id);
+    expect(number(view).getAttribute('aria-invalid')).toBe('true');
+    expect(number(view).getAttribute('aria-describedby')).toContain(field(view).querySelector('.error')?.id);
   });
 });
 

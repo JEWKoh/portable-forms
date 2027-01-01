@@ -24,7 +24,7 @@ const WORDS = [
   ['Email', 'Checks that it looks like an email address'],
   ['Single choice', 'People pick one answer'],
   ['Multiple choice', 'People pick one or more answers'],
-  ['Phone number', 'Checks that it looks like a phone number'],
+  ['Phone', 'With country code'],
   ['Web address', 'Only links that start with http or https'],
   ['Number', 'A number, with an optional unit and limits'],
   ['Yes or no', 'Two buttons, Yes and No'],

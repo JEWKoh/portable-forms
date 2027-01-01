@@ -17,7 +17,7 @@ async function nothingRan(page: Page, where: string): Promise<void> {
 /** A form with one question of each simple input. Gives the link to fill it and the address of the editor. */
 async function simpleForm(page: Page): Promise<{ link: string; editor: string }> {
   await createForm(page, unique('Simple inputs'));
-  await addQuestion(page, 'Phone number', 'Phone');
+  await addQuestion(page, 'Phone', 'Phone');
   await addQuestion(page, 'Web address', 'Website');
   await addQuestion(page, 'Number', 'Amount');
   await openQuestion(page, 'Amount');
@@ -32,6 +32,7 @@ async function simpleForm(page: Page): Promise<{ link: string; editor: string }>
   await addQuestion(page, 'Dropdown', 'City', { options: ['Berlin', 'Bergen', 'Bonn'] });
   await addQuestion(page, 'Star rating', 'Stars');
   await addQuestion(page, 'I agree', 'Terms', { required: true });
+  await addQuestion(page, 'Address', 'Home');
   await settled(page);
   const editor = page.url();
   return { link: await publish(page), editor };
@@ -40,7 +41,9 @@ async function simpleForm(page: Page): Promise<{ link: string; editor: string }>
 const mistake = (page: Page, label: string) => page.locator('.field', { has: page.getByText(label, { exact: true }) }).locator('.error');
 
 async function fillAll(page: Page): Promise<void> {
-  await page.getByLabel('Phone', { exact: true }).fill('+65 6123-4567');
+  await page.getByLabel('Phone number', { exact: true }).fill('+65 6123-4567');
+  await page.getByLabel('Block or house number and street').fill('12 Example Road');
+  await page.getByLabel('Postal code', { exact: true }).fill('123 456');
   await page.getByLabel('Website').fill('https://example.org/a?b=1');
   await page.getByLabel('Amount').fill('12.50');
   await page.getByRole('group', { name: 'Happy' }).getByLabel('No').check();
@@ -65,11 +68,11 @@ async function journey(page: Page): Promise<void> {
   await expectNoAxeViolations(page);
 
   // Wrong values stand in red under their field, and nothing is sent.
-  await page.getByLabel('Phone', { exact: true }).fill('abc');
+  await page.getByLabel('Phone number', { exact: true }).fill('abc');
   await page.getByLabel('Website').fill('javascript:alert(1)');
   await page.getByLabel('Amount').fill('1e5');
   await page.getByRole('button', { name: 'Send' }).click();
-  for (const [label, words] of [['Phone', /phone number with 7 to 15 digits/], ['Website', /web address that starts with http/], ['Amount', /digits only/], ['Terms', /Tick the box/]] as const) {
+  for (const [label, words] of [['Phone', /^Enter a phone number for Singapore, like 8123 4567\.$/], ['Website', /web address that starts with http/], ['Amount', /digits only/], ['Terms', /Tick the box/]] as const) {
     const sentence = page.locator('.field', { has: page.locator('label', { hasText: label }) }).locator('.error');
     await expect(sentence).toHaveText(words);
     await expect(sentence).toHaveCSS('color', RED);
@@ -85,7 +88,7 @@ async function journey(page: Page): Promise<void> {
   await page.goto(editor);
   await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
-  expect(await page.locator('ol.answers dd').allTextContents()).toEqual(['+6561234567', 'https://example.org/a?b=1', '12.50', 'No', 'Bergen', '4 of 5 stars', 'Yes']);
+  expect(await page.locator('ol.answers dd').allTextContents()).toEqual(['+6561234567', 'https://example.org/a?b=1', '12.50', 'No', 'Bergen', '4 of 5 stars', 'Yes', '12 Example Road\n123456\nSingapore']);
   // A web address is shown as text, never as a link.
   await expect(page.locator('ol.answers a')).toHaveCount(0);
 }
@@ -126,7 +129,7 @@ test('T-SEC-010: text that looks like code stays text in every simple input and 
     void dialog.dismiss();
   });
   await createForm(page, unique('Hostile inputs'));
-  await addQuestion(page, 'Phone number', SCRIPT);
+  await addQuestion(page, 'Phone', SCRIPT);
   await addQuestion(page, 'Web address', IMAGE);
   await addQuestion(page, 'Number', LINK);
   await openQuestion(page, LINK);
@@ -144,7 +147,8 @@ test('T-SEC-010: text that looks like code stays text in every simple input and 
   await nothingRan(page, 'form page');
   await expect(page.locator('.unit')).toHaveText('<b>&"');
   // Text that looks like code is refused by the rule of each input, and is never run.
-  for (const label of [SCRIPT, IMAGE, LINK]) await page.locator('.field', { has: page.locator('label', { hasText: label }) }).locator('input').first().fill(OPERATOR);
+  await page.getByLabel('Phone number', { exact: true }).fill(OPERATOR);
+  for (const label of [IMAGE, LINK]) await page.locator('.field', { has: page.locator('label', { hasText: label }) }).locator('input').first().fill(OPERATOR);
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.field .error').first()).toBeVisible();
   await nothingRan(page, 'form page with mistakes');
@@ -212,11 +216,11 @@ test('T-LIM-009: the visible counter changes at once and the spoken one follows 
   await expectNoAxeViolations(page);
 });
 
-test('T-ADD-004: the Add question list with nineteen rows passes axe and every row is 44 px high', async ({ page }) => {
+test('T-ADD-004: the Add question list with twenty rows passes axe and every row is 44 px high', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   const group = page.getByRole('group', { name: 'Kinds of question' });
-  await expect(group.locator('li')).toHaveCount(19);
+  await expect(group.locator('li')).toHaveCount(20);
   for (const svg of await group.locator('svg[aria-hidden="true"]').all()) await expect(svg).toBeVisible();
   await expectTargets44(group.getByRole('button'));
   await expectNoAxeViolations(page);
@@ -249,9 +253,280 @@ test('T-LIM-010: the Limits section of a rating and of a phone, with a refusal, 
   await page.getByLabel('Number of stars').fill('7');
   await expect(page.getByText('A rating has 3 to 10 stars.')).toHaveCount(0);
   await backToList(page);
-  await addQuestion(page, 'Phone number', 'Mobile');
+  await addQuestion(page, 'Phone', 'Mobile');
   await openQuestion(page, 'Mobile');
   await openLimits(page);
   await expect(page.locator('.limits-section')).toContainText('At most 15 digits');
   await expectNoAxeViolations(page);
+});
+
+/** A form with a phone (start country Malaysia), a Singapore address and an address of any country. Gives the link to fill it and the editor. */
+async function contactForm(page: Page): Promise<{ link: string; editor: string }> {
+  await createForm(page, unique('Contact'));
+  await addQuestion(page, 'Phone', 'Mobile');
+  await openQuestion(page, 'Mobile');
+  await openLimits(page);
+  await expect(page.locator('.limits-section')).toContainText('At most 15 digits with the country code.');
+  await expect(page.getByLabel('Start country')).toHaveValue('Singapore (+65)');
+  await expectNoAxeViolations(page);
+  await page.getByLabel('Start country').fill('Malay');
+  await page.getByLabel('Start country').press('Enter');
+  await expect(page.getByLabel('Start country')).toHaveValue('Malaysia (+60)');
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await addQuestion(page, 'Address', 'Home');
+  await openQuestion(page, 'Home');
+  await openLimits(page);
+  await expect(page.getByRole('radio', { name: 'Singapore', exact: true })).toBeChecked();
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await addQuestion(page, 'Address', 'Abroad');
+  await openQuestion(page, 'Abroad');
+  await openLimits(page);
+  await page.getByRole('radio', { name: 'Any country', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'Any country', exact: true })).toBeChecked();
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await settled(page);
+  const editor = page.url();
+  return { link: await publish(page), editor };
+}
+
+const group = (page: Page, name: string) => page.getByRole('group', { name });
+
+async function contactJourney(page: Page): Promise<void> {
+  test.setTimeout(120_000);
+  const { link, editor } = await contactForm(page);
+  await page.goto(link);
+  const mobile = group(page, 'Mobile');
+  const home = group(page, 'Home');
+  const abroad = group(page, 'Abroad');
+  // The designer chose Malaysia. Fields and tokens.
+  await expect(mobile.getByLabel('Country')).toHaveValue('Malaysia (+60)');
+  await expect(mobile.getByLabel('Country')).toHaveAttribute('autocomplete', 'tel-country-code');
+  await expect(mobile.getByLabel('Phone number')).toHaveAttribute('autocomplete', 'tel-national');
+  await expect(mobile.getByLabel('Phone number')).toHaveAttribute('inputmode', 'tel');
+  await expect(home.getByLabel('Block or house number and street')).toHaveAttribute('autocomplete', 'address-line1');
+  await expect(home.getByLabel('Unit number, optional')).toHaveAttribute('autocomplete', 'address-line2');
+  await expect(home.getByLabel('Building name, optional')).not.toHaveAttribute('autocomplete', /address|postal/);
+  await expect(home.getByLabel('Postal code')).toHaveAttribute('autocomplete', 'postal-code');
+  await expect(home.getByLabel('Postal code')).toHaveAttribute('inputmode', 'numeric');
+  await expect(abroad.getByLabel('Country')).toHaveAttribute('autocomplete', 'country');
+  await expect(abroad.getByLabel('Address', { exact: true })).toHaveAttribute('autocomplete', 'street-address');
+  await expect(abroad.getByText('as you would write it on an envelope')).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // The country field searches by name, short name and calling code.
+  for (const [typed, row] of [['singa', 'Singapore (+65)'], ['GB', 'United Kingdom (+44)'], ['+44', 'United Kingdom (+44)']] as const) {
+    await mobile.getByLabel('Country').fill(typed);
+    await expect(page.getByRole('option', { name: row })).toBeVisible();
+  }
+  await expectNoAxeViolations(page);
+  await mobile.getByLabel('Country').press('Escape');
+
+  // A number with a country code sets the country and stays as typed.
+  await mobile.getByLabel('Phone number').fill('+44 7400 123456');
+  await expect(mobile.getByLabel('Country')).toHaveValue('United Kingdom (+44)');
+  await expect(mobile.getByLabel('Phone number')).toHaveValue('+44 7400 123456');
+  // A change of country keeps the text and checks it again.
+  await mobile.getByLabel('Phone number').fill('8123 4567');
+  await mobile.getByLabel('Country').fill('United States');
+  await mobile.getByLabel('Country').press('Enter');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(mobile.getByLabel('Phone number')).toHaveValue('8123 4567');
+  await expect(mobile.locator('.error')).toHaveText('Enter a phone number for United States, like (201) 555-0123.');
+  await expect(mobile.locator('.error')).toHaveCSS('color', RED);
+  // Each part of an address is marked under its own field, and only the parts that are missing.
+  await home.getByLabel('Unit number, optional').fill('#03-45');
+  await abroad.getByLabel('Address', { exact: true }).fill('1 Example Lane');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(home.locator('.error')).toHaveText(['Enter the block or house number and street.', 'Enter a postal code of 6 digits, like 238801.']);
+  await expect(home.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
+  await expect(home.getByLabel('Unit number, optional')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(abroad.locator('.error')).toHaveText(['Choose a country.']);
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  await mobile.getByLabel('Country').fill('Malaysia');
+  await mobile.getByLabel('Country').press('Enter');
+  await mobile.getByLabel('Phone number').fill('012-345 6789');
+  await home.getByLabel('Block or house number and street').fill('12 Example Road');
+  await home.getByLabel('Postal code').fill('123 456');
+  await abroad.getByLabel('Country').fill('GB');
+  await abroad.getByLabel('Country').press('Enter');
+  await abroad.getByLabel('Address', { exact: true }).fill('1 Example Lane\nSampleton');
+  await abroad.getByLabel('Postal code, optional').fill('AB1 2CD');
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+
+  await page.goto(editor);
+  await page.getByRole('link', { name: 'Responses' }).click();
+  await expect(page.locator('ol.answers > li')).toHaveCount(1);
+  expect(await page.locator('ol.answers dd').allTextContents()).toEqual(['+60123456789', '12 Example Road\n#03-45\n123456\nSingapore', '1 Example Lane\nSampleton\nAB1 2CD\nUnited Kingdom']);
+  await expect(page.locator('ol.answers a')).toHaveCount(0);
+  // The overview counts the answers and never lists a number or an address.
+  const overview = page.locator('.overview');
+  await expect(overview).toContainText('Mobile');
+  await expect(overview).toContainText('1 answer');
+  for (const secret of ['+6012', 'Example', '123456', 'AB1']) await expect(overview).not.toContainText(secret);
+  await expectNoAxeViolations(page);
+}
+
+test('T-PHC-002 T-ADR-002: a phone with a country and both kinds of address are built, filled, refused when wrong and read back, with the server', async ({ page }) => {
+  await contactJourney(page);
+});
+
+test.describe('on a device', () => {
+  test.use({ baseURL: DEVICE_URL });
+
+  test('T-PHC-002 T-ADR-002: a phone with a country and both kinds of address are built, filled, refused when wrong and read back, without a server', async ({ page }) => {
+    await contactJourney(page);
+  });
+});
+
+test('T-PHC-004: the history says the start country and the kind in words', async ({ page }) => {
+  test.setTimeout(60_000);
+  await createForm(page, unique('History form'));
+  await addQuestion(page, 'Phone', 'Mobile');
+  await addQuestion(page, 'Address', 'Home');
+  await openQuestion(page, 'Mobile');
+  await openLimits(page);
+  await page.getByLabel('Start country').fill('Malay');
+  await page.getByLabel('Start country').press('Enter');
+  await backToList(page);
+  await openQuestion(page, 'Home');
+  await openLimits(page);
+  await page.getByRole('radio', { name: 'Any country', exact: true }).check();
+  await backToList(page);
+  await settled(page);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByText('Start country of "Mobile" changed from Singapore to Malaysia.')).toBeVisible();
+  await expect(page.getByText('Kind of "Home" changed from Singapore to Any country.')).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test('T-PHC-002 T-ADR-002: a phone and an address are filled with the keyboard only, and the parts stand one under the other at 320 px', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { link } = await contactForm(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(link);
+  // Every field is as wide as the column and stands under the one before it, and nothing scrolls sideways.
+  const boxes = await page.locator('fieldset input:not([type="radio"]), fieldset textarea').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, width: r.width })));
+  expect(boxes.length).toBe(9);
+  for (const [i, box] of boxes.entries()) {
+    expect(box.x, `field ${i} left edge`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `field ${i} right edge`).toBeLessThanOrEqual(320);
+    if (i > 0) expect(box.y, `field ${i} is under field ${i - 1}`).toBeGreaterThan((boxes[i - 1] as { y: number }).y);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expectNoAxeViolations(page);
+
+  // Keyboard only: Tab, type, arrows and Enter.
+  const keys = page.keyboard;
+  await group(page, 'Mobile').getByLabel('Country').focus();
+  await keys.type('singa');
+  await keys.press('ArrowDown');
+  await keys.press('Enter');
+  await expect(group(page, 'Mobile').getByLabel('Country')).toHaveValue('Singapore (+65)');
+  await keys.press('Tab');
+  await expect(group(page, 'Mobile').getByLabel('Phone number')).toBeFocused();
+  await keys.type('8123 4567');
+  await keys.press('Tab');
+  await expect(group(page, 'Home').getByLabel('Block or house number and street')).toBeFocused();
+  await keys.type('12 Example Road');
+  await keys.press('Tab');
+  await keys.press('Tab');
+  await keys.press('Tab');
+  await expect(group(page, 'Home').getByLabel('Postal code')).toBeFocused();
+  await keys.type('123456');
+  await keys.press('Tab');
+  await expect(group(page, 'Abroad').getByLabel('Country')).toBeFocused();
+  await keys.type('united k');
+  await keys.press('ArrowDown');
+  await keys.press('Enter');
+  await keys.press('Tab');
+  await keys.type('1 Example Lane');
+  await keys.press('Tab');
+  await keys.press('Tab');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeFocused();
+  await keys.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+});
+
+test('T-SEC-010: text that looks like code stays text in every part of an address and in a phone, on every screen', async ({ page }) => {
+  test.setTimeout(90_000);
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await createForm(page, unique('Hostile contact'));
+  await addQuestion(page, 'Phone', SCRIPT);
+  await addQuestion(page, 'Address', IMAGE);
+  await settled(page);
+  await nothingRan(page, 'editor');
+  const editor = page.url();
+  const link = await publish(page);
+  await page.goto(link);
+  await nothingRan(page, 'form page');
+  // A phone with text that looks like code is refused, and the hostile label is only text.
+  await page.getByLabel('Phone number', { exact: true }).fill(OPERATOR);
+  const home = page.getByRole('group', { name: IMAGE });
+  await home.getByLabel('Block or house number and street').fill(SCRIPT);
+  await home.getByLabel('Unit number, optional').fill(OPERATOR);
+  await home.getByLabel('Building name, optional').fill(LINK);
+  await home.getByLabel('Postal code').fill(SCRIPT);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.field .error').first()).toBeVisible();
+  await nothingRan(page, 'form page with mistakes');
+  // Hostile text within the most of every part is an answer, stored unchanged and shown only as text.
+  await page.getByLabel('Phone number', { exact: true }).fill('');
+  await home.getByLabel('Postal code').fill('123456');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await page.goto(editor);
+  await page.getByRole('link', { name: 'Responses' }).click();
+  await expect(page.locator('ol.answers > li')).toHaveCount(1);
+  expect(await page.locator('ol.answers dd').allTextContents()).toEqual([`${SCRIPT}\n${OPERATOR}\n${LINK}\n123456\nSingapore`]);
+  await nothingRan(page, 'responses');
+  await page.getByRole('link', { name: 'History' }).click();
+  await nothingRan(page, 'history');
+  expect(dialogs, 'no dialog opened').toEqual([]);
+});
+
+test('T-SEC-011: the server refuses a wrong shape, a very long text and an unknown name in a phone and in every part of an address', async ({ page, request }) => {
+  const { link } = await contactForm(page);
+  const id = link.split('/').pop() ?? '';
+  const refused = (status: number): boolean => status >= 400 && status < 500;
+  const send = (values: unknown, n: number) => request.post(`/api/public/forms/${id}/answers`, { data: { id: `answer-${String(n).padStart(8, '0')}-${Math.random().toString(36).slice(2, 8)}`, version: 1, values } });
+  const sgPart = { lines: '12 Example Road', postalCode: '123456' };
+  const anyPart = { country: 'GB', lines: '1 Example Lane' };
+  // The same route takes good answers, so a refusal below is about the shape and not about a wrong address.
+  expect((await send({ mobile: '+60123456789', home: sgPart, abroad: anyPart }, 1)).status()).toBe(201);
+  const cases: [string, unknown][] = [
+    ['mobile', { $gt: '' }],
+    ['mobile', ['+60123456789']],
+    ['mobile', `+6${'1'.repeat(5000)}`],
+    ['home', 'a text'],
+    ['home', ['a']],
+    ['home', { ...sgPart, $where: 'sleep(1000)' }],
+    ['home', { ...sgPart, lines: { $gt: '' } }],
+    ['home', { ...sgPart, lines: ['a'] }],
+    ['home', { ...sgPart, lines: 'x'.repeat(201) }],
+    ['home', { ...sgPart, unit: 'x'.repeat(21) }],
+    ['home', { ...sgPart, building: 'x'.repeat(101) }],
+    ['home', { ...sgPart, postalCode: '1234567' }],
+    ['home', { ...sgPart, country: 'SGP' }],
+    ['abroad', { ...anyPart, lines: 'x'.repeat(501) }],
+    ['abroad', { ...anyPart, lines: '1\n2\n3\n4\n5\n6' }],
+    ['abroad', { ...anyPart, postalCode: 'x'.repeat(21) }],
+    ['abroad', { ...anyPart, country: 'GBR' }],
+  ];
+  let n = 1;
+  for (const [name, value] of cases) {
+    const r = await send({ mobile: '+60123456789', home: sgPart, abroad: anyPart, [name]: value }, ++n);
+    expect(refused(r.status()), `${name} ${JSON.stringify(value).slice(0, 60)} gave ${r.status()}`).toBe(true);
+    expect(((await r.json()) as { code: string }).code, name).toMatch(/^E_(VALIDATION|BAD_REQUEST)$/);
+  }
 });
