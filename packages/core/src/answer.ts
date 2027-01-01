@@ -1,0 +1,174 @@
+import { Validator } from '@cfworker/json-schema';
+import { findUncleanText } from './text.js';
+import { visibleItems, type Answers } from './conditions.js';
+import { failWith, ok, type Problem, type Result } from './errors.js';
+import { getQuestion, orderedQuestionIds } from './format/access.js';
+import type { Form, Question, Version } from './format/types.js';
+import { handlerFor, type AnswerValue, type JsonSchema } from './inputs/index.js';
+
+const DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema';
+
+/** The name is in the answer. `properties` is listed too, so strict validators know the name. */
+function present(name: string): JsonSchema {
+  return { type: 'object', required: [name], properties: { [name]: {} } };
+}
+
+/** The schema of "this condition holds", for the source question. */
+function conditionSchema(q: Question, source: Question): JsonSchema {
+  const name = source.dataName;
+  const c = q.condition;
+  if (c?.op === 'given') return present(name);
+  const match = handlerFor(source.type).oneOfSchema(source, c?.values);
+  const oneOf: JsonSchema = { type: 'object', required: [name], properties: { [name]: match ?? {} } };
+  return c?.op === 'noneOf' ? { allOf: [present(name), { not: oneOf }] } : oneOf;
+}
+
+/** The fragments that must all hold for q to be shown: its own condition and those of the chain above it. false = never shown. */
+function visibility(form: Form, q: Question, seen = new Set<string>()): JsonSchema[] | false {
+  const c = q.condition;
+  if (!c) return [];
+  const source = getQuestion(form, c.questionId);
+  if (!source || seen.has(q.id)) return false;
+  seen.add(q.id);
+  const above = visibility(form, source, seen);
+  return above === false ? false : [conditionSchema(q, source), ...above];
+}
+
+/**
+ * JSON Schema draft 2020-12 of the answers to a form, conditions included (D-09, F-CND-07).
+ * Applies to normalised answers: empty values are absent. A hidden question must be absent. A shown required one must be present.
+ */
+export function jsonSchemaFor(source: Form | { form: Form }): JsonSchema {
+  const form = 'items' in source ? source : source.form;
+  const properties: Record<string, JsonSchema> = {};
+  const required: string[] = [];
+  const allOf: JsonSchema[] = [];
+  for (const id of orderedQuestionIds(form)) {
+    const q = getQuestion(form, id);
+    if (!q) continue;
+    properties[q.dataName] = handlerFor(q.type).schema(q);
+    const shown = visibility(form, q);
+    if (shown === false) allOf.push({ not: present(q.dataName) });
+    else if (shown.length === 0) {
+      if (q.required) required.push(q.dataName);
+    } else {
+      allOf.push({
+        if: shown.length === 1 ? shown[0] : { allOf: shown },
+        then: q.required ? present(q.dataName) : {},
+        else: { not: present(q.dataName) },
+      });
+    }
+  }
+  const schema: JsonSchema = { $schema: DRAFT_2020_12, type: 'object', additionalProperties: false, properties, required };
+  if (allOf.length > 0) schema['allOf'] = allOf;
+  return schema;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const validators = new WeakMap<object, Validator>();
+
+function validatorFor(schema: JsonSchema): Validator {
+  let v = validators.get(schema);
+  if (!v) {
+    v = new Validator(schema, '2020-12', false);
+    validators.set(schema, v);
+  }
+  return v;
+}
+
+// The keywords that only wrap the real cause of a mistake.
+const WRAPPERS = new Set(['allOf', 'if', 'properties', 'items', 'not', 'additionalProperties', 'false', 'contains']);
+
+const MESSAGES: Record<string, string> = {
+  required: 'Answer this question.',
+  minLength: 'Answer this question.',
+  maxLength: 'This answer is too long.',
+  enum: 'Choose one of the options.',
+  type: 'This answer has the wrong form.',
+  pattern: 'This answer does not have the right form. For an email, use name@example.com.',
+  minItems: 'Choose at least one.',
+  maxItems: 'Too many choices.',
+  uniqueItems: 'Each choice can be made once.',
+};
+
+export interface ValidateOptions {
+  /** `refuse` (default, the server) answers E_HIDDEN_ANSWER. `strip` (the fill page) drops the value. */
+  hidden?: 'refuse' | 'strip';
+}
+
+/**
+ * Checks an answer against a published version. Returns the normalised values, or every problem at once.
+ * Order: characters (E_BAD_REQUEST), shape (E_VALIDATION, never a throw), hidden (E_HIDDEN_ANSWER), schema (E_VALIDATION).
+ */
+export function validateAnswer(version: Pick<Version, 'form' | 'answerSchema'>, input: unknown, options: ValidateOptions = {}): Result<Answers> {
+  const unclean = findUncleanText(input);
+  if (unclean !== undefined) return failWith('E_BAD_REQUEST', [{ path: unclean, rule: 'characters', message: 'The text holds characters that cannot be stored.' }]);
+  if (!isRecord(input)) return failWith('E_VALIDATION', [{ path: '', rule: 'type', message: 'The answer must be an object.' }]);
+
+  const { form } = version;
+  const byName = new Map<string, Question>();
+  for (const id of orderedQuestionIds(form)) {
+    const q = getQuestion(form, id);
+    if (q) byName.set(q.dataName, q);
+  }
+
+  const shape: Problem[] = [];
+  const values: Answers = {};
+  for (const [name, raw] of Object.entries(input)) {
+    const q = byName.get(name);
+    if (!q) {
+      shape.push({ path: name, rule: 'unknown', message: 'There is no such question.' });
+      continue;
+    }
+    const handler = handlerFor(q.type);
+    if (!handler.isShape(raw)) {
+      shape.push({ path: q.id, rule: 'type', message: 'This answer has the wrong form.' });
+      continue;
+    }
+    const value: AnswerValue | undefined = handler.normalise(raw, q);
+    if (value !== undefined) values[name] = value;
+  }
+  if (shape.length > 0) return failWith('E_VALIDATION', shape);
+
+  const shown = new Set(visibleItems(form, values));
+  const hidden: Problem[] = [];
+  for (const name of Object.keys(values)) {
+    const q = byName.get(name);
+    if (q && !shown.has(q.id)) {
+      hidden.push({ path: q.id, rule: 'hidden', message: `'${q.label}' is not shown for these answers, so it cannot be answered.` });
+      if (options.hidden === 'strip') delete values[name];
+    }
+  }
+  if (hidden.length > 0 && options.hidden !== 'strip') return failWith('E_HIDDEN_ANSWER', hidden);
+
+  const result = validatorFor(version.answerSchema).validate(values);
+  if (result.valid) return ok(values);
+  const problems: Problem[] = [];
+  const seen = new Set<string>();
+  for (const e of result.errors) {
+    if (WRAPPERS.has(e.keyword)) continue;
+    const named = e.keyword === 'required' ? /"([^"]+)"/.exec(e.error)?.[1] : e.instanceLocation.split('/')[1];
+    const q = named === undefined ? undefined : byName.get(named);
+    const path = q?.id ?? named ?? '';
+    const key = `${path}|${e.keyword}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    problems.push({ path, rule: e.keyword, message: MESSAGES[e.keyword] ?? e.error });
+  }
+  return failWith('E_VALIDATION', problems);
+}
+
+/** The label of each answered question and the text of the answer, by data name (for the list of answers). */
+export function answerLabels(form: Form, values: Answers): Record<string, { question: string; answer: string }> {
+  const out: Record<string, { question: string; answer: string }> = {};
+  for (const id of orderedQuestionIds(form)) {
+    const q = getQuestion(form, id);
+    if (!q || !Object.hasOwn(values, q.dataName)) continue;
+    const value = values[q.dataName];
+    if (value !== undefined) out[q.dataName] = { question: q.label, answer: handlerFor(q.type).render(value, q) };
+  }
+  return out;
+}

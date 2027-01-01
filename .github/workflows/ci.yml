@@ -1,0 +1,134 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Build the on-device bundle
+        run: npm run build --workspace @portable-forms/web
+        env:
+          PF_BASE: /${{ github.event.repository.name }}/
+          VITE_PF_MODE: device
+      - run: npm test
+      - run: node scripts/check-lifecycle.mjs
+      - run: node scripts/check-progress.mjs
+      - run: npm audit --audit-level=high
+
+  db-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.5-alpine
+        env:
+          # Throwaway credentials of a service container that lives for this job only.
+          POSTGRES_USER: pf_test
+          POSTGRES_PASSWORD: pf_test
+          POSTGRES_DB: pf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pf_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mongo:
+        image: mongo:8.0.10
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PF_TEST_POSTGRES_URL: postgres://pf_test:pf_test@localhost:5432/pf_test
+      PF_TEST_MONGO_URL: mongodb://localhost:27017/pf_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    # One job runs all four Playwright projects (chromium and webkit, phone and desktop).
+    # The restart tests (T-TEC-01, T-TEC-02) run once, in chromium-desktop, against this database.
+    services:
+      postgres:
+        image: postgres:17.5-alpine
+        env:
+          # Throwaway credentials of a service container that lives for this job only.
+          POSTGRES_USER: pf_test
+          POSTGRES_PASSWORD: pf_test
+          POSTGRES_DB: pf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pf_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PF_TEST_POSTGRES_URL: postgres://pf_test:pf_test@localhost:5432/pf_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - run: npm run e2e --workspace e2e -- --project=chromium-phone --project=chromium-desktop --project=webkit-phone --project=webkit-desktop
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, db-tests, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace @portable-forms/web
+        env:
+          PF_BASE: /${{ github.event.repository.name }}/
+          VITE_PF_MODE: device
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: packages/web/dist
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,27 @@
+{
+  "name": "@portable-forms/server",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
+    "migrate": "node dist/cli.js migrate",
+    "test": "vitest run --root ../.. packages/server"
+  },
+  "dependencies": {
+    "@portable-forms/core": "0.0.0",
+    "fastify": "5.12.10",
+    "mongodb": "8.0.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@cfworker/json-schema": "4.6.0",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "yaml": "2.9.1"
+  }
+}

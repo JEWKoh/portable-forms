@@ -1,0 +1,9 @@
+{
+  "indexes": [
+    { "collection": "pf_forms", "name": "pf_forms_seq", "key": { "seq": -1 } },
+    { "collection": "pf_versions", "name": "pf_versions_seq", "key": { "seq": -1 } },
+    { "collection": "pf_versions", "name": "pf_versions_form_seq", "key": { "formId": 1, "seq": -1 } },
+    { "collection": "pf_answers", "name": "pf_answers_seq", "key": { "seq": -1 } },
+    { "collection": "pf_answers", "name": "pf_answers_form_seq", "key": { "formId": 1, "seq": -1 } }
+  ]
+}

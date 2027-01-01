@@ -1,0 +1,31 @@
+{
+  "name": "portable-forms",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Design a form once, store it as JSON, use it on the web and on a phone.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "e2e"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "e2e": "npm run e2e --workspace e2e",
+    "check": "npm run typecheck && npm run lint && npm run build && npm test && node scripts/check-lifecycle.mjs && node scripts/check-progress.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
+  }
+}

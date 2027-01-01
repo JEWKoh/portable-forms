@@ -1,0 +1,124 @@
+import type { Problem } from './errors.js';
+import { getQuestion, optionValues, orderedQuestionIds } from './format/access.js';
+import type { Condition, Form, InputType, Question } from './format/types.js';
+
+/** Answers by data name. Text for text, email and radio (an option value for radio), a list of option values for checkboxes. */
+export type Answers = Record<string, string | string[]>;
+
+type Op = Condition['op'];
+
+/** The rules a designer may choose for a question as the source of a condition. Text offers only "given". */
+export function allowedOps(type: InputType): Op[] {
+  return type === 'radio' || type === 'checkboxes' ? ['oneOf', 'noneOf', 'given'] : ['given'];
+}
+
+function valueOf(answers: Answers, dataName: string): string | string[] | undefined {
+  return Object.hasOwn(answers, dataName) ? answers[dataName] : undefined;
+}
+
+function chosen(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function isGiven(value: string | string[] | undefined): boolean {
+  if (value === undefined) return false;
+  return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
+}
+
+function holds(condition: Condition, source: Question, answers: Answers): boolean {
+  const value = valueOf(answers, source.dataName);
+  if (condition.op === 'given') return isGiven(value);
+  // "None of" waits for an answer, so a question is not shown for something nobody answered.
+  if (condition.op === 'noneOf' && !isGiven(value)) return false;
+  const values = optionValues(source, condition.values);
+  const any = chosen(value).some((v) => values.includes(v));
+  return condition.op === 'oneOf' ? any : !any;
+}
+
+/**
+ * The ids of the questions that are shown for these answers, in order.
+ * A question is shown when it has no condition, or when its source is shown and the condition holds.
+ * A source that is missing or not earlier cannot be read, so its dependant is hidden.
+ */
+export function visibleItems(form: Form, answers: Answers): string[] {
+  const order = orderedQuestionIds(form);
+  const shown = new Set<string>();
+  for (const id of order) {
+    const q = getQuestion(form, id);
+    const c = q?.condition;
+    if (!c) {
+      shown.add(id);
+      continue;
+    }
+    const source = shown.has(c.questionId) ? getQuestion(form, c.questionId) : undefined;
+    if (source && holds(c, source, answers)) shown.add(id);
+  }
+  return order.filter((id) => shown.has(id));
+}
+
+/** Ids of the shown questions that must be answered. A hidden question is never required. */
+export function requiredQuestions(form: Form, answers: Answers): string[] {
+  return visibleItems(form, answers).filter((id) => getQuestion(form, id)?.required === true);
+}
+
+/** The answers without those of hidden questions. Names that are no question are kept, so the caller can refuse them. */
+export function stripHidden(form: Form, answers: Answers): Answers {
+  const visible = new Set(visibleItems(form, answers));
+  const hidden = new Set<string>();
+  for (const id of orderedQuestionIds(form)) {
+    const q = getQuestion(form, id);
+    if (q && !visible.has(id)) hidden.add(q.dataName);
+  }
+  const out: Answers = {};
+  for (const [name, value] of Object.entries(answers)) if (!hidden.has(name)) out[name] = value;
+  return out;
+}
+
+/** Ids of the questions whose condition names this question. */
+export function dependantsOf(form: Form, id: string): string[] {
+  return orderedQuestionIds(form).filter((q) => getQuestion(form, q)?.condition?.questionId === id);
+}
+
+/** The line in the editor: If "Did you enjoy it?" is No. Nothing for a question without a usable condition. */
+export function describeCondition(form: Form, question: Question): string | undefined {
+  const c = question.condition;
+  if (!c) return undefined;
+  const source = getQuestion(form, c.questionId);
+  if (!source) return undefined;
+  const labels = (c.values ?? []).map((v) => source.options?.find((o) => o.id === v)?.label ?? v);
+  const head = `If "${source.label}" is`;
+  if (c.op === 'given') return `${head} given`;
+  if (c.op === 'oneOf') return labels.length === 1 ? `${head} ${labels[0]}` : `${head} one of ${labels.join(', ')}`;
+  return `${head} none of ${labels.join(', ')}`;
+}
+
+/** Every condition that cannot work, each naming the questions affected (F-CND-06). Publishing waits until this is empty. */
+export function findProblems(form: Form): Problem[] {
+  const problems: Problem[] = [];
+  const order = orderedQuestionIds(form);
+  for (const id of order) {
+    const q = getQuestion(form, id);
+    const c = q?.condition;
+    if (!q || !c) continue;
+    const me = `Question '${q.label}'`;
+    const add = (rule: string, message: string): void => void problems.push({ path: id, rule, message });
+    const source = getQuestion(form, c.questionId);
+    if (c.questionId === id) {
+      add('condition-self', `${me} depends on itself.`);
+    } else if (!source || !order.includes(c.questionId)) {
+      add('condition-deleted', `${me} depends on a question that was deleted.`);
+    } else if (order.indexOf(c.questionId) > order.indexOf(id)) {
+      add('condition-later', `${me} depends on '${source.label}' which is now below it.`);
+    } else if (!allowedOps(source.type).includes(c.op)) {
+      add('condition-op', `${me} uses a rule that '${source.label}' cannot give.`);
+    } else if (c.op !== 'given') {
+      const values = c.values ?? [];
+      if (values.length === 0) add('condition-values', `${me} has a condition with no choice selected.`);
+      else if (values.some((v) => !source.options?.some((o) => o.id === v))) {
+        add('condition-option', `${me} waits for a choice of '${source.label}' that no longer exists.`);
+      }
+    }
+  }
+  return problems;
+}
