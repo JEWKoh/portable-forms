@@ -212,6 +212,7 @@ Done when: every F-ID of Part 5 has a scenario and a passing test, the checks na
 
 - File or photo upload, picture choice, drawn signature. That makes 23 inputs.
 - Files are kept apart from the answers, in a folder or S3-compatible storage. The answer holds only the id. The real type, size and number are checked. Names are random, and a file is never run or shown as a page.
+- A drawn signature and a signature on paper are not the same in law, and the rules differ by place. The Add question help line says "A picture of a signature", and the editor notice tells the designer to ask about the law of their place. The form never says that it is a legal signature (forms.md).
 
 ### Part 7: More databases and embedding
 
@@ -228,6 +229,14 @@ One step with its own pull request, before Part 8, so that Part 8 checks it too.
 - It needs one new address in `openapi.yaml` that lists the answers of all forms with a cursor, for every database.
 - There is no login, so it follows the rule of the Responses page: only for the owner on this computer. SECURITY.md says that it needs a login before the server is opened to a network.
 - The Responses page of a form stays. Other improvements of the screens are listed here when the owner decides them.
+
+Candidates from forms.md of framework 3.1.0, decided by the owner when this step is written, none of them promised:
+
+- A date that people know, such as a birthday, typed as day, month and year, with the calendar as a help. The date of Part 3 is a box `YYYY-MM-DD` with a calendar button (D-48).
+- A notice in the editor that a slider is hard to set and a number box is better for an exact value.
+- An editor hint to offer "I do not know" or "Does not apply" where that can be true.
+- The same visible count of mistakes and way to the first one on the one-page fill page.
+- A check of each warning about weak questions from forms.md ("Tools that build forms"). Publishing already refuses a question with no text, a choice with fewer than two options and several broken conditions (`packages/core/src/publish.ts`, `packages/core/src/conditions.ts`). Only these are still open: options with the same text, and a condition that can never be true for a reason those checks do not see.
 
 ### Part 8: Security hardening
 

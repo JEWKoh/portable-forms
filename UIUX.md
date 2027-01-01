@@ -110,6 +110,7 @@ Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
 - Scan review (Part 4): it is an edit screen with few fields, so a field is checked when it is left and only fields that were visited, as in D-53. The marks "Please check" stay visible with words and not only colour. The page says how many marks are left.
 - Fill screens of Part 5 (D-63): for a form filled once, mistakes show on Next and on Send, not on leaving the field. That is "ours" in forms.md. Two studies with 77 and 90 people (measured) found that checking on leaving left the most mistakes. The editor and the scan review keep checking on leaving a visited field (D-53). A long page shows the count of mistakes and the way to the first one.
 - Back never checks and never loses anything. The progress is written as "Step 2 of 4" only when it is true, counting what is left for this person. There is no time limit. After sending, the page says that it worked and what happens next.
+- The items listed under "Candidates from forms.md" in the UI and UX step of SPEC.md, and the differences in D-66, are not yet rules. Until the owner decides them, the screens of Parts 1 to 3 stay as built.
 
 ## Colour and type
 

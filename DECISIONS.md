@@ -359,3 +359,8 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: WCAG 2.2 3.3.4 asks that legal, financial or stored data can be checked, corrected or taken back. The check is the Page before sending (F-RVW-01). Correction and withdrawal after sending are not offered, because there is no account to prove whose answer it is. The designer can delete a response (J-7).
 - Options: an edit link sent at the end (needs a secret link that the person must keep, stored as a token, and threat work in Part 8); a request to take the answer back, sent to the designer (there is no channel); nothing after sending (chosen).
 - Why: security and smaller change. Cost: a wrong phone number stays until the designer deletes it, and a form with personal data should say how to ask the designer. SECURITY.md is not changed here. Part 8 reviews it.
+
+### D-66: Differences of the built Parts 1 to 3 from forms.md are kept until the UI and UX step
+- Decided: the differences listed as candidates in the UI and UX step of SPEC.md stay as built (the date typed as YYYY-MM-DD, the slider without a notice, no "I do not know" hint, no visible count of mistakes on the fill page, and the warnings about weak questions that publishing does not check yet). The rule of forms.md for each is advised or ours, not measured. The owner decides each in the UI and UX step.
+- Options: change them in Part 4 (mixes new work with reopened Parts); change them now on their own (a new piece of work outside the asked scope); keep them and list them (chosen).
+- Why: smaller change, because Parts 1 to 3 have tests and reviews. Cost: until then the date is typed in the ISO form, and a slider is offered where a number box may fit better.
