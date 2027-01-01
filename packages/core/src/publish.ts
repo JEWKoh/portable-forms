@@ -3,7 +3,7 @@ import { findProblems } from './conditions.js';
 import { checkForm } from './format/validate.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import type { Problem } from './errors.js';
-import { isUnnamedOption, MIN_OPTIONS, UNNAMED_QUESTION, type Form, type FrozenName, type Version } from './format/types.js';
+import { isUnnamedOption, MIN_OPTIONS, UNNAMED_QUESTION, type Form, type FrozenName, type Question, type Version } from './format/types.js';
 import { jsonSchemaFor } from './answer.js';
 
 function clone<T>(value: T): T {
@@ -68,6 +68,18 @@ export function unfinished(form: Form): Problem[] {
     }
     return found;
   });
+}
+
+export interface UnfinishedField {
+  field: string;
+  rule: 'unnamed' | 'options-few' | 'options-unnamed';
+  message: string;
+}
+
+/** Placeholder so that the tests of F-QST-09 compile. The real check comes with the next change. */
+export function unfinishedFields(question: Question): UnfinishedField[] {
+  void question;
+  return [];
 }
 
 /** Closing needs a published form. */

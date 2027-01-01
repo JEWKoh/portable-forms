@@ -258,7 +258,9 @@ test('T-SEC-010: text that looks like code stays text in every other input and o
   await page.getByLabel('Earliest day', { exact: true }).fill(LINK);
   await expect(page.locator('.limits .error')).toHaveText('The earliest must be a real day like 2024-02-29.');
   await nothingRan(page, 'editor limits');
-  await backToList(page);
+  // A refused limit keeps the question open (F-QST-09). The refused number is not saved, so a reload shows the list.
+  await settled(page);
+  await page.reload();
   await addQuestion(page, 'Time', OPERATOR);
   await addQuestion(page, 'Date and time', SVG);
   await addQuestion(page, 'Ranking', SQL, { options: [SCRIPT, IMAGE] });

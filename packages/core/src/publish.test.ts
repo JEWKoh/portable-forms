@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
 import type { Form, Question, Version } from './format/types.js';
 import { checkForm } from './format/validate.js';
-import { closeForm, publishForm } from './publish.js';
+import { closeForm, publishForm, unfinished, unfinishedFields } from './publish.js';
 import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
 
 const NOW = '2027-01-01T10:00:00.000Z';
@@ -32,6 +32,49 @@ describe('publish', () => {
     const form = withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Untitled question', dataName: 'untitled_question' }));
     const done = publishForm(form, '2027-01-02T10:00:00.000Z');
     expect(done).toMatchObject({ ok: false, code: 'E_VALIDATION', problems: [{ path: 'q-000002', rule: 'unnamed', message: 'Question 2 has no text yet.' }] });
+  });
+
+  it('T-QST-021: unfinishedFields names each missing field of one question with its sentence', () => {
+    const options = (...labels: string[]) => labels.map((label, i) => ({ id: `opt-x-000${i}`, value: `v${i}`, label }));
+    const named = question('q-000001', { type: 'radio', label: 'Will you come?', dataName: 'come', options: options('Yes', 'No') });
+    expect(unfinishedFields(named)).toEqual([]);
+
+    const bare = question('q-000001', { label: 'Untitled question', dataName: 'untitled_question' });
+    expect(unfinishedFields(bare)).toEqual([{ field: 'label', rule: 'unnamed', message: 'Give this question a text before you publish.' }]);
+
+    // Two options: the empty one says that two are needed.
+    const two = question('q-000001', { type: 'radio', label: 'Untitled question', dataName: 'untitled_question', options: options('Yes', 'Option 2') });
+    expect(unfinishedFields(two)).toEqual([
+      { field: 'label', rule: 'unnamed', message: 'Give this question a text before you publish.' },
+      expect.objectContaining({ field: 'option:opt-x-0001', message: 'Fill in this option. At least 2 are needed.' }),
+    ]);
+
+    // More than two: the empty one may be removed, and every empty one is named.
+    const three = question('q-000001', { type: 'checkboxes', label: 'Toppings', dataName: 'toppings', options: options('Option 1', 'Ham', 'Option 3') });
+    expect(unfinishedFields(three)).toEqual([
+      expect.objectContaining({ field: 'option:opt-x-0000', message: 'Fill in this option or remove it.' }),
+      expect.objectContaining({ field: 'option:opt-x-0002', message: 'Fill in this option or remove it.' }),
+    ]);
+
+    // Fewer than two options: one entry for the whole list.
+    const few = question('q-000001', { type: 'dropdown', label: 'Country', dataName: 'country', options: options('Peru') });
+    expect(unfinishedFields(few)).toEqual([{ field: 'options', rule: 'options-few', message: 'Add at least 2 options.' }]);
+  });
+
+  it('T-QST-021: unfinished(form) gives the same rules and sentences as before, and the same places', () => {
+    const options = (...labels: string[]) => labels.map((label, i) => ({ id: `opt-x-000${i}`, value: `v${i}`, label }));
+    const form = withQuestions(
+      emptyForm(),
+      question('q-000001', { label: 'Untitled question', dataName: 'untitled_question' }),
+      question('q-000002', { type: 'radio', label: 'Will you come?', dataName: 'come', options: options('Yes', 'Option 2') }),
+      question('q-000003', { type: 'checkboxes', label: 'Toppings', dataName: 'toppings', options: options('Cheese', 'Ham', 'Option 3') }),
+      question('q-000004', { label: 'Your name', dataName: 'your_name' }),
+    );
+    expect(unfinished(form)).toEqual([
+      { path: 'q-000001', rule: 'unnamed', message: 'Question 1 has no text yet.' },
+      { path: 'q-000002', rule: 'options-few', message: 'Question 2 needs at least 2 options.' },
+      { path: 'q-000003', rule: 'options-unnamed', message: 'Question 3 has an option without a text.' },
+    ]);
   });
 
   it('freezes a version: number 1, a copy of the form, a schema', () => {

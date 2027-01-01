@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openLimits, openQuestion, publish, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openLimits, openQuestion, publish, settled, unique } from './support';
 
 const WORDS = [
   ['Short text', 'One line, such as a name'],
@@ -41,7 +41,9 @@ test('T-ADD-004: a row is chosen with the keyboard, and a tap on its help line a
   await page.keyboard.press('Enter');
   await expect(page.locator('section.panel .tag')).toHaveText('Email');
   await expect(page.getByLabel('Question', { exact: true })).toBeFocused();
-  await backToList(page);
+  // The new question has no text, so Back stays (F-QST-09). The draft is saved, and a reload shows the list.
+  await settled(page);
+  await page.reload();
 
   await page.getByRole('button', { name: 'Add question' }).click();
   await page.locator('.kind-help', { hasText: 'People pick one answer' }).click();
