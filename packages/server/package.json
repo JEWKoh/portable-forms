@@ -7,7 +7,10 @@
   "main": "./dist/index.js",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
+    "migrate": "node dist/cli.js migrate",
+    "test": "vitest run --root ../.. packages/server"
   },
   "dependencies": {
     "@portable-forms/core": "0.0.0",

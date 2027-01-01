@@ -1,3 +1,4 @@
+import { request } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { createMemoryBackend, StepError, type Backend } from './backend.js';
 import { startServer } from './start.js';
@@ -20,8 +21,16 @@ describe('starting the server', () => {
       const res = await fetch(`http://127.0.0.1:${port}/api/health`);
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ status: 'ok', step: 1 });
-      const foreign = await fetch(`http://127.0.0.1:${port}/api/health`, { headers: { host: 'evil.example' } });
-      expect(foreign.status).toBe(403);
+      // fetch does not let a program set Host, so this request is made with node:http.
+      const foreign = await new Promise<number>((resolve, reject) => {
+        const req = request({ host: '127.0.0.1', port, path: '/api/health', headers: { host: 'evil.example' } }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        });
+        req.on('error', reject);
+        req.end();
+      });
+      expect(foreign).toBe(403);
     } finally {
       await server.close();
     }

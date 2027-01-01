@@ -27,7 +27,7 @@ describe('database steps', () => {
   });
 
   it('T-STO-006: the message holds no connection string or stack', async () => {
-    const error = await assertStep(fake(0)).catch((e: unknown) => e as Error);
+    const error = (await assertStep(fake(0)).then(() => new Error('no error'), (e: unknown) => e)) as Error;
     expect(error.message).not.toMatch(/postgres:|mongodb:|\bat \S+\.ts/);
   });
 });
