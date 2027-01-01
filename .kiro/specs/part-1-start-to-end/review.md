@@ -68,3 +68,14 @@ Each fix came after a test commit that failed for the named reason.
 | 6. Rate limit and retries | No code change. A test shows 20 retries of one answer at the default limit of 60 all pass. Retries count like other requests on purpose, so a client cannot bypass the limit by repeating. The shared counter behind a proxy stays an open Optional item. |
 | 7. Orphan answer on delete | Fixed on the server and on the device. The delete removes the form first. The answer route checks for the form again after writing and removes its own answer when the form is gone. |
 | 8. Outside source named, README process text | Fixed. The wording is neutral, the README status line and Preview section are gone (113 lines). |
+
+## Answer to review v2 (2027-01-01)
+
+Each fix came after a test commit that failed for the named reason.
+
+| Issue | Result |
+|---|---|
+| 1. Delete cannot be retried | Fixed on the server and on the device. The form is still deleted first, so a late answer finds no form. A repeated `DELETE` on a missing form now sweeps the answers and versions that are left and returns 204. It returns `E_NOT_FOUND` only when nothing was left. Tests let `delete('answers', ...)` fail once and then repeat the request. `openapi.yaml` says so. |
+| 2. Frozen name only against the latest version | Fixed. `frozenNameProblemsOf` in the core compares with every published version, and both backends use it. A question removed in version 2 and added again under another name is refused with `items.<id>.dataName`. |
+| 3. Device build under the meta policy unverified | Test added. The device journey records `securitypolicyviolation` events and console messages and expects none. It has not run, see issue 4. |
+| 4. DB and e2e suites unrun | Not fixable here. No database or browser is available in this environment. One green `db-tests` and one green `e2e` job, including the two device assertions, stay a condition for the merge. |
