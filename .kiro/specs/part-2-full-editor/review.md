@@ -69,3 +69,22 @@ The e2e specs were not part of these runs, because no browser can start here. Th
 ## Open after this review
 
 Kept in `PROGRESS.md`: the results of the e2e job of this branch (layout at 720 px, focus rings, axe on new screens), the carried Optional items, and the new Optional items above that the limit of ten lines allows.
+
+## Round 2: the outside review of 2027-01-01
+
+Nine issues were raised. Item 1 blocked the merge.
+
+| # | Issue | Result |
+|---|---|---|
+| 1 | The first history entry of a form made before Part 2 was diffed against nothing, so its words said "2 questions added" and its Part 1 state was never kept | Fixed. `recordHistory` takes `before`, the form as stored before the write. When the form has no entry, that state is written first as a closed edit entry ("State before the history began", dated by the last save of the form), and the new entry is made against it. Server and device pass `before` on save, publish and restore. Tests T-HIS-011 (server, device on memory and on IndexedDB) were written first and failed (6 failures in the test commit); T-HIS-004 on a Part 1 form now expects two entries instead of one, because its old expectation was the defect. See D-36 |
+| 2 | Prune read every entry of the form on every save | Fixed in part. Prune runs only when an entry was created, so a coalesced autosave (the common case) reads the two newest entries only. A save that starts a new entry still reads all entries. Listing without snapshots needs a change to the store interface, which Part 2 keeps at five methods (D-26). Left open as a known cost |
+| 3 | The count of an answer limit reads up to `maxAnswers` answers on public paths, and the public GET has no rate limit | Not fixed. A count query needs a new method on the store interface and a change in the PostgreSQL and MongoDB stores that cannot be run here. It is bounded (10 pages of 1000 at the largest limit) and only forms that set a limit pay it. Listed in PROGRESS.md |
+| 4 | Restore replaces the closing date and limit without saying so | Fixed in the words. The warning now reads "This replaces the draft, including its closing date and answer limit. Published versions and answers stay. You can go back from the history." The behaviour stays, because F-HIS-01 R3 puts both in the snapshot, and the restore can itself be undone from the history. UIUX.md, the web test and the e2e journey carry the new text |
+| 5 | A retry of a refused answer can get 200 for an answer that is then deleted | Not fixed, not reproduced. The window is between the create and the delete of the loser. A fix needs a marker on the answer, which changes the stored shape. Listed |
+| 6 | Mongo `seq` from a per-process clock | Not fixed. It needs two processes and a MongoDB, neither is available here. The contract test runs in CI |
+| 7 | The device has no counter of failed history writes | Accepted. The browser has no log, and F-HIS-01 R5 asks for a count only where a log exists. Listed |
+| 8 | `ID_PATTERN` no longer accepts ids that start with `__` | Not checked against stored data, because no data is here. Ids come from `newId`, which never makes one, and Part 1 forms built by the designer used the same generator. Listed |
+| 9 | E2E specs not run | Unchanged. The CI `e2e` job decides. The changed warning text was updated in `e2e/tests/journeys.ts` |
+
+Run at the fix commit: `npm run check` (typecheck, lint, both builds, 912 tests passed and 60 skipped, both check scripts) and `npm audit --audit-level=high` (0 vulnerabilities). Not run: Playwright, PostgreSQL, MongoDB.
+

@@ -205,3 +205,9 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: the list has Add section and, for each section, Edit (rename, Delete section which keeps the questions, Delete section and its questions after a count is shown), and Up, Down and Move like a question. Open and closed sections and the section being edited are state of the screen and are not in the form, so they change no revision and no history entry.
 - Options: only open and close, and sections made by import (a designer could not make a section in the editor); a separate screen for sections (one more place to keep in step with the list).
 - Why: correctness of the journey. Part 2 promises sections, and nothing else in the list could make one.
+
+### D-36: A form without history keeps its stored state first
+- Decided: when a write (save, publish or restore) reaches a form that has no history entry, `recordHistory` first writes the stored form, as it was before the write, as a closed edit entry with the words "State before the history began", dated by the form's last save. The entry of the write is made against it. The server and the device pass the form they read before the write.
+- Options: diffing against the form read before the write without keeping it (the words are right, but the Part 1 state is lost); a migration that writes one entry for every stored form (touches every form at upgrade and runs differently on two stores); a new entry kind (changes the contract for one label).
+- Why: correctness. The history is the way back (F-RST-01), and the first edit of a form made before Part 2 would have been a one-way step. Cost: one extra entry on the first write of such a form. If the write of the change fails after the baseline, the next write finds the baseline and goes on.
+

@@ -123,7 +123,7 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 ### F-HIS-04: The list   (Part 2)
 
 - R1. WHEN the designer opens the history THE system SHALL list entries newest first, each with the time, the summary, and for a publish entry its version number. The list is paged like the others.
-- R2. A form made with Part 1 SHALL open with an empty history. The first save adds the first entry.
+- R2. A form made with Part 1 SHALL open with an empty history. The first write (save, publish or restore) adds two entries: the stored state as it was, in the words "State before the history began" and dated by the last save of the form, and then the change, whose words are made against that state.
 - R3. WHEN there are no entries THE screen SHALL say "No changes are kept yet."
 
 ### F-HIS-05: Look at an older state   (Part 2)

@@ -166,7 +166,7 @@ Compare has no route: the client reads two entries (or one entry and the form) a
 - PostgreSQL `migrations/postgres/0002-create-history.sql`: table `pf_history` with the same columns and the same index as `pf_answers` (`id text collate "C" primary key`, `form_id`, `revision`, `created_seq bigint generated always as identity unique`, `created_at`, `doc jsonb`), index `(form_id, created_seq desc)`.
 - MongoDB `migrations/mongo/0002-history.json`: collection `pf_history`, indexes `seq` and `formId, seq`, as for answers.
 - The two stores add `history: 'pf_history'` to their collection map. The memory store needs nothing. IndexedDB gets a new object store in a database version bump (`onupgradeneeded` adds `pf_history`, existing stores stay).
-- The expected step of the server becomes 2. A database on step 1 is refused at start, as in Part 1 (D-10). A form made with Part 1 opens with an empty history.
+- The expected step of the server becomes 2. A database on step 1 is refused at start, as in Part 1 (D-10). A form made with Part 1 opens with an empty history. Its first write keeps the stored state as an entry first (`recordHistory` option `before`), so the write can be undone.
 - The shared contract suite (`packages/core/src/testing/contract.ts`) runs its checks for `history` too (T-HIS-010).
 
 ## 7. The form page (D-28)
