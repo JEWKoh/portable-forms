@@ -4,6 +4,7 @@ import type { InputHandler } from './types.js';
 export const radio: InputHandler = {
   type: 'radio',
   hasOptions: true,
+  isList: false,
   isShape: (value) => typeof value === 'string',
   normalise: (value) => ((value as string) === '' ? undefined : (value as string)),
   schema: (q) => ({ type: 'string', enum: (q.options ?? []).map((o) => o.value) }),

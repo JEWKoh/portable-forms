@@ -1,15 +1,16 @@
 import type { Problem } from './errors.js';
-import { getQuestion, optionValues, orderedQuestionIds } from './format/access.js';
+import { getQuestion, optionsOf, optionValues, orderedQuestionIds } from './format/access.js';
 import type { Condition, Form, InputType, Question } from './format/types.js';
+import { INPUT_HANDLERS } from './inputs/index.js';
 
-/** Answers by data name. Text for text, email and radio (an option value for radio), a list of option values for checkboxes. */
+/** Answers by data name. Text for the inputs with one value (an option value for a choice), a list of option values for checkboxes. */
 export type Answers = Record<string, string | string[]>;
 
 type Op = Condition['op'];
 
 /** The rules a designer may choose for a question as the source of a condition. Text offers only "given". */
 export function allowedOps(type: InputType): Op[] {
-  return type === 'radio' || type === 'checkboxes' ? ['oneOf', 'noneOf', 'given'] : ['given'];
+  return INPUT_HANDLERS[type].hasOptions || type === 'yesNo' || type === 'rating' ? ['oneOf', 'noneOf', 'given'] : ['given'];
 }
 
 function valueOf(answers: Answers, dataName: string): string | string[] | undefined {
@@ -86,7 +87,7 @@ export function describeCondition(form: Form, question: Question): string | unde
   if (!c) return undefined;
   const source = getQuestion(form, c.questionId);
   if (!source) return undefined;
-  const labels = (c.values ?? []).map((v) => source.options?.find((o) => o.id === v)?.label ?? v);
+  const labels = (c.values ?? []).map((v) => optionsOf(source)?.find((o) => o.id === v)?.label ?? v);
   const head = `If "${source.label}" is`;
   if (c.op === 'given') return `${head} given`;
   if (c.op === 'oneOf') return labels.length === 1 ? `${head} ${labels[0]}` : `${head} one of ${labels.join(', ')}`;
@@ -115,7 +116,7 @@ export function findProblems(form: Form): Problem[] {
     } else if (c.op !== 'given') {
       const values = c.values ?? [];
       if (values.length === 0) add('condition-values', `${me} has a condition with no choice selected.`);
-      else if (values.some((v) => !source.options?.some((o) => o.id === v))) {
+      else if (values.some((v) => !optionsOf(source)?.some((o) => o.id === v))) {
         add('condition-option', `${me} waits for a choice of '${source.label}' that no longer exists.`);
       }
     }

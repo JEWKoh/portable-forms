@@ -12,6 +12,8 @@ export * from './editor/commands.js';
 export * from './editor/sections.js';
 export * from './editor/move.js';
 export * from './editor/typeChange.js';
+export * from './editor/suggest.js';
+export * from './format/inputLimits.js';
 export * from './editor/copyForm.js';
 export * from './editor/history.js';
 export * from './editor/autosave.js';

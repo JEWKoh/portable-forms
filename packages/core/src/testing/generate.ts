@@ -1,6 +1,6 @@
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { visibleItems, type Answers } from '../conditions.js';
-import { orderedQuestionIds, getQuestion } from '../format/access.js';
+import { orderedQuestionIds, getQuestion, optionsOf } from '../format/access.js';
 import type { Condition, Container, Form, InputType, Item, Option, Question } from '../format/types.js';
 import { FORMAT_VERSION } from '../format/migrate.js';
 
@@ -18,7 +18,7 @@ function prng(seed: number): () => number {
 
 type Random = () => number;
 
-const TYPES: InputType[] = ['shortText', 'longText', 'email', 'radio', 'checkboxes'];
+const TYPES: InputType[] = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree'];
 
 /** A whole number from 0 to n - 1. */
 function below(r: Random, n: number): number {
@@ -43,7 +43,7 @@ function makeOptions(r: Random, index: number): Option[] {
 function makeCondition(r: Random, earlier: Question[]): Condition | undefined {
   if (earlier.length === 0 || r() >= 0.35) return undefined;
   const source = earlier[below(r, earlier.length)] as Question;
-  const options = source.options ?? [];
+  const options = optionsOf(source) ?? [];
   if (options.length === 0 || r() < 0.2) return { questionId: source.id, op: 'given' };
   const chosen = options.filter(() => r() < 0.5);
   const values = (chosen.length > 0 ? chosen : [options[0] as Option]).map((o) => o.id);
@@ -57,7 +57,14 @@ function makeQuestion(r: Random, index: number, names: Set<string>, earlier: Que
   names.add(dataName);
   const q: Question = { id: `q-${pad(index)}`, kind: 'question', type, label, required: r() < 0.4, dataName };
   if (r() < 0.3) q.help = `Help for question ${index}`;
-  if (type === 'radio' || type === 'checkboxes') q.options = makeOptions(r, index);
+  if (type === 'radio' || type === 'checkboxes' || type === 'dropdown') q.options = makeOptions(r, index);
+  if (type === 'rating' && r() < 0.6) q.stars = 3 + below(r, 8);
+  if (type === 'number' && r() < 0.7) {
+    if (r() < 0.5) q.unit = 'SGD';
+    q.decimals = below(r, 4);
+    q.min = String(-below(r, 20));
+    q.max = String(50 + below(r, 100));
+  }
   if (type === 'checkboxes' && r() < 0.4) {
     const count = q.options?.length ?? 1;
     q.minChoices = 1 + below(r, count);
@@ -125,7 +132,16 @@ function pickSome(r: Random, values: string[], least: number, most: number): str
 function valueFor(r: Random, q: Question, n: number): string | string[] {
   const values = (q.options ?? []).map((o) => o.value);
   if (q.type === 'email') return `user${n}@example.org`;
-  if (q.type === 'radio') return values[below(r, values.length)] as string;
+  if (q.type === 'phone') return `+65 6${String(100000 + below(r, 899999)).replace(/(\d{3})(\d{3})/, '$1-$2')}`;
+  if (q.type === 'url') return `https://example.org/page${n}?x=${below(r, 100)}`;
+  if (q.type === 'number') {
+    const low = q.min === undefined ? 0 : Number(q.min);
+    return (low + below(r, 30)).toFixed(q.decimals ?? 0);
+  }
+  if (q.type === 'yesNo') return r() < 0.5 ? 'yes' : 'no';
+  if (q.type === 'rating') return String(1 + below(r, q.stars ?? 5));
+  if (q.type === 'agree') return 'true';
+  if (q.type === 'radio' || q.type === 'dropdown') return values[below(r, values.length)] as string;
   if (q.type === 'checkboxes') return pickSome(r, values, q.minChoices ?? 1, q.maxChoices ?? values.length);
   if (q.type === 'longText') return `Line one ${n}\nLine two ${below(r, 1000)}`;
   return `Answer ${n} ${below(r, 1000)}`;

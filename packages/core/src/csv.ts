@@ -30,7 +30,7 @@ function textOf(q: Question | undefined, value: string | string[] | undefined): 
   if (value === undefined) return '';
   if (!q) return Array.isArray(value) ? value.join('; ') : value;
   const handler = handlerFor(q.type);
-  const one = (v: string): string => handler.render(q.type === 'checkboxes' ? [v] : v, q);
+  const one = (v: string): string => handler.render(handler.isList ? [v] : v, q);
   return Array.isArray(value) ? value.map(one).join('; ') : one(value);
 }
 

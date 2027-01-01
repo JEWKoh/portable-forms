@@ -6,6 +6,7 @@ export function textHandler(type: InputType, maxLength: number, extra: JsonSchem
   return {
     type,
     hasOptions: false,
+    isList: false,
     isShape: (value) => typeof value === 'string',
     normalise: (value) => {
       const text = (value as string).trim();

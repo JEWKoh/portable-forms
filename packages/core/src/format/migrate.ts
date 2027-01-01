@@ -2,7 +2,7 @@ import { CoreError, fail, failWith, ok, type Result } from '../errors.js';
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import type { Form } from './types.js';
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 type Doc = Record<string, unknown>;
 
@@ -63,7 +63,12 @@ function v1ToV2(doc: Doc): Doc {
   return { ...doc, formatVersion: 2 };
 }
 
-export const MIGRATION_STEPS: MigrationSteps = { 0: v0ToV1, 1: v1ToV2 };
+/** Every addition of format 3 is optional (the simple inputs and their settings), so a form of format 2 is valid as it is (D-45). */
+function v2ToV3(doc: Doc): Doc {
+  return { ...doc, formatVersion: 3 };
+}
+
+export const MIGRATION_STEPS: MigrationSteps = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3 };
 
 /**
  * Brings a stored or received form to the current format, one step at a time.
