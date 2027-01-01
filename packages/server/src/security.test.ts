@@ -116,6 +116,31 @@ describe('what reaches the database', () => {
     expect((await store.list('answers', { limit: 10 })).items).toEqual([]);
   });
 
+  it('T-SEC-011: an object, a list or a number in the place of a text is refused, so no database operator gets in', async () => {
+    const { app, store } = await makeApp();
+    const created = await createForm(app, formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' }), question('q-aaaa-0002', { type: 'email', dataName: 'mail' })]));
+    await publish(app, FORM, created.revision);
+    // Refused by a rule, not by a fault of the server.
+    const refused = (status: number): boolean => status >= 400 && status < 500;
+    const send = (body: unknown) => call(app, 'POST', `/api/public/forms/${FORM}/answers`, { raw: JSON.stringify(body) });
+    for (const value of [{ $gt: '' }, { $ne: null }, { $where: 'sleep(1000)' }, [{ $gt: '' }], ['a'], 1, true, { toString: 'x' }]) {
+      for (const key of ['name', 'mail']) expect((await send({ id: id(1), version: 1, values: { [key]: value } })).status, JSON.stringify(value)).toSatisfy(refused);
+      expect((await send({ id: value, version: 1, values: { name: 'Ann' } })).status, JSON.stringify(value)).toSatisfy(refused);
+    }
+    for (const key of ['$where', '__proto__', 'constructor', 'name.$gt', 'unknown']) expect((await send(JSON.parse(`{"id":"${id(1)}","version":1,"values":{"${key}":"x"}}`))).status, key).toSatisfy(refused);
+    expect((await store.list('answers', { limit: 10 })).items).toEqual([]);
+    for (const path of ['%7B%22$gt%22:%22%22%7D', "x'%20OR%20'1'='1", '$where', '..%2F..%2Fetc%2Fpasswd']) expect((await call(app, 'GET', `/api/forms/${path}`)).status, path).toSatisfy(refused);
+  });
+
+  it('T-SEC-011: text that looks like a command is stored letter by letter', async () => {
+    const { app, store } = await makeApp();
+    const created = await createForm(app, formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]));
+    await publish(app, FORM, created.revision);
+    const text = "Robert'); DROP TABLE pf_answers;-- <script>alert(1)</script> {\"$gt\":\"\"} 5 < 7 & \"ok\"";
+    expect((await call(app, 'POST', `/api/public/forms/${FORM}/answers`, { raw: JSON.stringify({ id: id(1), version: 1, values: { name: text } }) })).status).toBe(201);
+    expect((await store.list('answers', { limit: 10 })).items[0]?.doc).toMatchObject({ values: { name: text } });
+  });
+
   it('T-SEC-006: a body over 256 KiB gives 413 E_BODY_TOO_LARGE', async () => {
     const spy = spyStore(createMemoryStore());
     const { app } = await makeApp({ store: spy.store });
