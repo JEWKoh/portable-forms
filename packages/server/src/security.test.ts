@@ -157,6 +157,16 @@ describe('what reaches the database', () => {
     expect((await post(61)).status).toBe(201);
   });
 
+  it('T-SEC-006: twenty retries of one answer after a lost connection are not throttled at the default limit', async () => {
+    const { app, store } = await makeApp();
+    const created = await createForm(app, formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]));
+    await publish(app, FORM, created.revision);
+    const post = () => call(app, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(1), version: 1, values: { name: 'Ann' } } });
+    expect((await post()).status).toBe(201);
+    for (let n = 1; n <= 20; n++) expect((await post()).status, `retry ${n}`).toBe(200);
+    expect((await store.list('answers', { limit: 100 })).items).toHaveLength(1);
+  });
+
   it('T-SEC-006: the form routes of the designer are not rate limited', async () => {
     const { app } = await makeApp({ config: { rateLimit: { max: 2, windowMs: 60_000 } } });
     for (let n = 0; n < 5; n++) expect((await call(app, 'GET', '/api/forms')).status).toBe(200);
