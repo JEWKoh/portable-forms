@@ -653,6 +653,48 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await store.list('answers', { limit: 10, formId: form.id })).items).toHaveLength(1);
   });
 
+  it('T-CPY-001: a copy names the title of the old form in its entry, a form opened from a file says so, and a gone source has neutral words', async () => {
+    const { form } = buildForm('Event feedback', [{ label: 'Main dish' }]);
+    await backend.createForm(form);
+    const copy = { ...form, id: 'form-copy-0001', title: 'Copy of Event feedback' };
+    await backend.createForm(copy, { kind: 'copy', from: form.id });
+    const gone = { ...form, id: 'form-copy-0002' };
+    await backend.createForm(gone, { kind: 'copy', from: 'form-missing-1' });
+    const file = { ...form, id: 'form-file-0001' };
+    await backend.createForm(file, { kind: 'import' });
+    const first = async (id: string) => (await backend.listHistory(id)).items[0];
+    expect(await first(copy.id)).toMatchObject({ kind: 'copy', summary: ['Copied from Event feedback'] });
+    expect(await first(gone.id)).toMatchObject({ kind: 'copy', summary: ['Copied from another form'] });
+    expect(await first(file.id)).toMatchObject({ kind: 'import', summary: ['Opened from a file'] });
+    await backend.createForm(file, { kind: 'import' });
+    expect((await backend.listHistory(file.id)).items).toHaveLength(1);
+  });
+
+  it('T-CLS-004: a form closed by its date says the date, a form closed by hand or by the limit does not', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm({ ...form, closesAt: '2030-01-01T10:00:30.000Z', maxAnswers: 1 });
+    const live = await backend.publishForm(form.id, made.revision);
+    expect(await backend.getPublicForm(form.id)).toMatchObject({ status: 'published', closesAt: '2030-01-01T10:00:30.000Z' });
+    clock += 60_000;
+    expect(await backend.getPublicForm(form.id)).toMatchObject({ status: 'closed', closedReason: 'date', closesAt: '2030-01-01T10:00:30.000Z' });
+    await backend.saveForm({ ...live, closesAt: '2040-01-01T10:00:30.000Z' }, live.revision);
+    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } });
+    const full = await backend.getPublicForm(form.id);
+    expect(full).toMatchObject({ status: 'closed', closedReason: 'limit' });
+    expect(full.closesAt).toBeUndefined();
+  });
+
+  it('T-CSV-001: a frozen version can be read for the CSV, and an unknown one is not found', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    await backend.publishForm(form.id, made.revision);
+    const version = await backend.getVersion(form.id, 1);
+    expect(version).toMatchObject({ formId: form.id, version: 1 });
+    expect(version.form.closesAt).toBeUndefined();
+    expect((await failure(backend.getVersion(form.id, 2))).code).toBe('E_NOT_FOUND');
+    expect((await failure(backend.getVersion('form-missing-1', 1))).code).toBe('E_NOT_FOUND');
+  });
+
   it('T-CLS-001: a draft is still not published, whatever the limit says', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     await backend.createForm({ ...form, maxAnswers: 1 });
