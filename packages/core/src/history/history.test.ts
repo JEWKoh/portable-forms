@@ -3,7 +3,7 @@ import { editForm, editQuestion } from '../editor/commands.js';
 import type { Form, Question } from '../format/types.js';
 import { publishForm } from '../publish.js';
 import { createMemoryStore } from '../store/memory.js';
-import { counter, emptyForm, question, surveyForm, withQuestions } from '../testing/fixtures.js';
+import { counter, emptyForm, formWithCount, question, surveyForm, withQuestions } from '../testing/fixtures.js';
 import {
   COALESCE_MS,
   entriesToDelete,
@@ -324,5 +324,27 @@ describe('recording in a store', () => {
     const stale = { ...store, replace: () => Promise.resolve({ ok: false as const, reason: 'conflict' as const }) };
     await recordHistory(stale, base().id, relabelled(base(), 'Two'), 'edit', { now: at(1), ids });
     expect(await all(store)).toHaveLength(2);
+  });
+});
+
+describe('volume', () => {
+  it('T-TEC-14: 1,000 saves an hour apart keep 50 other entries and the publish entries', async () => {
+    const store = createMemoryStore();
+    const ids = counter('entry');
+    await recordHistory(store, base().id, base(), 'publish', { now: at(0), version: 1, ids });
+    for (let n = 1; n <= 1000; n++) await recordHistory(store, base().id, relabelled(base(), `Label ${n}`), 'edit', { now: at(n * 60), ids });
+    const list = (await store.list('history', { limit: 1000, formId: base().id })).items.map((r) => r.doc as HistoryEntry);
+    expect(list.filter((e) => e.kind === 'edit')).toHaveLength(50);
+    expect(list.filter((e) => e.kind === 'publish')).toHaveLength(1);
+  }, 30000);
+
+  it('T-PERF-002: recording a form of 100 questions takes under 50 ms', async () => {
+    const store = createMemoryStore();
+    const ids = counter('entry');
+    const big = formWithCount(100);
+    await recordHistory(store, big.id, big, 'edit', { now: at(0), ids });
+    const started = performance.now();
+    for (let n = 1; n <= 20; n++) await recordHistory(store, big.id, { ...big, title: `Title ${n}` }, 'edit', { now: at(0, n), ids });
+    expect((performance.now() - started) / 20).toBeLessThan(50);
   });
 });

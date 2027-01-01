@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findParent } from '../format/access.js';
 import type { Container, Form } from '../format/types.js';
 import { emptyForm, question, ROOT_ID, withQuestions, withSection } from '../testing/fixtures.js';
+import { randomForm } from '../testing/generate.js';
 import { moveQuestion } from './commands.js';
 import { moveItem, possiblePlaces, type Place } from './move.js';
 
@@ -189,5 +190,32 @@ describe('possiblePlaces', () => {
     expect(list(up, 'sect-000001')).toEqual(['q-000002', 'q-000003', 'q-000004']);
     const down = must(moveItem(form, 'q-000004', { containerId: 'sect-000002', index: 0 }));
     expect(list(down, 'sect-000002')).toEqual(['q-000004', 'q-000005']);
+  });
+});
+
+describe('possiblePlaces on generated forms', () => {
+  it('T-MOV-002: for 40 seeded forms and every item the places are exactly those that moveItem accepts', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const form = randomForm(seed);
+      for (const item of Object.values(form.items)) {
+        if (item.id === form.root) continue;
+        expect(possiblePlaces(form, item.id).map(key).sort(), `seed ${seed} ${item.id}`).toEqual(accepted(form, item.id).sort());
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(200);
+  });
+
+  it('T-MOV-001: every listed place gives a valid form with the same items', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const form = randomForm(seed);
+      const id = Object.keys(form.items).find((k) => k !== form.root) as string;
+      for (const place of possiblePlaces(form, id)) {
+        const moved = must(moveItem(form, id, place));
+        expect(Object.keys(moved.items).sort()).toEqual(Object.keys(form.items).sort());
+        expect(list(moved, place.containerId)[place.index]).toBe(id);
+      }
+    }
   });
 });
