@@ -1,6 +1,6 @@
 # Part 3: All other inputs without files, tasks
 
-Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hold the whole Part. The branch keeps its name although it holds 3A and 3B. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0 to 3.5 are done: the simple inputs (3A) and the other inputs with the overview (3B). Batch 3.6 adds the phone with a country and the address to the same branch.
+Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hold the whole Part. The branch keeps its name although it holds 3A and 3B. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0 to 3.5 are done: the simple inputs (3A) and the other inputs with the overview (3B). Batch 3.6 adds the phone with a country and the address to the same branch. Batch 3.6 is done (K-3.6.1 to K-3.6.7). The label suggestion of SPEC.md Part 4 ("Mobile", "Address") is left to Part 4.
 
 ## Batch 3.0: Baseline, review, documents, scenarios      Modules: docs
 
@@ -60,4 +60,4 @@ Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hol
 | K-3.6.4 | test | Web: country field, number paste, address groups, Limits fields, Add question rows, Answers screen | F-INP-15, F-INP-16, F-ADD-03 |
 | K-3.6.5 | feat | Web code for the tests of K-3.6.4 | same |
 | K-3.6.6 | test | e2e in both modes with axe, T-SEC-010 and T-SEC-011 for both inputs, three rules broken on purpose | F-ATK-01 |
-| K-3.6.7 | docs | LIFECYCLE and PROGRESS, web size growth | none |
+| K-3.6.7 | docs | LIFECYCLE and PROGRESS, web size growth (script +138,240 bytes raw, +35,324 gzip; style sheet +316 raw, +65 gzip) | none |

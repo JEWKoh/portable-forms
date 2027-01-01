@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-03 |
-| Done | Part 3 (3B part) inputs done: slider, range slider, date, date range, time, date and time and ranking, with the overview of answers per question. All 19 inputs work in core, server, web and device |
+| Updated | 2027-01-04 |
+| Done | Part 3 complete, 20 inputs in core, server, web and device. Batch 3.6 added the phone with a searchable country (libphonenumber-js, stored as +E164) and the address (Singapore or any country) |
 | Now | Part 3 is complete on this branch. Waiting for review and CI |
 | Branch | part-3a-simple-inputs (holds all of Part 3, name kept on purpose) |
 | Next | Part 4 |
-| Verified | At cb748dc: `npm run check` green (1711 tests passed, 60 skipped). e2e in Chromium, phone and desktop, both modes: 161 passed, 7 skipped, axe included. Three rules broken on purpose, a test failed each time |
-| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime), WebKit (not installed), restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
+| Verified | At 8f7cf38: `npm run check` green (1947 passed, 60 skipped). e2e Chromium, both modes, 173 passed, 1 skipped, axe included. Phone length check and address all-or-nothing broken on purpose, tests failed. Web size in D-51 |
+| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime), WebKit, restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
 ## Open findings
@@ -21,5 +21,5 @@
 - Optional: limit races (retry of an answer id during the over-limit delete, MongoDB order across processes), no counter of failed history writes on the device, unchecked e2e locators: see round 2 of review.md
 - Optional: `device.ts` repeats the order of steps of the server routes
 - Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
-- Optional: the range of a number is checked by code and only annotated in the JSON Schema (`x-min`, `x-max`, D-45), so a client that uses the schema alone does not check it
+- Optional: the range of a number and the length of a phone number are checked by code, not by the JSON Schema (`x-min`, `x-max`, D-45, D-51). The server is looser than the page for a shared calling code (+1, +44). The Part 4 label suggestion ("Mobile", "Address") is not built
 - Optional: the overview reads every response page by page each time the Answers screen opens, and a finger cannot drag a ranking in every browser (the buttons do the same). The calendar has English names only for its buttons, and month and weekday names follow the language of the browser
