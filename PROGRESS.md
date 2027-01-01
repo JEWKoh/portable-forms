@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-02 |
-| Done | Part 3 documents, and batches 3.1 and 3.2: phone, web address, number, yes/no, dropdown, star rating and "I agree" in core, server, web and device, format 3, split counter, suggestion, type changes, Limits, attack tests. Carried items of the Part 2 review are fixed |
-| Now | Part 3 batch 3.3: the other inputs (slider, range slider, date, date range, time, date and time, ranking) and the overview of answers per question |
+| Updated | 2027-01-03 |
+| Done | Part 3 (3B part) inputs done: slider, range slider, date, date range, time, date and time and ranking, with the overview of answers per question. All 19 inputs work in core, server, web and device |
+| Now | Part 3 is complete on this branch. Waiting for review and CI |
 | Branch | part-3a-simple-inputs (holds all of Part 3, name kept on purpose) |
-| Next | Part 3 batches 3.3 to 3.5, then Part 4 |
-| Verified | At 173e59b: `npm run check` green (1428 tests passed, 60 skipped). e2e in Chromium, phone and desktop, both modes: 145 passed, 1 skipped, axe included. Three rules broken on purpose, a test failed each time |
+| Next | Part 4 |
+| Verified | At cb748dc: `npm run check` green (1711 tests passed, 60 skipped). e2e in Chromium, phone and desktop, both modes: 161 passed, 7 skipped, axe included. Three rules broken on purpose, a test failed each time |
 | Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime), WebKit (not installed), restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
@@ -22,3 +22,4 @@
 - Optional: `device.ts` repeats the order of steps of the server routes
 - Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
 - Optional: the range of a number is checked by code and only annotated in the JSON Schema (`x-min`, `x-max`, D-45), so a client that uses the schema alone does not check it
+- Optional: the overview reads every response page by page each time the Answers screen opens, and a finger cannot drag a ranking in every browser (the buttons do the same). The calendar has English names only for its buttons, and month and weekday names follow the language of the browser

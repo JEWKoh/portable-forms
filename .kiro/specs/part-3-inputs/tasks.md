@@ -1,6 +1,6 @@
 # Part 3: All other inputs without files, tasks
 
-Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hold the whole Part. The branch keeps its name although it holds 3A and 3B. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0, 3.1 and 3.2 (the simple inputs, 3A) are done; batches 3.3 to 3.5 (3B) are open.
+Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hold the whole Part. The branch keeps its name although it holds 3A and 3B. Order inside a batch: scenarios, failing tests (`test`), code (`feat`), clean-up (`refactor`). Status is kept in PROGRESS.md. Batches 3.0 to 3.5 are done: the simple inputs (3A) and the other inputs with the overview (3B).
 
 ## Batch 3.0: Baseline, review, documents, scenarios      Modules: docs
 
