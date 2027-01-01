@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent 
 const HOLD_MS = 250;
 const MOVE_PX = 4;
 /** How far beside a lit place a drop still counts for it. A finger hides the place it points at. */
-const NEAR_PX = 30;
+const NEAR_PX = 64;
 /** This close to the top or bottom of the screen the page scrolls by itself. */
 const EDGE_PX = 80;
 const SCROLL_PX = 10;
@@ -16,7 +16,8 @@ function placeAt(x: number, y: number): Element | null {
   let distance = NEAR_PX;
   for (const place of document.querySelectorAll('[data-place]')) {
     const box = place.getBoundingClientRect();
-    if (x < box.left - NEAR_PX || x > box.right + NEAR_PX) continue;
+    // A place that is not drawn has no width.
+    if (box.width === 0 || x < box.left - 30 || x > box.right + 30) continue;
     const away = Math.max(box.top - y, y - box.bottom, 0);
     if (away <= distance) [best, distance] = [place, away];
   }

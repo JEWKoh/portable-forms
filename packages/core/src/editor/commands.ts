@@ -3,7 +3,7 @@ import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
 import { MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
-import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
+import { isInputType, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
 import { moveItem } from './move.js';
 
@@ -17,7 +17,6 @@ export type IdFn = () => string;
 const MAX_LABEL = 200;
 const MAX_HELP = 500;
 const MAX_OPTIONS = 50;
-const DEFAULT_LABEL = 'Untitled question';
 
 function isChoice(type: InputType): boolean {
   return type === 'radio' || type === 'checkboxes';
@@ -82,7 +81,7 @@ export function addQuestion(form: Form, input: AddQuestionInput, ids: IdFn = new
   if (limit) return limit;
   const id = input.id ?? ids();
   if (Object.hasOwn(form.items, id)) return fail('E_VALIDATION', id, 'unique', 'This id is already used.');
-  const label = input.label?.trim() || DEFAULT_LABEL;
+  const label = input.label?.trim() || UNNAMED_QUESTION;
   const question: Question = { id, kind: 'question', type: input.type, label, required: false, dataName: deriveDataName(label, usedNames(form, id)) };
   if (isChoice(input.type)) question.options = withValues([1, 2].map((n) => ({ id: ids(), label: `Option ${n}` })), form.frozenNames?.[id]?.options);
   const inserted = insertAfter(form, question, input.afterId);
@@ -236,7 +235,7 @@ function editSettings(next: Form, patch: FormPatch): Result<Form> {
   }
   if (patch.maxAnswers !== undefined) {
     if (patch.maxAnswers === null) delete next.maxAnswers;
-    else if (!isValidMaxAnswers(patch.maxAnswers)) return fail('E_VALIDATION', 'maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
+    else if (!isValidMaxAnswers(patch.maxAnswers)) return fail('E_VALIDATION', 'maxAnswers', 'maxAnswers', 'The response limit must be a whole number from 1 to 10,000.');
     else next.maxAnswers = patch.maxAnswers;
   }
   return ok(next);

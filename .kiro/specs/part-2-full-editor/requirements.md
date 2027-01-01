@@ -34,7 +34,7 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 ### F-CPY-01: Copy one of my forms as a start   (Part 2)
 
 - R1. WHEN the designer copies a form from the forms list THE system SHALL create a new draft with a new form id, the title "Copy of" followed by the old title (cut to 200 characters), revision 1, the same description, sections, questions, options and conditions.
-- R2. THE copy SHALL have no published version, no frozen names, no answers, no history of the old form, no closing date and no answer limit.
+- R2. THE copy SHALL have no published version, no frozen names, no answers, no history of the old form, no closing date and no response limit.
 - R3. WHEN the copy is made THE history of the new form SHALL start with one entry, "Copied from" and the old title.
 - R4. IF the old form has a newer format than this program knows THEN THE system SHALL refuse, returning E_FORMAT_TOO_NEW.
 
@@ -63,13 +63,14 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 
 ### F-MOV-04: Drag and drop   (Part 2)
 
-- R1. WHEN the designer holds a question and drags THE editor SHALL shrink the form to short rows so that a long form fits on a phone, and light the possible places.
+- R1. WHEN the designer holds a question and drags THE editor SHALL light the possible places and keep the rows at their size. The list SHALL NOT shrink, because the page must not move under the finger.
 - R2. WHEN the question is dropped on a lit place THE editor SHALL move it there through the move command and show an Undo button for the move.
 - R3. WHEN the question is dropped elsewhere, or the drag is cancelled THE editor SHALL change nothing.
 - R4. THE order in the list SHALL be the same after a reload as after the drop.
 - R5. WHEN a finger pulls the handle THE drag SHALL start at once, and it SHALL also start when the finger rests on the handle for 250 ms. THE handle SHALL refuse the touch itself so that a long press selects no text, and it SHALL be 44 px wide and high.
-- R6. WHILE a question is dragged THE editor SHALL show a label with its name that follows the pointer, mark the nearest place, make the places low so that a long form fits, and scroll the page by itself within 80 px of its top and bottom edge.
-- R7. WHEN the question is dropped up to 30 px beside a place THE drop SHALL count for that place. A drop farther away changes nothing.
+- R6. WHILE a question is dragged THE editor SHALL show a label with its name that follows the pointer, mark the nearest place, draw the places as thin lines between the rows (a section without questions keeps a field to drop into), and scroll the page by itself within 80 px of its top and bottom edge.
+- R7. WHEN the question is dropped up to 64 px above or below a place, or up to 30 px to the left or right of it THE drop SHALL count for that place. A place that is not drawn does not count. A drop farther away changes nothing.
+- R8. WHILE a question is held, dragged and dropped in the same list, nothing else on the page SHALL move: no heading, row, section or button changes its place on the screen, and no section opens by itself. The bars "Choose a place" and "Moved" lie over the lower edge of the screen and take no room in the page. Pick up and place with Move (F-MOV-03 R1) still opens the sections and shrinks the list.
 
 ### F-MOV-05: Up and down buttons   (Part 2)
 
@@ -266,15 +267,15 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 
 ## CSV export (CSV)
 
-### F-CSV-01: Answers as a CSV file   (Part 2)
+### F-CSV-01: Responses as a CSV file   (Part 2)
 
-- R1. WHEN the designer exports THE system SHALL make a CSV file of all answers of the form, newest first, with one column per data name.
+- R1. WHEN the designer exports THE system SHALL make a CSV file of all responses of the form, newest first, with one column per data name. The file is named after the form title and "responses", such as `lunch-order-responses.csv`.
 - R2. THE first columns SHALL be `_id`, `_submitted_at` and `_version`. A data name cannot start with an underscore, so no question takes their place.
 - R3. THE columns SHALL be the data names of the newest version in their order, then the names that only older versions have.
-- R4. A cell SHALL hold the text the answers screen shows (labels of options, several choices joined with `; `).
+- R4. A cell SHALL hold the text the responses page shows (labels of options, several choices joined with `; `).
 - R5. THE file SHALL follow RFC 4180: comma, CRLF, fields with a comma, quote or line break in quotes, quotes doubled.
 - R6. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return SHALL get a single quote in front, so a spreadsheet does not run it as a formula.
-- R7. WHEN there are no answers THE system SHALL make a file with the header row only.
+- R7. WHEN there are no responses THE system SHALL make a file with the header row only.
 
 ## QR code (QRC)
 
@@ -285,7 +286,7 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 - R3. THE code SHALL decode to exactly the link that "Copy link" copies.
 - R4. A link that is too long for the code SHALL give a sentence and no code (not expected, the link has a fixed shape).
 
-## Closing date and answer limit (CLS)
+## Closing date and response limit (CLS)
 
 ### F-CLS-01: Closing date   (Part 2)
 
@@ -295,17 +296,17 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 - R4. THE closing date SHALL take effect without publishing again, like Close form.
 - R5. IF the date is not a valid time or is older than 2000 or later than 2100 THEN THE system SHALL refuse the form, returning E_VALIDATION.
 
-### F-CLS-02: Answer limit   (Part 2)
+### F-CLS-02: Response limit   (Part 2)
 
-- R1. THE designer MAY set a largest number of answers, a whole number from 1 to 10,000.
+- R1. THE designer MAY set a largest number of responses, a whole number from 1 to 10,000. The editor calls it "Response limit" (D-42). A stored response is what a person sent, and it counts as one place.
 - R2. WHEN the number of stored answers has reached the limit THE system SHALL refuse new answers, returning E_LIMIT, and the fill page SHALL say that the form is full.
 - R3. WHEN two answers arrive at the same time and only one place is left THE system SHALL keep one and refuse the other, returning E_LIMIT.
 - R4. A stored answer sent again SHALL still be returned (F-FIL-04).
-- R5. WHEN the designer deletes an answer THE place SHALL be free again.
+- R5. WHEN the designer deletes a response THE place SHALL be free again.
 
 ### F-CLS-03: Said on the fill page and in the editor   (Part 2)
 
-- R1. WHEN a form has a closing date or a limit THE editor SHALL show both in one place, with "Not set" as the empty state.
+- R1. WHEN a form has a closing date or a limit THE editor SHALL show both in one place, with "Not set" as the empty state. The limit is worded as "Response limit" and "Largest number of responses".
 - R2. THE fill page SHALL show the closing date while the form is open. It SHALL NOT show the number of answers so far.
 - R3. THE public form reply SHALL say why a form is closed: closed by the designer, date passed or limit reached.
 
@@ -326,9 +327,11 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 | NF-SEC-08 | A CSV cell never starts a formula in a spreadsheet (F-CSV-01 R6). |
 | NF-SEC-09 | History growth is bounded: all publish entries and 50 others per form, each entry no larger than a form (256 KiB). |
 | NF-SEC-10 | Every id of an item of a form matches the id pattern and does not start with two underscores. |
+| NF-SEC-11 | Text that looks like code is checked when it comes in, stored unchanged, and shown only as text. It never goes into HTML, SQL, a database operator, a link or a spreadsheet formula. An object, a list or a number in the place of a text is refused before any store is called (T-SEC-010, T-SEC-011, D-43). |
+| NF-SUP-03 | Every package in `package-lock.json` has a licence from the list of `scripts/check-licences.mjs`, and CI fails when one does not. A licence of the list MPL-2.0 is allowed only for tools that are not shipped. CI scans the whole history of the repository for secrets (D-43). |
 | NF-PERF-01 | (Part 1) Only the changed field redraws. It holds for the form page and with sections. |
 | NF-PERF-02 | Recording history for a form of 100 questions takes under 50 ms in core. The CSV of 10,000 answers is made in under 2 s in core. Numbers are measured in the technical tests. |
-| NF-A11Y-02 | Move, type change, history, import and export work with the keyboard and pass axe in chromium and webkit at phone and desktop size. |
+| NF-A11Y-02 | Move, type change, history, import and export work with the keyboard and pass axe in chromium and webkit at phone and desktop size. The walk through every screen (T-A11Y-001, T-A11Y-002) has a time of 120 seconds, because axe runs on each of about 40 states. |
 | NF-DATA-02 | The history has the same order and retention in PostgreSQL, MongoDB, memory and IndexedDB (shared contract suite, collection `history`). |
 | NF-API-02 | The responses of the history endpoints match `openapi.yaml` (openapi.test.ts). |
 | NF-SUP-02 | A new package has an exact version, a licence read with `npm view` and a row in DECISIONS.md. |

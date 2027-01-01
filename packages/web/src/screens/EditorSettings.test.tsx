@@ -15,7 +15,7 @@ afterEach(async () => {
 const lunch = () => buildForm('Lunch order', [{ label: 'Name' }]).form;
 const panel = (view: HTMLElement): HTMLElement => view.querySelector('[aria-label="Closing and limit"]') as HTMLElement;
 
-describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
+describe('closing date and response limit in the editor (F-CLS-03 R1)', () => {
   it('T-CLS-004: the settings are in one place, closed until asked for, and say "Not set" when empty', async () => {
     const { view } = await openEditor(lunch());
     expect(view.querySelector('[aria-label="Closing and limit"]')).toBeNull();
@@ -24,7 +24,7 @@ describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
     await click(opener);
     expect(opener.getAttribute('aria-expanded')).toBe('true');
     expect(text(panel(view))).toContain('Closing date: Not set');
-    expect(text(panel(view))).toContain('Answer limit: Not set');
+    expect(text(panel(view))).toContain('Response limit: Not set');
     expect((getByLabel(panel(view), 'Closing date and time') as HTMLInputElement).type).toBe('datetime-local');
   });
 
@@ -55,7 +55,7 @@ describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
     const form = { ...lunch(), closesAt: '2001-03-01T17:00:00.000Z' };
     const { view } = await openEditor(form);
     await click(getButton(view, 'Closing and limit'));
-    expect(text(panel(view))).toContain('This date has passed, so the form takes no more answers.');
+    expect(text(panel(view))).toContain('This date has passed, so the form takes no more responses.');
   });
 
   it('T-CLS-006: a date that is not a time, or outside the years 2000 to 2100, is refused with a sentence and nothing is stored', async () => {
@@ -68,23 +68,23 @@ describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
     expect((await savedOrder(backend, form.id)).closesAt).toBeUndefined();
   });
 
-  it('T-CLS-002: an answer limit is stored, and 0, 10001 and text are refused with a sentence', async () => {
+  it('T-CLS-002: a response limit is stored, and 0, 10001 and text are refused with a sentence', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const form = lunch();
     const { view, backend } = await openEditor(form);
     await click(getButton(view, 'Closing and limit'));
     for (const bad of ['0', '10001', 'many', '2.5']) {
-      await typeInto(getByLabel(panel(view), 'Largest number of answers'), bad);
+      await typeInto(getByLabel(panel(view), 'Largest number of responses'), bad);
       expect(view.querySelector('[role="alert"].error')?.textContent, bad).toBeTruthy();
     }
     expect((await savedOrder(backend, form.id)).maxAnswers).toBeUndefined();
-    await typeInto(getByLabel(panel(view), 'Largest number of answers'), '200');
+    await typeInto(getByLabel(panel(view), 'Largest number of responses'), '200');
     expect(view.querySelector('[role="alert"].error')).toBeNull();
     expect((await savedOrder(backend, form.id)).maxAnswers).toBe(200);
-    expect(text(panel(view))).toContain('Answer limit: 200');
-    await typeInto(getByLabel(panel(view), 'Largest number of answers'), '');
+    expect(text(panel(view))).toContain('Response limit: 200');
+    await typeInto(getByLabel(panel(view), 'Largest number of responses'), '');
     expect((await savedOrder(backend, form.id)).maxAnswers).toBeUndefined();
-    expect(text(panel(view))).toContain('Answer limit: Not set');
+    expect(text(panel(view))).toContain('Response limit: Not set');
   });
 
   it('T-CLS-002: the settings work on a published form and take effect without publishing again', async () => {
@@ -94,7 +94,7 @@ describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
     await click(getButton(view, 'Publish'));
     await settle();
     await click(getButton(view, 'Closing and limit'));
-    await typeInto(getByLabel(panel(view), 'Largest number of answers'), '1');
+    await typeInto(getByLabel(panel(view), 'Largest number of responses'), '1');
     await savedOrder(backend, form.id);
     await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { name: 'Sam' } });
     await expect(backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { name: 'Ana' } })).rejects.toMatchObject({ code: 'E_LIMIT' });

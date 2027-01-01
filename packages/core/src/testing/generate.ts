@@ -90,7 +90,7 @@ function layout(r: Random, form: Form, questions: Question[]): void {
 
 /**
  * A valid form made from a seed, for tests: sections, all five inputs, options, conditions that point to earlier questions,
- * limits on choices, and sometimes a closing date and an answer limit. It parses and it publishes.
+ * limits on choices, and sometimes a closing date and a response limit. It parses and it publishes.
  */
 export function randomForm(seed: number): Form {
   const r = prng(seed);

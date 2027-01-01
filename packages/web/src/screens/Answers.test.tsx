@@ -20,7 +20,7 @@ async function withAnswers(count: number) {
 
 const items = (view: HTMLElement): HTMLElement[] => [...view.querySelectorAll<HTMLElement>('ol.answers > li')];
 
-describe('answers page', () => {
+describe('responses page', () => {
   it('T-ANS-001: answers are newest first and show the question labels and the labels of the options, not ids', async () => {
     const { backend, form } = await withAnswers(3);
     const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
@@ -64,11 +64,11 @@ describe('answers page', () => {
     expect(new Set(names).size).toBe(30);
   });
 
-  it('J-6: with no answers the page says "No answers yet."', async () => {
+  it('J-6: with no answers the page says "No responses yet."', async () => {
     const { backend, form } = await withAnswers(0);
     const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
     await settle();
-    expect(text(view)).toContain('No answers yet.');
+    expect(text(view)).toContain('No responses yet.');
   });
 
   it('J-7: Delete asks first and says it cannot be undone, Cancel keeps the answer, confirming removes only that one', async () => {
@@ -82,7 +82,7 @@ describe('answers page', () => {
     await click(getButton(view, 'Cancel'));
     expect(items(view)).toHaveLength(2);
     await click(deleteButtons()[1] as HTMLButtonElement);
-    await click(getButton(view, 'Yes, delete the answer'));
+    await click(getButton(view, 'Yes, delete the response'));
     await settle();
     expect(items(view)).toHaveLength(1);
     expect(items(view)[0]?.textContent).toContain('Guest 2');
@@ -94,7 +94,7 @@ describe('answers page', () => {
     const { backend } = await seeded();
     const view = await mount(<AnswersPage backend={backend} formId="missing-form-1" />);
     await settle();
-    expect(text(view)).toContain('Answers could not be loaded.');
+    expect(text(view)).toContain('Responses could not be loaded.');
     expect(queryButton(view, 'Try again')).toBeDefined();
   });
 });

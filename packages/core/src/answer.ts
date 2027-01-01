@@ -84,8 +84,8 @@ function validatorFor(schema: JsonSchema): Validator {
 const WRAPPERS = new Set(['allOf', 'if', 'properties', 'items', 'not', 'additionalProperties', 'false', 'contains']);
 
 const MESSAGES: Record<string, string> = {
-  required: 'Answer this question.',
-  minLength: 'Answer this question.',
+  required: 'This field is required.',
+  minLength: 'This field is required.',
   maxLength: 'This answer is too long.',
   enum: 'Pick one of the options.',
   type: 'This answer has the wrong form.',

@@ -48,7 +48,7 @@ Feature: Moving questions and sections
   @F-MOV-03
   Scenario: Pick up and place
     When the designer taps Move on "One"
-    Then every possible place lights up and the list shows short rows
+    Then every possible place lights up and the list shows short rows, also when the designer moves without dragging
     When the designer taps the lit place inside "Extras"
     Then "One" is in "Extras"
     And a message says "Moved" and an Undo button is shown
@@ -70,7 +70,7 @@ Feature: Moving questions and sections
   @F-MOV-04
   Scenario: Drag and drop
     When the designer holds "One" and drags it to a lit place
-    Then the list shrinks to short rows while dragging
+    Then the list keeps its rows at their size while dragging
     And the drop moves "One" with the same command
     And an Undo button is shown
 
@@ -80,7 +80,15 @@ Feature: Moving questions and sections
     Then the drag starts and no text is selected
     And a label with the name follows the finger and the nearest place is marked
     And the page scrolls by itself near its top and bottom edge
-    And a drop up to 30 px beside a place counts for it
+    And a drop up to 64 px above or below a place, or 30 px beside it, counts for it
+
+  @F-MOV-04
+  Scenario: Nothing else on the page moves during a drag
+    Given a published form scrolled to its end, with a section "Extras" that holds no question
+    When the designer holds "One" with a finger, drags it to the last place and drops it
+    Then no heading, row, section or button changes its place on the screen
+    And no section opens by itself
+    And "Moved" and Undo are shown over the lower edge of the screen
 
   @F-MOV-04
   Scenario: A drop on a place that is not lit changes nothing

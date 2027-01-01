@@ -4,6 +4,8 @@ import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations,
 
 /** Walks every screen and every state of Part 1 and asks axe about each one. */
 async function walk(page: Page): Promise<void> {
+  // Many axe runs in one walk need more than the 30 seconds of an ordinary test.
+  test.setTimeout(120_000);
   // Forms list, and the create form with its mistake.
   await page.goto('/#/');
   await expect(page.getByRole('heading', { level: 1, name: 'Your forms' })).toBeVisible();
@@ -67,17 +69,17 @@ async function walk(page: Page): Promise<void> {
 
   // Answers: with one answer, with the confirmation open.
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
   await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: /^Delete the answer/ }).click();
+  await page.getByRole('button', { name: /^Delete the response/ }).click();
   await expect(page.getByRole('group', { name: 'Please confirm' })).toBeVisible();
   await expectNoAxeViolations(page);
 
   // Closed form, unknown form, unknown page.
   await page.goto(editor);
   await page.getByRole('button', { name: 'Close form' }).click();
-  await expect(page.getByText('This form takes no more answers.')).toBeVisible();
+  await expect(page.getByText('This form takes no more responses.')).toBeVisible();
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'This form takes no more answers.' })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -150,8 +152,8 @@ async function walkPart2(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Closing and limit' })).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByLabel('Closing date and time').fill('2020-01-01T12:00');
-  await page.getByLabel('Largest number of answers').fill('5');
-  await expect(page.getByText('This date has passed, so the form takes no more answers.')).toBeVisible();
+  await page.getByLabel('Largest number of responses').fill('5');
+  await expect(page.getByText('This date has passed, so the form takes no more responses.')).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Closing and limit' }).click();
 
@@ -208,7 +210,7 @@ async function walkPart2(page: Page): Promise<void> {
   await expect(page.getByLabel('Form title')).toHaveValue(`Copy of ${title}`);
   await expectNoAxeViolations(page);
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
   await expectNoAxeViolations(page);
 
@@ -218,7 +220,7 @@ async function walkPart2(page: Page): Promise<void> {
   await page.goto(editor);
   await page.getByRole('button', { name: 'Closing and limit' }).click();
   await page.getByRole('button', { name: 'Clear the closing date' }).click();
-  await page.getByLabel('Largest number of answers').fill('1');
+  await page.getByLabel('Largest number of responses').fill('1');
   await settled(page);
   await page.goto(link);
   await expect(page.getByLabel('Your name')).toBeVisible();

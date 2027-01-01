@@ -34,12 +34,12 @@ test('T-FIL-001: a respondent opens the link, answers and sends, and the answer 
   await expectNoAxeViolations(page);
 
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
   await expect(page.locator('ol.answers dd', { hasText: 'First respondent' })).toBeVisible();
 });
 
-test('T-FIL-002: all mistakes show at once beside their questions and focus goes to the first', async ({ page }) => {
+test('T-FIL-002: all mistakes show at once under their fields and focus goes to the first', async ({ page }) => {
   const { link } = await contactForm(page);
   await page.goto(link);
   await page.getByLabel('Your email').fill('not an email');
@@ -48,9 +48,20 @@ test('T-FIL-002: all mistakes show at once beside their questions and focus goes
   await expect(page.getByRole('alert').filter({ hasText: 'Please check 3 answers before sending.' })).toBeVisible();
   await expect(page.locator('[data-question] .error')).toHaveCount(3);
   for (const label of ['Your name', 'Your email', 'Choose your lunch']) {
-    await expect(page.locator('[data-question]', { hasText: label }).locator('.error')).toHaveCount(1);
+    const field = page.locator('[data-question]', { hasText: label });
+    await expect(field.locator('.error')).toHaveCount(1);
+    const control = await field.locator('fieldset, input[type="text"], input[type="email"]').first().boundingBox();
+    const message = await field.locator('.error').boundingBox();
+    if (!control || !message) throw new Error('A field has no box.');
+    expect(message.y).toBeGreaterThanOrEqual(control.y + control.height);
   }
+  await expect(page.locator('.problem')).toHaveCount(0);
+  // The red edge: the same colour as the message.
+  const colour = await page.locator('[data-question] .error').first().evaluate((el) => getComputedStyle(el).color);
+  await expect(page.getByLabel('Your email')).toHaveCSS('border-top-color', colour);
+  await expect(page.locator('fieldset')).toHaveCSS('border-top-color', colour);
   await expect(page.getByLabel('Your name')).toBeFocused();
+  await expect(page.getByLabel('Your name')).toBeInViewport();
   await expectNoAxeViolations(page);
 
   await answerValid(page, 'First respondent');
@@ -84,14 +95,14 @@ test('T-FIL-004: a lost connection keeps the typed answer and one more try store
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
 });
 
-test('T-E2E-09: the answers page shows an empty state, then the answer with question and option labels', async ({ page }) => {
+test('T-E2E-09: the responses page shows an empty state, then the response with question and option labels', async ({ page }) => {
   const { link, editor } = await contactForm(page);
-  await page.getByRole('link', { name: 'Answers' }).click();
-  await expect(page.getByText('No answers yet.')).toBeVisible();
+  await page.getByRole('link', { name: 'Responses' }).click();
+  await expect(page.getByText('No responses yet.')).toBeVisible();
   await expectNoAxeViolations(page);
 
   await page.goto(link);
@@ -100,7 +111,7 @@ test('T-E2E-09: the answers page shows an empty state, then the answer with ques
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   const answer = page.locator('ol.answers > li').first();
   await expect(answer.locator('dt', { hasText: 'Choose your lunch' })).toBeVisible();
   await expect(answer.locator('dd', { hasText: 'Salad' })).toBeVisible();
@@ -117,17 +128,17 @@ test('T-E2E-03: deleting an answer asks first and removes only that answer', asy
     await page.getByRole('button', { name: 'Send another answer' }).click();
   }
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(2);
 
-  await page.getByRole('button', { name: /^Delete the answer/ }).first().click();
+  await page.getByRole('button', { name: /^Delete the response/ }).first().click();
   await expect(page.getByText('This cannot be undone.')).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(2);
 
-  await page.getByRole('button', { name: /^Delete the answer/ }).first().click();
-  await page.getByRole('button', { name: 'Yes, delete the answer' }).click();
+  await page.getByRole('button', { name: /^Delete the response/ }).first().click();
+  await page.getByRole('button', { name: 'Yes, delete the response' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
   await expect(page.locator('ol.answers dd', { hasText: 'First respondent' })).toBeVisible();
   await expect(page.locator('ol.answers dd', { hasText: 'Second respondent' })).toHaveCount(0);
@@ -136,7 +147,7 @@ test('T-E2E-03: deleting an answer asks first and removes only that answer', asy
 test('T-E2E-04: a closed form says it takes no more answers', async ({ page }) => {
   const { link } = await contactForm(page);
   await page.getByRole('button', { name: 'Close form' }).click();
-  await expect(page.getByText('This form takes no more answers.')).toBeVisible();
+  await expect(page.getByText('This form takes no more responses.')).toBeVisible();
   await expectNoAxeViolations(page);
 
   await page.goto(link);
@@ -181,7 +192,7 @@ test('T-CLS-007: a closing date in the future is said on the page, a date in the
   await page.goto(editor);
   await page.getByRole('button', { name: 'Closing and limit' }).click();
   await page.getByLabel('Closing date and time').fill('2020-01-01T12:00');
-  await expect(page.getByText('This date has passed, so the form takes no more answers.')).toBeVisible();
+  await expect(page.getByText('This date has passed, so the form takes no more responses.')).toBeVisible();
   await settled(page);
   await page.goto(link);
   await expect(page.getByRole('heading', { level: 1, name: 'This form closed on 1 January 2020.' })).toBeVisible();

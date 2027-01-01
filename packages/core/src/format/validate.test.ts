@@ -217,7 +217,7 @@ describe('format 2: sections', () => {
   });
 });
 
-describe('format 2: closing date, answer limit, choice limits', () => {
+describe('format 2: closing date, response limit, choice limits', () => {
   const base = (): ReturnType<typeof emptyForm> => emptyForm();
 
   it.each(['2028-03-01T17:00:00.000Z', '2000-01-01T00:00:00.000Z', '2099-12-31T23:59:59.000Z'])('T-CLS-006: %s is a good closing date', (closesAt) => {

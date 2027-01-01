@@ -29,6 +29,13 @@ Feature: Questions and the editor
     Then the question shows "Main course" and is required
 
   @F-QST-02
+  Scenario: Text with a sign that looks like markup is kept as it is
+    Given a question labelled "Is 5 < 7 & O'Neil right?"
+    When the designer saves and opens the form again
+    Then the label is "Is 5 < 7 & O'Neil right?" with no change
+    And the fill page shows the same text
+
+  @F-QST-02
   Scenario: A question added after the first publish follows its label
     Given a published form
     And the designer adds a question labelled "Phone"
@@ -50,6 +57,23 @@ Feature: Questions and the editor
     Then their values are "18_or_over" and "under_18"
     When the question is published and the option "Under 18" is deleted and a new option "Under 18" is added
     Then the new value is "under_18_2"
+
+  @F-QST-02
+  Scenario: A new question and its options show placeholders
+    When the designer adds a single choice question without a text
+    Then the field "Question" is empty and shows the placeholder "Untitled question"
+    And the field "Option 1" is empty and shows the placeholder "Option 1"
+    When the designer types "Will you come?" and then clears the field
+    Then the placeholder "Untitled question" is there again and no mistake is shown
+    And the stored label is still "Untitled question" and the data name is still made from it
+
+  @F-QST-02
+  Scenario: A text that starts like a placeholder keeps every letter
+    When the designer types "Untitled question about food" in the field "Question"
+    And the designer types "Option 1 with rice" in the field "Option 1"
+    Then each field shows the whole text that was typed
+    When the designer clears a field
+    Then the placeholder is there again
 
   @F-QST-02
   Scenario: Equal labels get different data names

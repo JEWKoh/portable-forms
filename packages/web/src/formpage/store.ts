@@ -65,7 +65,7 @@ export class AnswerStore {
     return new Map(this.values);
   }
 
-  /** Increases when a mistake appears or goes, so the summary can follow. */
+  /** Increases when a mistake appears or goes, so the number of mistakes can follow. */
   getErrorCount = (): number => this.errorCount;
 
   subscribe = (id: string) => (listener: Listener): (() => void) => {

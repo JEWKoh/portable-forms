@@ -29,7 +29,7 @@ The server refuses to start when the database is not on the step it needs.
 2. Add question, pick an input, write the label. Open a question to set help text, required, options and "Show this question".
 3. Publish. Copy the link and share it. Publish changes sends later edits to the same link as a new version.
 4. Respondents open the link, answer and press Send.
-5. Answers (a link in the editor) lists them. Close form stops new answers.
+5. Responses (a link in the editor, shown once the form was published) lists them. Close form stops new answers.
 
 On the device only, build the static site and serve `packages/web/dist` with any file server:
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, openLimits, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
+import { expect, test, type Page } from '@playwright/test';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, kindButton, openLimits, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
 
 test('T-E2E-01: create a form, add three questions, publish and get the share link', async ({ page }) => {
   await page.goto('/#/');
@@ -275,6 +275,92 @@ test('T-TYP-006: limits on the number of choices are set in the editor and held 
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 });
+
+test('T-QST-013: a new question and its options show placeholders, and Publish names a question without a text', async ({ page }) => {
+  await createForm(page, unique('Placeholders'));
+  await expect(page.getByRole('link', { name: 'Responses' })).toHaveCount(0);
+  await addQuestion(page, 'Short text', 'Your name');
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await kindButton(page, 'Single choice').click();
+  const label = page.getByLabel('Question', { exact: true });
+  const option = page.getByLabel('Option 1', { exact: true });
+  await expect(label).toHaveValue('');
+  await expect(label).toHaveAttribute('placeholder', 'Untitled question');
+  await expect(option).toHaveValue('');
+  await expect(option).toHaveAttribute('placeholder', 'Option 1');
+  await option.fill('Yes');
+  await backToList(page);
+  await settled(page);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  // The question opens, with the message under its field and the focus in it.
+  await expect(page.getByText('Give this question a text before you publish.')).toBeVisible();
+  await expect(label).toBeFocused();
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await expect(page.locator('li[data-row]').nth(1).locator('.missing')).toHaveText('Question 2 has no text yet.');
+  await expect(page.locator('li[data-row]').first().locator('.missing')).toHaveCount(0);
+
+  // Typed, cleared and typed again: the placeholder comes back, and nothing has to be deleted.
+  await openUnnamed(page);
+  await label.fill('Will you come?');
+  await expect(page.getByText('Give this question a text before you publish.')).toHaveCount(0);
+  await label.fill('');
+  await expect(label).toHaveAttribute('placeholder', 'Untitled question');
+  await label.fill('Will you come?');
+
+  // A choice needs two options with a text. The message stands under the empty one, and the focus goes there.
+  await backToList(page);
+  await settled(page);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const second = page.getByLabel('Option 2', { exact: true });
+  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(1);
+  await expect(second).toBeFocused();
+  await second.fill('No');
+  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(0);
+  await backToList(page);
+  await publish(page);
+  await expect(page.getByRole('link', { name: 'Responses' })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test('T-QST-014: a text that starts like a placeholder keeps every letter while it is typed', async ({ page }) => {
+  await createForm(page, unique('Typed letters'));
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await kindButton(page, 'Single choice').click();
+  for (const [name, start, rest] of [
+    ['Question', 'Untitled question', ' about food'],
+    ['Option 1', 'Option 1', ' with rice'],
+    ['Option 2', 'Option 2', '5 plates'],
+  ] as const) {
+    const field = page.getByLabel(name, { exact: true });
+    await field.pressSequentially(start);
+    await expect(field).toHaveValue(start);
+    await field.pressSequentially(rest);
+    await expect(field).toHaveValue(start + rest);
+    await field.fill('');
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveAttribute('placeholder', start);
+    await field.pressSequentially(start);
+  }
+  // Moving on to the next field does not empty the one before it.
+  for (const [name, text] of [['Question', 'Untitled question'], ['Option 1', 'Option 1'], ['Option 2', 'Option 2']] as const) {
+    await expect(page.getByLabel(name, { exact: true })).toHaveValue(text);
+  }
+  await page.getByLabel('Question', { exact: true }).press('End');
+  await page.getByLabel('Question', { exact: true }).pressSequentially(' about food');
+  await page.getByLabel('Option 1', { exact: true }).press('End');
+  await page.getByLabel('Option 1', { exact: true }).pressSequentially(' with rice');
+  await backToList(page);
+  await settled(page);
+  await page.reload();
+  await page.getByRole('button', { name: /Untitled question about food/ }).first().click();
+  await expect(page.getByLabel('Option 1', { exact: true })).toHaveValue('Option 1 with rice');
+});
+
+/** Opens the question that has no text yet. */
+async function openUnnamed(page: Page): Promise<void> {
+  await page.locator('li[data-row] .row-open', { hasText: 'Untitled question' }).click();
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });

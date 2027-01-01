@@ -102,7 +102,7 @@ describe('choice limits and form settings', () => {
     expect([q(fewer).minChoices, q(fewer).maxChoices]).toEqual([1, 1]);
   });
 
-  it('T-CLS-006: closing date and answer limit are set, changed and removed with null', () => {
+  it('T-CLS-006: closing date and response limit are set, changed and removed with null', () => {
     const set = must(editForm(emptyForm(), { closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 200 }));
     expect([set.closesAt, set.maxAnswers]).toEqual(['2028-03-01T17:00:00.000Z', 200]);
     const cleared = must(editForm(set, { closesAt: null, maxAnswers: null }));

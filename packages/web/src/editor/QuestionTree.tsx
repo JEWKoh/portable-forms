@@ -25,11 +25,14 @@ export interface TreeProps extends TreeHandlers {
   mode: MoveMode | undefined;
   sections: Sections;
   neighbours: ReadonlyMap<string, Neighbours>;
+  /** What is not filled in, by question, after Publish was pressed. */
+  missing: ReadonlyMap<string, string>;
 }
 
 /**
  * The top container and the sections as nested lists. While an item is held, every place of the core is a button
- * between the rows, and the sections are open so that their places can be reached (F-MOV-03 R1).
+ * between the rows, and after Move the sections are open so that their places can be reached (F-MOV-03 R1).
+ * A drag opens nothing, because the page must not move under the finger (F-MOV-04 R8).
  */
 export function QuestionTree(props: TreeProps): ReactNode {
   const { form, order, openId, mode, sections, neighbours } = props;
@@ -61,7 +64,7 @@ export function QuestionTree(props: TreeProps): ReactNode {
       const line = question.condition ? describeCondition(form, question) : undefined;
       const tie = question.condition ? (line ? { text: line, broken: false } : { text: 'The condition of this question needs a new setting.', broken: true }) : undefined;
       return (
-        <Row key={id} question={question} number={order.indexOf(id) + 1} level={levelOf(form, id)} tie={tie} open={openId === id} first={!ends.up} last={!ends.down} picked={mode?.id === id} onOpen={props.onOpen} onMove={props.onMove} onPick={props.onPick} onDrag={props.onDrag} />
+        <Row key={id} question={question} number={order.indexOf(id) + 1} level={levelOf(form, id)} tie={tie} open={openId === id} missing={props.missing.get(id)} first={!ends.up} last={!ends.down} picked={mode?.id === id} onOpen={props.onOpen} onMove={props.onMove} onPick={props.onPick} onDrag={props.onDrag} />
       );
     }
     const section = getContainer(form, id);
@@ -71,7 +74,7 @@ export function QuestionTree(props: TreeProps): ReactNode {
         key={id}
         section={section}
         count={section.children.filter((c) => getQuestion(form, c)).length}
-        open={mode !== undefined || !sections.closed.has(id)}
+        open={mode?.via === 'pick' || !sections.closed.has(id)}
         editing={sections.editing === id}
         picked={mode?.id === id}
         first={!ends.up}

@@ -150,7 +150,7 @@ describe('restore (F-RST-01, F-RST-02)', () => {
     const view = await mount(<HistoryEntryPage backend={s.backend} formId={s.form.id} entryId={oldest?.id ?? ''} />);
     await settle();
     await click(getButton(view, 'Restore'));
-    expect(text(view)).toContain('This replaces the draft, including its closing date and answer limit. Published versions and answers stay. You can go back from the history.');
+    expect(text(view)).toContain('This replaces the draft, including its closing date and response limit. Published versions and responses stay. You can go back from the history.');
     await click(getButton(view, 'Cancel'));
     expect((await s.load()).revision).toBe(before.revision);
     await click(getButton(view, 'Restore'));

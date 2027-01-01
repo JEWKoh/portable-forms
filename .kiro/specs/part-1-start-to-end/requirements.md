@@ -6,7 +6,7 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 ### F-FRM-01: List of forms   (Part 1)
 
-- R1. WHEN the designer opens the forms list THE system SHALL show the forms newest first, each with title, status and answer count.
+- R1. WHEN the designer opens the forms list THE system SHALL show the forms newest first, each with title, status and response count ("1 response", "3 responses").
 - R2. WHEN there are more forms than one page THE system SHALL return a cursor and show the next page on request.
 - R3. WHEN there are no forms THE system SHALL show the empty state.
 
@@ -28,9 +28,11 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 - R1. WHEN the designer publishes a valid form THE system SHALL freeze it as version n+1, with the schema of its answers, and set the status to published.
 - R2. WHEN a later publish happens THE system SHALL keep every older version unchanged.
-- R3. IF any condition points to a missing question or to a question that does not come before it, or a question has no label, or a choice question has fewer than two options THEN THE system SHALL refuse and list each problem, returning E_VALIDATION.
+- R3. IF any condition points to a missing question or to a question that does not come before it, or a question has no text yet, or a choice question has fewer than two options THEN THE system SHALL refuse and list each problem, returning E_VALIDATION.
 - R4. WHEN a question is published for the first time THE system SHALL fix its data name and its option values for ever, and record them in `frozenNames` of the form. The record is not part of the version's copy of the form.
 - R5. THE system SHALL give a name that was ever published to that question id only. IF a saved form uses a frozen name for another question, or a frozen question has another name, THEN THE system SHALL refuse it, returning E_VALIDATION.
+- R6. IF a question has no text, so that its label is still the placeholder "Untitled question" THEN THE system SHALL refuse to publish and name the question by its place in the list, such as "Question 2 has no text yet.", returning E_VALIDATION. Without it the data name would be frozen for ever as `untitled_question` (R4).
+- R7. IF a choice question has fewer than two options with a text, or an option with no text, THEN THE system SHALL refuse to publish and name the question by its place, such as "Question 2 needs at least 2 options." or "Question 2 has an option without a text.", returning E_VALIDATION. The draft may have them. The server and the device refuse the same way, because both call `publishForm` of core (T-FRM-014). WHEN the designer presses Publish and something is unfinished THE editor SHALL open the first unfinished question, show "This field is required." under each empty field (a red edge, and under a question in the list), move the focus to the first empty field, and clear each message as soon as its field is filled (T-QST-013).
 
 ### F-FRM-05: Close a form   (Part 1)
 
@@ -39,7 +41,7 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 ### F-FRM-06: Delete a form   (Part 1)
 
-- R1. WHEN the designer deletes a form after confirming THE system SHALL remove the form, its versions and its answers.
+- R1. WHEN the designer deletes a form after confirming THE system SHALL remove the form, its versions and its responses.
 - R2. IF the form does not exist THEN THE system SHALL return E_NOT_FOUND.
 
 ## Questions and the editor
@@ -48,7 +50,7 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 - R1. WHEN the designer adds a question THE system SHALL offer exactly five inputs: short text, message box, email, single choice, multiple choice.
 - R2. WHEN a question is added THE system SHALL place it at the end, or after the open question, with a data name made from its label.
-- R3. IF a choice question has no options THEN THE system SHALL allow saving and block publishing (F-FRM-04 R3).
+- R3. IF a choice question has no options THEN THE system SHALL allow saving and block publishing (F-FRM-04 R3, R7).
 
 ### F-QST-02: Edit a question   (Part 1)
 
@@ -56,6 +58,7 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 - R2. WHILE a question has been published before THE system SHALL keep its data name. WHILE it has not been published, also when it was added after the form was published, THE system SHALL make its data name from the label again on each change.
 - R3. WHEN two questions make the same data name, or a name is frozen for another question (also a deleted one), THE system SHALL add a number to the later one.
 - R4. THE system SHALL give each option a value made from its label, unique in its question, that may start with a digit. It follows the label until the question is published, then it is frozen and never used again in that question, also after the option is deleted. Answers hold option values, conditions keep option ids.
+- R5. WHILE a question has no text, or an option has none, THE editor SHALL show an empty field with the placeholder "Untitled question" or "Option 1", "Option 2" and so on, so that nothing has to be deleted before typing. WHEN the designer clears the field THE placeholder SHALL come back. The stored label stays "Untitled question" or "Option n", so the data name and the option value are made as before, and no mistake is shown while typing. Publishing refuses a question that still has no text (F-FRM-04 R6).
 
 ### F-QST-03: Copy a question   (Part 1)
 
@@ -153,6 +156,8 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 - R2. WHEN there are mistakes THE system SHALL move the focus to the first one.
 - R3. WHEN the person edits a question with a mistake THE system SHALL clear that mistake as soon as the value is valid.
 - R4. THE system SHALL check required, email shape, text length and that the chosen options exist.
+- R5. THE system SHALL show each mistake under its own field, in red words that say what to do, and give the field a red edge. A required field that is empty says "This field is required." There is no box that lists the mistakes. A screen reader hears the number ("Please check 3 answers before sending.") and each field is tied to its message. WHEN there are mistakes THE page SHALL scroll to the first one and focus it, so the field and its message are on the screen (T-FIL-002).
+- R6. THE email rule SHALL be the rule of the HTML standard for an email field, and stricter in two points that catch typing mistakes: no dot at either end or twice in a row before the @, and a domain with an ending of two letters or more (T-INP-010). The same rule runs on the page, on the server and on the device. A form that was published before keeps the rule it was published with.
 
 ### F-FIL-03: Nothing typed is lost   (Part 1)
 
@@ -177,18 +182,27 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 - R1. WHEN an answer is sent THE system SHALL store it with the version it was made for.
 - R2. WHEN a newer version was published meanwhile THE system SHALL still accept an answer for the version the person began with, while the form is open.
 
-## Answers
+### F-FIL-07: Options in columns   (Part 1, changed after the first phone test)
 
-### F-ANS-01: List answers   (Part 1)
+- R1. WHEN a single choice or multiple choice question has short options THE fill page SHALL put them side by side in columns that are as wide as the longest option needs (8, 12, 18 or 30 letters), as many columns as the screen has room for, read from left to right.
+- R2. WHEN the longest option has more than 30 letters THE fill page SHALL put all options one below the other. A Chinese, Japanese or Korean sign and an emoji count as two letters.
+- R3. THE round or square box and the text of an option SHALL stay together, and a long word SHALL wrap inside its column and never make the page wider than the screen.
 
-- R1. WHEN the designer opens the answers THE system SHALL list them newest first, each value with the label of its question and the text of the chosen options.
-- R2. WHEN the answer was made for an older version THE system SHALL show the labels of that version.
-- R3. WHEN there are more answers than one page THE system SHALL return a cursor.
+## Responses
 
-### F-ANS-02: Delete an answer   (Part 1)
+The designer reads "responses": what a person sent, as a whole. A person who fills in a form still reads "answer", and an answer is one reply to one question (D-42). The API, the stores and the code keep the names `answers` and `answer`.
 
-- R1. WHEN the designer deletes an answer after confirming THE system SHALL remove that one answer only.
-- R2. IF the answer does not exist THEN THE system SHALL return E_NOT_FOUND.
+### F-ANS-01: List responses   (Part 1)
+
+- R1. WHEN the designer opens the responses page THE system SHALL list the responses newest first, each value with the label of its question and the text of the chosen options. The page is headed "Responses" and says "No responses yet." when there are none.
+- R2. WHEN the response was made for an older version THE system SHALL show the labels of that version.
+- R3. WHEN there are more responses than one page THE system SHALL return a cursor.
+- R4. THE editor SHALL show the button "Responses" only once the form was published, because a draft has none.
+
+### F-ANS-02: Delete a response   (Part 1)
+
+- R1. WHEN the designer deletes a response after confirming THE system SHALL remove that one response only. The button and the question say "response".
+- R2. IF the response does not exist THEN THE system SHALL return E_NOT_FOUND.
 
 ## Storage and modes
 

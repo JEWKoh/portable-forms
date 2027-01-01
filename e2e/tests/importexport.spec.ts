@@ -88,10 +88,10 @@ test('T-CSV-006: the answers download starts with a byte order mark, the three f
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 
   await page.goto(editor);
-  await page.getByRole('link', { name: 'Answers' }).click();
+  await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(2);
   const csv = await downloaded(page, () => page.getByRole('button', { name: 'Export CSV' }).click());
-  expect(csv.name).toMatch(/^[A-Za-z0-9_-]+-answers\.csv$/);
+  expect(csv.name).toMatch(/^[A-Za-z0-9_-]+-responses\.csv$/);
   // The first three bytes are the mark that tells a spreadsheet the file is UTF-8.
   expect([...csv.bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const lines = csv.bytes.toString('utf8').replace(/^\uFEFF/, '').split('\r\n');
@@ -118,6 +118,6 @@ test('T-QRC-002: a published form shows a code with a text alternative, and a dr
   await expectNoAxeViolations(page);
 
   await page.getByRole('button', { name: 'Close form' }).click();
-  await expect(page.getByText('This form takes no more answers.')).toBeVisible();
+  await expect(page.getByText('This form takes no more responses.')).toBeVisible();
   await expect(page.locator('svg.qr')).toHaveCount(0);
 });

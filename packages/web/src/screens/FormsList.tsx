@@ -10,7 +10,7 @@ const NEWER = 'This form was made by a newer version of Portable Forms.';
 const STATUS = { draft: 'Draft', published: 'Published', closed: 'Closed' } as const;
 
 function answers(n: number): string {
-  return `${n} ${n === 1 ? 'answer' : 'answers'}`;
+  return `${n} ${n === 1 ? 'response' : 'responses'}`;
 }
 
 /** The list of forms: create, open, delete (F-FRM-01, F-FRM-02, F-FRM-06). */
@@ -109,7 +109,7 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
     <div className="page">
       <h1>Your forms</h1>
       {backend.mode === 'device' ? (
-        <p className="note">Forms and answers are kept in this browser on this device. Clearing site data removes them.</p>
+        <p className="note">Forms and responses are kept in this browser on this device. Clearing site data removes them.</p>
       ) : null}
       {message ? (
         <p className="problem" role="alert">
@@ -180,7 +180,7 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
                 Copy
               </button>
               {confirming === form.id ? (
-                <Confirm question={`Delete "${form.title}" with its versions and answers?`} yes="Yes, delete the form" onYes={() => remove(form.id)} onCancel={() => setConfirming(undefined)} />
+                <Confirm question={`Delete "${form.title}" with its versions and responses?`} yes="Yes, delete the form" onYes={() => remove(form.id)} onCancel={() => setConfirming(undefined)} />
               ) : (
                 <button type="button" aria-label={`Delete "${form.title}"`} onClick={() => setConfirming(form.id)}>
                   Delete

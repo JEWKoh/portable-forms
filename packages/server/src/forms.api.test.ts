@@ -338,6 +338,27 @@ describe('forms API on the memory store', () => {
     expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>().status).toBe('draft');
   });
 
+  it('T-FRM-014: publishing a choice with fewer than 2 options with a text gives E_VALIDATION and publishes nothing', async () => {
+    const { app } = await makeApp();
+    const choice = question('q-aaaa-0001', {
+      type: 'radio',
+      label: 'Will you come?',
+      dataName: 'come',
+      options: [
+        { id: 'opt-a-0001', value: 'yes', label: 'Yes' },
+        { id: 'opt-b-0001', value: 'option_2', label: 'Option 2' },
+      ],
+    });
+    const form = await createForm(app, formBody(A, [choice]));
+    const r = await call(app, 'POST', `/api/forms/${A}/publish`, { headers: ifMatch(form.revision) });
+    expect(r.status).toBe(422);
+    const problem = r.as<Problem>();
+    expect(problem.code).toBe('E_VALIDATION');
+    expect(problem.problems?.map((p) => [p.path, p.message])).toEqual([['q-aaaa-0001', 'Question 1 needs at least 2 options.']]);
+    expect((await call(app, 'GET', `/api/forms/${A}/versions`)).as<Page<Version>>().items).toEqual([]);
+    expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>().status).toBe('draft');
+  });
+
   it('T-FRM-008: close works on a published form and gives E_FORM_NOT_PUBLISHED on a draft', async () => {
     const { app } = await makeApp();
     await createForm(app, formBody(A));

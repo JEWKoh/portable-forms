@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { exportForm, findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
+import { exportForm, findProblems, orderedQuestionIds, unfinished, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { Header } from '../editor/Header';
@@ -60,6 +60,24 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   // A question that covers the list on a phone, or a held question that is being placed, leaves the rest out of reach (F-A11Y-01).
   const covered = phone && open !== undefined;
   const placing = move.mode !== undefined;
+  // Publish was pressed while these were not filled in. Each is marked until it is.
+  const [asked, setAsked] = useState<readonly string[]>([]);
+  const missing = useMemo(() => new Map(unfinished(form).filter((p) => asked.includes(p.path)).reverse().map((p) => [p.path, p.message])), [asked, form]);
+
+  // To the first field that needs a text, once the question and its marks are drawn.
+  const [goTo, setGoTo] = useState(0);
+  useEffect(() => {
+    if (goTo > 0) document.querySelector<HTMLElement>('.panel [aria-invalid="true"], .panel #add-option')?.focus();
+  }, [goTo]);
+
+  const publish = (): void => {
+    const open = unfinished(form);
+    setAsked(open.map((p) => p.path));
+    const first = open[0];
+    if (!first) return void publishing.change('publish');
+    if (commands.openId !== first.path) commands.openQuestion(first.path);
+    setGoTo((n) => n + 1);
+  };
 
   useEffect(() => {
     const outside = document.querySelectorAll<HTMLElement>('.skip, .site-head');
@@ -89,7 +107,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
           busy={busy}
           conflict={autosave.state.conflict}
           deleteButton={deleteButton}
-          onPublish={() => void publishing.change('publish')}
+          onPublish={publish}
           onClose={() => void publishing.change('close')}
           settingsOpen={settingsOpen}
           onSettings={() => setSettingsOpen((v) => !v)}
@@ -99,7 +117,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
         />
         {confirmDelete ? (
           <Confirm
-            question="Delete this form with its versions and answers?"
+            question="Delete this form with its versions and responses?"
             yes="Yes, delete the form"
             onYes={removeForm}
             onCancel={() => {
@@ -122,6 +140,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
           mode={move.mode}
           sections={sections}
           neighbours={neighbours}
+          missing={missing}
           adding={commands.adding}
           addButton={addButton}
           moved={commands.moved === form}
@@ -147,6 +166,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
             question={open}
             order={order}
             inert={placing}
+            missing={missing.has(open.id)}
             onPatch={commands.patch(open.id)}
             onLimits={commands.limits(open.id)}
             onChangeType={editor.commit}

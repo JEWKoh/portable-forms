@@ -67,7 +67,7 @@ possiblePlaces(form, id): Place[]
 - `possiblePlaces(form, id)` returns every place that `moveItem` accepts and that changes the form, in reading order. The UI lights exactly these. A test asserts that `moveItem` accepts each place and refuses each place that is not listed, for a set of generated forms.
 - `moveQuestion(form, id, toIndex)` stays as a one-line call of `moveItem` in the same container. Up and down use `moveItem` with the neighbouring place from `possiblePlaces`, so they cross section borders.
 
-Pick-up and place and drag and drop both call `possiblePlaces` when they start and `moveItem` when they end. Drag uses pointer events with a small movement threshold, so a tap is still a tap. The shrunken list (short rows) is a CSS class on the list while a question is picked or dragged. The Undo button after a move calls the existing undo of the editor (`editor/history.ts`), which restores the form as it was before the move.
+Pick-up and place and drag and drop both call `possiblePlaces` when they start and `moveItem` when they end. Drag uses pointer events with a small movement threshold, so a tap is still a tap. The shrunken list (short rows) is a CSS class (`shrunk`) on the list while a question is picked with Move. While a question is dragged the list has the class `dragging` instead: the rows keep their size, the places are thin lines between the rows, a section without questions keeps a field of 2.75 rem to drop into, the sections do not open, and the bars "Choose a place" and "Moved" are fixed over the lower edge of the screen, so nothing on the page moves (F-MOV-04 R8). A drop counts for a place up to 64 px above or below it and 30 px beside it, and a place that is not drawn has no width and never counts. The Undo button after a move calls the existing undo of the editor (`editor/history.ts`), which restores the form as it was before the move.
 
 ## 4. Sections: commands
 
@@ -98,7 +98,7 @@ type Loss =
 - `changeType` refuses a pair that is not in the table with E_VALIDATION (`rule: 'type-change'`). It refuses a change with losses unless `confirmed` is true, with E_VALIDATION (`rule: 'confirm'`). The editor first calls `typeChangeLosses` and asks in words.
 - The id, label, help, required, data name, options, condition and place stay. The frozen data name stays (D-21). The option values stay.
 - The text limits are those of the input handlers (short text 500, message box 5000, email 254). A loss is a rule that no longer protects future answers, so it is said before, even when it is not a setting of the question.
-- Answers already stored keep their version. A data name can hold a text in one version and a list in another after radio to checkboxes. The answers screen and the CSV read each answer with its own version, so both show the right text (T-CSV-005).
+- Answers already stored keep their version. A data name can hold a text in one version and a list in another after radio to checkboxes. The responses page and the CSV read each answer with its own version, so both show the right text (T-CSV-005).
 - Part 3 adds rows. The table is data, and a test checks that every row names existing input types and that no row has equal ends.
 
 ## 6. History (D-25)
@@ -278,7 +278,7 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | Forms list | `#/` | New buttons: Copy (per row), Open file |
 | Editor | `#/forms/<id>` | New: sections, Move, Change type, Preview, Save as file, History, QR code, closing date and limit |
 | History | `#/forms/<id>/history` | List, open an entry (`#/forms/<id>/history/<entryId>`), compare, restore |
-| Answers | `#/forms/<id>/answers` | New: Export CSV |
+| Responses | `#/forms/<id>/answers` | New: Export CSV |
 | Import preview | `#/import` | Holds the parsed form in memory only |
 
 ## 12. Tests
@@ -298,13 +298,14 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-MOV-001 | F-MOV-01 | core | Move changes only two lists, refuses a place inside itself, a section only goes to the root |
 | T-MOV-002 | F-MOV-02 | core | `possiblePlaces` equals the set that `moveItem` accepts, for generated forms |
 | T-MOV-003 | F-MOV-03 | web | Pick up lights the places, Enter places, Escape cancels, focus stays on the row |
-| T-MOV-004 | F-MOV-04 | web | Drag and drop uses the same command, the list shrinks while dragging, a drop elsewhere changes nothing. A finger pulling the handle lifts the row at once, and holding still for 250 ms does too. The handle is 44 px wide and high and its row refuses text selection |
+| T-MOV-004 | F-MOV-04 | web | Drag and drop uses the same command, the list does not shrink while dragging (Move without dragging still shrinks it), a drop elsewhere changes nothing. A finger pulling the handle lifts the row at once, and holding still for 250 ms does too. The handle is 44 px wide and high and its row refuses text selection |
 | T-MOV-005 | F-MOV-05 | core, web | Up and down cross a section border |
 | T-MOV-006 | F-MOV-01, F-CND-05 | core | A move that puts a question before its condition's question is allowed and reported |
 | T-MOV-007 | F-MOV-03 | e2e | Pick up and place with the keyboard: arrow keys, Enter, Escape, focus, one Undo |
 | T-MOV-008 | F-MOV-04 | e2e | Drag with the mouse to the last place, then Undo |
 | T-MOV-009 | F-MOV-04 | e2e | A drop outside the lit places and Escape during a drag change nothing |
 | T-MOV-010 | F-MOV-05 | e2e | Down leaves a section and Up comes back |
+| T-MOV-012 | F-MOV-04 R8 | e2e (Chromium only) | With a finger, the headings, rows, sections and buttons stay at the same place on the screen when a question is held, dragged and dropped, also in a published form scrolled to its end |
 | T-MOV-011 | F-MOV-04 | e2e (Chromium only) | Real touch events: the touch is refused, a pull starts the drag at once, a label follows, the page scrolls at the edge, the last place is marked, the drop lands there. Not covered: a finger drag in WebKit, because Playwright cannot send a moving touch in WebKit |
 | T-TYP-001 | F-TYP-01 | core | Every row of the table works. A pair outside it is refused |
 | T-TYP-002 | F-TYP-02 | core | Losses are returned, an unconfirmed change is refused, a confirmed one drops the limits |
@@ -357,7 +358,7 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-QRC-001 | F-QRC-01 | web | The matrix comes from the link, the SVG has a title and no forbidden attribute |
 | T-QRC-002 | F-QRC-01 | e2e | A published form shows a code with a text alternative |
 | T-CLS-001 | F-CLS-01 | core, api | A closing date in the past refuses with E_FORM_CLOSED, the replay still passes |
-| T-CLS-002 | F-CLS-02 | core, api | The limit refuses with E_LIMIT, a deleted answer frees a place |
+| T-CLS-002 | F-CLS-02 | core, api | The limit refuses with E_LIMIT, a deleted response frees a place. The editor words it as response limit |
 | T-CLS-003 | F-CLS-02 R3 | api | Two answers for the last place: one stays, one is E_LIMIT |
 | T-CLS-004 | F-CLS-03 | web | The fill page says closed by date and full, never shows the count |
 | T-CLS-005 | F-CLS-01, F-CLS-02 | e2e | A form with a limit of 1 takes one answer and then says it is full |

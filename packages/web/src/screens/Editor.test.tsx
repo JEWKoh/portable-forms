@@ -105,7 +105,9 @@ describe('editor: the list of questions', () => {
     expect(getByLabel(view, 'Option 3')).toBeTruthy();
     await click(getButton(view, 'Remove option 2'));
     // The options are now "Tomato soup" and the added "Option 3", which is the second one.
-    expect((getByLabel(view, 'Option 2') as HTMLInputElement).value).toBe('Option 3');
+    // Nobody gave it a text, so its name is a placeholder and there is nothing to delete first.
+    expect((getByLabel(view, 'Option 2') as HTMLInputElement).placeholder).toBe('Option 3');
+    expect((getByLabel(view, 'Option 2') as HTMLInputElement).value).toBe('');
     expect((getByLabel(view, 'Option 1') as HTMLInputElement).value).toBe('Tomato soup');
   });
 });
@@ -434,7 +436,7 @@ describe('editor: layout by width and the screen flow', () => {
     await click(getButton(view, 'Close form'));
     await settle();
     expect((await backend.getForm(form.id)).status).toBe('closed');
-    expect(text(view)).toContain('This form takes no more answers.');
+    expect(text(view)).toContain('This form takes no more responses.');
   });
 
   it('J-10: Delete form asks first, says it cannot be undone, and then the form and its answers are gone', async () => {

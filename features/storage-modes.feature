@@ -10,7 +10,7 @@ Feature: Storage and the two ways to run
   @F-STO-02
   Scenario: Device mode needs no server
     Given the device build is opened in a browser
-    When the designer creates, publishes and fills a form and reads the answers
+    When the designer creates, publishes and fills a form and reads the responses
     Then the same screens work with no server
     And a line says where the data stays
 

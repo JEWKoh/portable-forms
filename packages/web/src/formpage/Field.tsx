@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { codePoints, lengthHint, TEXT_CAPS, type Question } from '@portable-forms/core';
 import type { AnswerStore } from './store';
+import { columnClass } from './columns';
 
 export interface FieldProps {
   question: Question;
@@ -68,27 +69,29 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
     const chosen = Array.isArray(value) ? value : typeof value === 'string' && value !== '' ? [value] : [];
     const options = question.options ?? [];
     return (
-      <div className="field" data-question={question.id}>
+      <div className={error ? 'field wrong' : 'field'} data-question={question.id}>
         <fieldset aria-describedby={describedBy}>
           <legend>
             {question.label}
             {mark}
           </legend>
           {help}
-          {options.map((option) => (
-            <label className="choice" key={option.id}>
-              <input
-                type={question.type === 'radio' ? 'radio' : 'checkbox'}
-                name={id}
-                checked={chosen.includes(option.value)}
-                onChange={() => {
-                  if (question.type === 'radio') store.set(question.id, option.value);
-                  else store.set(question.id, options.map((o) => o.value).filter((v) => (v === option.value ? !chosen.includes(v) : chosen.includes(v))));
-                }}
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
+          <div className={columnClass(options.map((o) => o.label))}>
+            {options.map((option) => (
+              <label className="choice" key={option.id}>
+                <input
+                  type={question.type === 'radio' ? 'radio' : 'checkbox'}
+                  name={id}
+                  checked={chosen.includes(option.value)}
+                  onChange={() => {
+                    if (question.type === 'radio') store.set(question.id, option.value);
+                    else store.set(question.id, options.map((o) => o.value).filter((v) => (v === option.value ? !chosen.includes(v) : chosen.includes(v))));
+                  }}
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         {mistake}
       </div>
@@ -97,7 +100,7 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
 
   const text = typeof value === 'string' ? value : '';
   return (
-    <div className="field" data-question={question.id}>
+    <div className={error ? 'field wrong' : 'field'} data-question={question.id}>
       <label htmlFor={id}>
         {question.label}
         {mark}

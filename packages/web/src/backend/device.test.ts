@@ -61,7 +61,7 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await backend.saveForm(label, live.revision)).revision).toBe(live.revision + 1);
   });
 
-  it('T-FRM-001: the list shows newest first with the number of answers', async () => {
+  it('T-FRM-001: the list shows newest first with the number of responses', async () => {
     const a = buildForm('First', [], 'aaa');
     const b = buildForm('Second', [], 'bbb');
     await backend.createForm(a.form);

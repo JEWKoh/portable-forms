@@ -117,7 +117,9 @@ describe('change the type of a question', () => {
     const after = must(changeType(base, 'q-000001', 'checkboxes', { confirmed: false })).form;
     expect(after.frozenNames).toBe(base.frozenNames);
     expect(q1(after).dataName).toBe('thing');
-    expect(publishForm(after, '2027-01-01T10:00:00.000Z').ok).toBe(true);
+    // Publish waits for options with a text of their own.
+    const named = JSON.parse(JSON.stringify(after).replaceAll('"label":"Option ', '"label":"Choice ')) as typeof after;
+    expect(publishForm(named, '2027-01-01T10:00:00.000Z').ok).toBe(true);
   });
 
   it('T-TYP-001: conditions that read the question stay usable after radio to checkboxes and back', () => {
