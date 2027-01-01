@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
 import type { Form, Question, Version } from './format/types.js';
-import { closeForm, frozenNameProblems, publishForm } from './publish.js';
+import { closeForm, frozenNameProblems, frozenNameProblemsOf, publishForm } from './publish.js';
 import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
 
 const NOW = '2027-01-01T10:00:00.000Z';
@@ -92,5 +92,16 @@ describe('publish', () => {
     expect(frozenNameProblems(first.form, { ...first.form, items })).toEqual([expect.objectContaining({ path: 'items.q-000001.dataName', rule: 'frozen' })]);
     const rest = Object.fromEntries(Object.entries(first.form.items).filter(([id]) => id !== 'q-000002'));
     expect(frozenNameProblems(first.form, { ...first.form, items: rest })).toEqual([]);
+  });
+
+  it('T-FRM-004: frozenNameProblemsOf compares with every published version, also for a question that was removed in between', () => {
+    const one = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Mail', dataName: 'mail' })));
+    const rest = Object.fromEntries(Object.entries(one.form.items).filter(([id]) => id !== 'q-000002'));
+    const two = published({ ...one.form, items: rest });
+    const back = { ...two.form, items: { ...two.form.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'email_address' }) } };
+    expect(frozenNameProblems(two.form, back)).toEqual([]);
+    expect(frozenNameProblemsOf([one.form, two.form], back)).toEqual([expect.objectContaining({ path: 'items.q-000002.dataName', rule: 'frozen' })]);
+    expect(frozenNameProblemsOf([one.form, two.form], { ...back, items: { ...back.items, 'q-000002': question('q-000002', { label: 'Mail', dataName: 'mail' }) } })).toEqual([]);
+    expect(frozenNameProblemsOf([], back)).toEqual([]);
   });
 });

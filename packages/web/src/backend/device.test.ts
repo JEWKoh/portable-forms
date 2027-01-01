@@ -119,6 +119,50 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await failure(backend.deleteForm(form.id))).code).toBe('E_NOT_FOUND');
   });
 
+  it('T-FRM-009: a delete that stopped halfway can be repeated and then removes the rest', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    await backend.publishForm(form.id, made.revision);
+    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } });
+    let failOnce = true;
+    const flaky: Store = {
+      ...store,
+      delete: async (collection, key) => {
+        if (collection === 'answers' && failOnce) {
+          failOnce = false;
+          throw new Error('the store stopped');
+        }
+        return store.delete(collection, key);
+      },
+    };
+    const other = createDeviceBackend(flaky);
+    await expect(other.deleteForm(form.id)).rejects.toBeDefined();
+    expect((await store.list('answers', { limit: 10 })).items).toHaveLength(1);
+    await other.deleteForm(form.id);
+    expect((await store.list('answers', { limit: 10 })).items).toEqual([]);
+    expect((await store.list('versions', { limit: 10 })).items).toEqual([]);
+    expect((await failure(other.deleteForm(form.id))).code).toBe('E_NOT_FOUND');
+  });
+
+  it('T-FRM-004: a question removed in a later version keeps its data name from the older version', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }, { label: 'Phone' }]);
+    const made = await backend.createForm(form);
+    const one = await backend.publishForm(form.id, made.revision);
+    const phone = ids['Phone'] ?? '';
+    const item = one.items[phone];
+    if (item?.kind !== 'question') throw new Error('question expected');
+    const root = one.items[one.root];
+    if (root?.kind !== 'container') throw new Error('container expected');
+    const items = { ...one.items };
+    delete items[phone];
+    items[one.root] = { ...root, children: root.children.filter((c) => c !== phone) };
+    const saved = await backend.saveForm({ ...one, items }, one.revision);
+    const two = await backend.publishForm(form.id, saved.revision);
+    const back = { ...two, items: { ...two.items, [phone]: { ...item, dataName: 'phone_number' }, [one.root]: root } };
+    expect((await failure(backend.saveForm(back, two.revision))).code).toBe('E_VALIDATION');
+    expect((await backend.saveForm({ ...back, items: { ...back.items, [phone]: item } }, two.revision)).revision).toBe(two.revision + 1);
+  });
+
   it('T-FIL-006: a draft has no fill page and a missing form is not found', async () => {
     const { form } = buildForm('Lunch order', []);
     await backend.createForm(form);

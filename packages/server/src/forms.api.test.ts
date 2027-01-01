@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Form, Version } from '@portable-forms/core';
+import type { Form, Store, Version } from '@portable-forms/core';
 import { call, createForm, formBody, ifMatch, makeApp, publish, question, ROOT } from './testing/app.js';
 
 interface Problem {
@@ -110,6 +110,25 @@ describe('forms API on the memory store', () => {
     expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>()).toMatchObject({ revision: live.revision, items: { [q.id]: { dataName: 'your_email' } } });
     const label = { ...live, items: { ...live.items, [q.id]: { ...q, label: 'Contact address' } } };
     expect((await call(app, 'PUT', `/api/forms/${A}`, { body: label, headers: ifMatch(live.revision) })).status).toBe(200);
+  });
+
+  it('T-FRM-004: a question removed in a later version keeps its data name from the older version', async () => {
+    const { app } = await makeApp();
+    const keep = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const gone = question('q-aaaa-0002', { label: 'Phone', dataName: 'phone' });
+    const made = await createForm(app, formBody(A, [keep, gone]));
+    const one = await publish(app, A, made.revision);
+    const without = { ...one, items: { ...one.items, [ROOT]: { id: ROOT, kind: 'container' as const, children: [keep.id] } } };
+    delete (without.items as Record<string, unknown>)[gone.id];
+    const saved = await call(app, 'PUT', `/api/forms/${A}`, { body: without, headers: ifMatch(one.revision) });
+    expect(saved.status).toBe(200);
+    const two = await publish(app, A, saved.as<Form>().revision);
+    const back = { ...two, items: { ...two.items, [ROOT]: { id: ROOT, kind: 'container' as const, children: [keep.id, gone.id] }, [gone.id]: { ...gone, dataName: 'phone_number' } } };
+    const r = await call(app, 'PUT', `/api/forms/${A}`, { body: back, headers: ifMatch(two.revision) });
+    expect(r.status).toBe(422);
+    expect(r.as<Problem>().problems?.[0]?.path).toBe(`items.${gone.id}.dataName`);
+    const same = { ...back, items: { ...back.items, [gone.id]: gone } };
+    expect((await call(app, 'PUT', `/api/forms/${A}`, { body: same, headers: ifMatch(two.revision) })).status).toBe(200);
   });
 
   it('T-FRM-005: a stale revision gives 409 E_CONFLICT and a missing one gives 428, the stored form stays', async () => {
@@ -252,6 +271,33 @@ describe('forms API on the memory store', () => {
     const again = await call(app, 'DELETE', `/api/forms/${A}`);
     expect(again.status).toBe(404);
     expect(again.as<Problem>().code).toBe('E_NOT_FOUND');
+  });
+
+  it('T-FRM-009: a delete that stopped halfway can be repeated and then removes the rest', async () => {
+    const inner = (await makeApp()).store;
+    let failOnce = true;
+    const flaky: Store = {
+      ...inner,
+      delete: async (collection, key) => {
+        if (collection === 'answers' && failOnce) {
+          failOnce = false;
+          throw new Error('the store stopped');
+        }
+        return inner.delete(collection, key);
+      },
+    };
+    const { app } = await makeApp({ store: flaky });
+    await createForm(app, formBody(A));
+    await publish(app, A, 1);
+    await inner.create('answers', { id: 'answer-0000001', formId: A, doc: {} });
+    await inner.create('answers', { id: 'answer-0000002', formId: A, doc: {} });
+    expect((await call(app, 'DELETE', `/api/forms/${A}`)).status).toBe(500);
+    expect((await inner.list('answers', { limit: 10, formId: A })).items.length).toBeGreaterThan(0);
+    const again = await call(app, 'DELETE', `/api/forms/${A}`);
+    expect(again.status).toBe(204);
+    expect((await inner.list('answers', { limit: 10, formId: A })).items).toEqual([]);
+    expect((await inner.list('versions', { limit: 10, formId: A })).items).toEqual([]);
+    expect((await call(app, 'DELETE', `/api/forms/${A}`)).status).toBe(404);
   });
 
   it('T-QST-009: 101 questions give E_LIMIT on create and on replace, 100 are fine', async () => {
