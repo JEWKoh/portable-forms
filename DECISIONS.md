@@ -110,8 +110,8 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | typescript-eslint | 8.79.0 | MIT | Type-aware lint rules. Accepts TypeScript below 6.1. | root |
 | @types/node | 26.6.12 | MIT | Node types for server and tests. | server, tests |
 | fastify | 5.12.10 | MIT | HTTP server with schema support. | server |
-| pg | 8.23.1 | MIT | PostgreSQL client. | server |
-| @types/pg | 8.23.1 | MIT | Types for pg. | server |
+| pg | 8.23.1 | MIT | PostgreSQL client. The e2e tests use it only to empty the test database before the restart tests. | server, e2e |
+| @types/pg | 8.23.1 | MIT | Types for pg. | server, e2e |
 | mongodb | 8.0.0 | Apache-2.0 | MongoDB client, ships its own types. | server |
 | @cfworker/json-schema | 4.6.0 | MIT | JSON Schema 2020-12 without code generation (D-09). The server tests use it to check responses against `openapi.yaml`. | core, server tests |
 | ajv | 8.21.0 | MIT | Second opinion on schemas, tests only (D-19). | core tests |
