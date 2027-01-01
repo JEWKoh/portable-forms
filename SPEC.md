@@ -133,7 +133,7 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_RATE_LIMITED | 429 | Too many requests from this client. |
 | E_INTERNAL | 500 | Anything unexpected. The body says nothing more. |
 
-The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, state (published, closed), rules.
+The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed), state (published, closed), rules.
 
 ## Known limitations of Part 1
 

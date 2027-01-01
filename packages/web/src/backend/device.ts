@@ -233,6 +233,13 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         requireId(formId, 'form');
         if (!ID_PATTERN.test(input.id)) throw new BackendError('E_VALIDATION', 'The answer id is not valid.');
         const form = readForm(await require_(store, formId));
+        // A stored answer with this id and the same content is returned even when the form has closed since.
+        const existing = await store.get('answers', input.id);
+        if (existing?.formId === formId && (existing.doc as AnswerRecord).version === input.version) {
+          const version = await store.get('versions', versionId(formId, input.version));
+          const replay = version ? validateAnswer(version.doc as Version, input.values, { hidden: 'refuse' }) : undefined;
+          if (replay?.ok && stable((existing.doc as AnswerRecord).values) === stable(replay.value)) return existing.doc as AnswerRecord;
+        }
         if (form.status === 'closed') throw new BackendError('E_FORM_CLOSED', 'This form takes no more answers.');
         if (form.publishedVersion === undefined) throw new BackendError('E_FORM_NOT_PUBLISHED', 'This form is not published yet.');
         const stored = input.version > form.publishedVersion ? undefined : await store.get('versions', versionId(formId, input.version));

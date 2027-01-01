@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { answerLabels, ID_PATTERN, validateAnswer, type Form, type Problem, type Version } from '@portable-forms/core';
+import { answerLabels, ID_PATTERN, validateAnswer, type Form, type Problem, type Store, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
 import { idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 import type { Context } from './forms.js';
@@ -28,6 +28,18 @@ function inputOf(body: unknown): Input {
 
 function answerOf(doc: unknown): Doc {
   return isRecord(doc) ? doc : {};
+}
+
+/** The stored answer when the same id, form, version and content come again, otherwise nothing. */
+async function replayOf(store: Store, formId: string, input: Input): Promise<Doc | undefined> {
+  const existing = await store.get('answers', input.id);
+  if (existing?.formId !== formId) return undefined;
+  const stored = answerOf(existing.doc);
+  if (stored['version'] !== input.version) return undefined;
+  const version = await store.get('versions', versionId(formId, input.version));
+  if (!version) return undefined;
+  const checked = validateAnswer(version.doc as Version, input.values, { hidden: 'refuse' });
+  return checked.ok && sameContent(stored['values'], checked.value) ? stored : undefined;
 }
 
 export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Context): void {
@@ -76,6 +88,9 @@ export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Conte
     const formId = idParam((request.params as Doc)['formId'], 'form');
     const input = inputOf(request.body);
     const form = readForm(await requireForm(store, formId));
+    // A stored answer with this id and the same content is returned even when the form has closed since (F-FIL-04).
+    const replay = await replayOf(store, formId, input);
+    if (replay) return reply.code(200).send(replay);
     if (form.status === 'closed') throw new HttpProblem('E_FORM_CLOSED', 'This form takes no more answers.');
     if (form.publishedVersion === undefined) throw new HttpProblem('E_FORM_NOT_PUBLISHED', 'This form is not published yet.');
     const record = input.version > form.publishedVersion ? undefined : await store.get('versions', versionId(formId, input.version));

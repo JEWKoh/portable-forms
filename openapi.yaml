@@ -70,7 +70,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Form' }
         '200':
-          description: The id exists with the same content.
+          description: The id exists with the same content. This also holds after the form was closed.
           headers: { ETag: { $ref: '#/components/headers/ETag' } }
           content:
             application/json:
@@ -262,7 +262,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Answer' }
         '200':
-          description: The id exists with the same content.
+          description: The id exists with the same content. This also holds after the form was closed.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Answer' }
