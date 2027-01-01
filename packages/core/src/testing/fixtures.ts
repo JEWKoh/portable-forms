@@ -39,3 +39,23 @@ export function formWithCount(n: number): Form {
   for (let i = 1; i <= n; i++) questions.push(question(`q-${String(i).padStart(6, '0')}`, { dataName: `question_${i}` }));
   return withQuestions(emptyForm(), ...questions);
 }
+
+export const YES = 'opt-yes-01';
+export const NO = 'opt-no-001';
+export const TOP_A = 'opt-a-0001';
+export const TOP_B = 'opt-b-0001';
+
+/**
+ * A small survey that uses every kind of input and a chain of conditions:
+ * enjoy (radio) -> wrong (shown when No, required) -> more (shown when wrong is given). Also toppings and mail.
+ */
+export function surveyForm(): Form {
+  return withQuestions(
+    emptyForm(),
+    question('q-000001', { type: 'radio', label: 'Did you enjoy it?', dataName: 'enjoy', required: true, options: [{ id: YES, label: 'Yes' }, { id: NO, label: 'No' }] }),
+    question('q-000002', { label: 'What went wrong?', dataName: 'wrong', required: true, condition: { questionId: 'q-000001', op: 'oneOf', values: [NO] } }),
+    question('q-000003', { type: 'longText', label: 'Tell us more', dataName: 'more', condition: { questionId: 'q-000002', op: 'given' } }),
+    question('q-000004', { type: 'checkboxes', label: 'Toppings', dataName: 'toppings', options: [{ id: TOP_A, label: 'Cheese' }, { id: TOP_B, label: 'Olives' }] }),
+    question('q-000005', { type: 'email', label: 'Email', dataName: 'mail' }),
+  );
+}

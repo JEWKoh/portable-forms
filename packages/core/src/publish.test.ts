@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { editQuestion } from './editor/commands.js';
+import type { Form, Question } from './format/types.js';
+import { closeForm, publishForm } from './publish.js';
+import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
+
+const NOW = '2027-01-01T10:00:00.000Z';
+
+function published(form: Form, at = NOW): { form: Form; version: ReturnType<typeof publishedVersion> } {
+  const r = publishForm(form, at);
+  if (!r.ok) throw new Error(`publish refused: ${r.code} ${JSON.stringify(r.problems)}`);
+  return r.value as never;
+}
+function publishedVersion(): never {
+  throw new Error('type helper');
+}
+
+describe('publish', () => {
+  it('freezes a version: number 1, a copy of the form, a schema', () => {
+    const r = publishForm(surveyForm(), NOW);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const { form, version } = r.value;
+    expect(form).toMatchObject({ status: 'published', publishedVersion: 1 });
+    expect(version).toMatchObject({ formId: 'form-000001', version: 1, publishedAt: NOW });
+    expect(version.form).toEqual(form);
+    expect(version.form).not.toBe(form);
+    expect(version.answerSchema['$schema']).toBe('https://json-schema.org/draft/2020-12/schema');
+  });
+
+  it('T-FRM-010: the data name stays when the label changes after the first publish', () => {
+    const first = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' })));
+    const renamed = editQuestion(first.form, 'q-000001', { label: 'Given name' });
+    if (!renamed.ok) throw new Error('setup');
+    expect((renamed.value.items['q-000001'] as Question).dataName).toBe('your_name');
+    const again = published(renamed.value);
+    expect(again.version.form.items['q-000001']).toMatchObject({ label: 'Given name', dataName: 'your_name' });
+    expect(again.version.version).toBe(2);
+  });
+
+  it('T-FRM-010: publishing twice gives versions 1 and 2 and version 1 is unchanged', () => {
+    const one = published(surveyForm());
+    const frozen = JSON.stringify(one.version);
+    const changed = editQuestion(one.form, 'q-000005', { label: 'Your email address' });
+    if (!changed.ok) throw new Error('setup');
+    const two = published(changed.value, '2027-01-02T10:00:00.000Z');
+    expect(two.version.version).toBe(2);
+    expect(two.form.publishedVersion).toBe(2);
+    expect(JSON.stringify(one.version)).toBe(frozen);
+    // changing the live form afterwards does not reach the frozen copy
+    expect((one.version.form.items['q-000005'] as Question).label).toBe('Email');
+  });
+
+  it('is refused while a condition is broken, naming the question', () => {
+    const form = surveyForm();
+    const broken: Form = { ...form, items: { ...form.items, 'q-000002': { ...(form.items['q-000002'] as Question), condition: { questionId: 'q-000009', op: 'given' } } } };
+    const r = publishForm(broken, NOW);
+    expect(!r.ok && r.code).toBe('E_VALIDATION');
+    expect(!r.ok && r.problems[0]?.message).toContain("'What went wrong?'");
+  });
+
+  it('is refused when the form breaks a rule, and at 101 questions with E_LIMIT', () => {
+    const r1 = publishForm({ ...surveyForm(), title: '' }, NOW);
+    expect(!r1.ok && r1.code).toBe('E_VALIDATION');
+    const r2 = publishForm(formWithCount(101), NOW);
+    expect(!r2.ok && r2.code).toBe('E_LIMIT');
+  });
+
+  it('a closed form can be published again, and the input is not changed', () => {
+    const form = { ...surveyForm(), status: 'closed' as const, publishedVersion: 3 };
+    const before = JSON.stringify(form);
+    const r = publishForm(form, NOW);
+    expect(r.ok && r.value.form).toMatchObject({ status: 'published', publishedVersion: 4 });
+    expect(JSON.stringify(form)).toBe(before);
+  });
+
+  it('close: a published form closes, a draft does not (E_FORM_NOT_PUBLISHED)', () => {
+    const open = published(surveyForm()).form;
+    const closed = closeForm(open);
+    expect(closed.ok && closed.value.status).toBe('closed');
+    const draft = closeForm(surveyForm());
+    expect(!draft.ok && draft.code).toBe('E_FORM_NOT_PUBLISHED');
+    const again = closeForm(closed.ok ? closed.value : open);
+    expect(!again.ok && again.code).toBe('E_FORM_NOT_PUBLISHED');
+  });
+
+  it('a condition value of NO keeps meaning (options are ids, not labels)', () => {
+    expect(NO).toBe('opt-no-001');
+  });
+});
