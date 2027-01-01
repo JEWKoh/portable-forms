@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { MAX_QUESTIONS, possibleTypes, questionCount, type Condition, type Form, type Question, type QuestionPatch } from '@portable-forms/core';
-import { ChoiceLimits } from './ChoiceLimits';
+import { MAX_QUESTIONS, possibleTypes, questionCount, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
+import { Limits } from './Limits';
 import { TextInput } from './TextInput';
 import { TypeDialog } from './TypeChange';
 
@@ -13,6 +13,8 @@ export interface PanelProps {
   /** The panel cannot be reached, because a held question is being placed. */
   inert: boolean;
   onPatch: (patch: QuestionPatch, key?: string) => void;
+  /** Sets limits. Returns the sentence when core refuses them. */
+  onLimits: (limits: QuestionLimits, key: string) => string | undefined;
   onChangeType: (next: Form) => void;
   onCopy: () => void;
   onDelete: () => void;
@@ -108,7 +110,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           </fieldset>
         ) : null}
 
-        {question.type === 'checkboxes' ? <ChoiceLimits question={question} onPatch={onPatch} onProblem={props.onProblem} /> : null}
+        <Limits question={question} onLimits={props.onLimits} />
 
         <ConditionEditor form={form} question={question} order={order} onChange={(condition: Condition | null) => onPatch({ condition })} />
 

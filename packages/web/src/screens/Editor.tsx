@@ -148,6 +148,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
             order={order}
             inert={placing}
             onPatch={commands.patch(open.id)}
+            onLimits={commands.limits(open.id)}
             onChangeType={editor.commit}
             onCopy={() => commands.copy(open.id)}
             onDelete={() => commands.remove(open.id)}

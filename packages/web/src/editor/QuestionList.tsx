@@ -89,11 +89,23 @@ export function QuestionList(props: QuestionListProps): ReactNode {
         {atLimit ? <p className="muted">A form has at most {MAX_QUESTIONS} questions.</p> : null}
         {props.adding && !atLimit ? (
           <div role="group" aria-label="Kinds of question" className="kinds">
-            {KINDS.map((k) => (
-              <button type="button" key={k.type} onClick={() => props.onAdd(k.type)}>
-                {k.name}
-              </button>
-            ))}
+            <ul>
+              {KINDS.map((k) => (
+                <li key={k.type}>
+                  <button type="button" className="kind-row" aria-labelledby={`kind-name-${k.type}`} aria-describedby={`kind-help-${k.type}`} onClick={() => props.onAdd(k.type)}>
+                    <k.Icon />
+                    <span className="kind-text">
+                      <span className="kind-name" id={`kind-name-${k.type}`}>
+                        {k.name}
+                      </span>
+                      <span className="kind-help" id={`kind-help-${k.type}`}>
+                        {k.help}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
       </div>

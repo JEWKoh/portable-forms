@@ -12,9 +12,11 @@ import {
   moveItem,
   orderedQuestionIds,
   renameSection,
+  setQuestionLimits,
   type Form,
   type InputType,
   type Place,
+  type QuestionLimits,
   type QuestionPatch,
   type Result,
 } from '@portable-forms/core';
@@ -117,6 +119,14 @@ export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>
     if (lowered) setNotice(lowered);
   };
 
+  /** The Limits section: the sentence of a refusal goes back to the field, and the form stays as it was. */
+  const limits = (id: string) => (changes: QuestionLimits, key: string): string | undefined => {
+    const result = setQuestionLimits(form, id, changes);
+    if (!result.ok) return result.problems[0]?.message ?? 'That limit is not possible.';
+    commit(result.value, key);
+    return undefined;
+  };
+
   const remove = (id: string): void => {
     const q = getQuestion(form, id);
     const dependants = dependantsOf(form, id).length;
@@ -160,5 +170,5 @@ export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>
     setNotice(left.size > 0 ? impactGone(left.size) : undefined);
   };
 
-  return { open, focus, openId, setOpenId, adding, setAdding, notice, setNotice, problem, setProblem, moved, live, setLive, run, openQuestion, move, placeAt, add, patch, remove, copy, addNewSection, rename, removeSection };
+  return { open, focus, openId, setOpenId, adding, setAdding, notice, setNotice, problem, setProblem, moved, live, setLive, run, openQuestion, move, placeAt, add, patch, limits, remove, copy, addNewSection, rename, removeSection };
 }

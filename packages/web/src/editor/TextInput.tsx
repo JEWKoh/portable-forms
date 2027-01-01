@@ -12,6 +12,7 @@ export function TextInput(props: {
   describedBy?: string | undefined;
   invalid?: boolean;
   maxLength?: number;
+  placeholder?: string | undefined;
   type?: string;
   onBlur?: () => void;
 }): ReactNode {
@@ -27,6 +28,7 @@ export function TextInput(props: {
       type={props.type}
       value={draft}
       maxLength={props.maxLength}
+      placeholder={props.placeholder}
       aria-invalid={props.invalid ? true : undefined}
       aria-describedby={props.describedBy}
       onBlur={props.onBlur}

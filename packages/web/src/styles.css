@@ -487,10 +487,54 @@ dd {
 }
 
 .kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.kinds ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kind-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.kind-icon {
+  width: 40px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+}
+
+.kind-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.kind-name {
+  font-weight: 600;
+}
+
+.kind-help {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.kind-row:disabled .kind-help {
+  color: inherit;
+}
+
+.limits-toggle {
+  min-height: 44px;
 }
 
 .count {
@@ -773,4 +817,12 @@ ul.file-problems {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Limit hint and counter on the fill page */
+.hint,
+.counter {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
