@@ -11,7 +11,7 @@ Common to every input of this file:
 ## Simple inputs (INP 01 to 07)
 
 ### F-INP-01: Phone
-- R1. THE answer SHALL be an optional `+` and 7 to 15 digits (E.164). Spaces, hyphens, dots and brackets may be typed, and a value with other characters is refused.
+- R1. THE answer SHALL be one text in international form: a `+` and 7 to 15 digits (E.164), for example `+6561234567`. A `+` is required in the stored value. Spaces, hyphens, dots and brackets may be typed and are not stored. The country field and the length check are in F-INP-15 (D-51 changes the rule of D-45 and D-47 that the `+` was optional).
 - R2. THE question has a fixed most length that the editor shows, and it is not set by the designer.
 
 ### F-INP-02: Web address
@@ -37,6 +37,31 @@ Common to every input of this file:
 ### F-INP-07: "I agree"
 - R1. THE box SHALL never be ticked in advance.
 - R2. WHEN the question is required THE answer SHALL be ticked, and an unticked required box is refused.
+
+## Phone with a country and address (INP 15, 16)
+
+### F-INP-15: Phone with a country
+- R1. THE fill page SHALL show a country field before the number field. The country field SHALL work like the dropdown with search of F-INP-05 and find a country by its name, its short name (ISO) and its calling code, for example "Singapore (+65)". It SHALL show no flags.
+- R2. THE designer MAY set a start country in the editor. It is stored in the optional question field `country` (allowed on a phone only), and Singapore is used when it is missing. The format number stays 3.
+- R3. THE number field SHALL take the number with its area code and no separate area field. Spaces, hyphens, dots and brackets may be typed, and nothing SHALL be reformatted while typing.
+- R4. WHEN the typed or pasted number starts with `+` or holds a country code THE country field SHALL change to that country. WHEN several countries share the code (such as +1) and the chosen country is one of them and the number fits it, THE chosen country SHALL stay.
+- R5. THE check SHALL use the possible lengths of the chosen country from libphonenumber-js with its `min` metadata. IF the number does not fit THEN THE message under the field SHALL say "Enter a phone number for Singapore, like 8123 4567." with the country name and an example number of that country.
+- R6. THE system SHALL NOT check that the number is in use or belongs to anyone.
+- R7. THE answer SHALL be stored as one text in international form. The JSON Schema and `openapi.yaml` carry `^\+[0-9]{7,15}$`. The server SHALL run the same core code as the page. The country is not stored, so the server checks the number against the countries of its calling code (D-51).
+- R8. THE country field SHALL have `autocomplete="tel-country-code"` and the number field `tel-national`, and the number field SHALL open a telephone keyboard (`inputMode="tel"`). At 320 px the two fields SHALL stand one under the other. Keyboard and screen reader SHALL work as for the dropdown.
+- R9. THE responses, the JSON file and the CSV SHALL show the international form. The CSV guard of F-CSV-01 stays, so the cell starts with a single quote.
+
+### F-INP-16: Address
+- R1. THE designer SHALL choose a kind for the question. It is stored in the optional question field `addressKind` (`sg` or `any`, `sg` when missing), allowed on an address only.
+- R2. THE Singapore kind SHALL have four parts: "Block or house number and street" (lines), "Unit number" (optional), "Building name" (optional) and "Postal code" (6 digits, spaces ignored). THE any-country kind SHALL have "Country" (the searchable field of F-INP-15), "Address" (one box of up to 5 lines, with the help "as you would write it on an envelope") and "Postal code" (optional).
+- R3. THE question SHALL be one question with one label, and its parts SHALL be a group of fields (`fieldset` and `legend`) each with a visible label. Each error SHALL stand under its own field.
+- R4. WHEN the question is required THE system SHALL need every part that is not optional. WHEN it is not required THE parts SHALL be all empty (no answer) or complete.
+- R5. THE answer SHALL be one object with the fixed names `country` (2 capital letters, such as SG), `lines`, `unit`, `building` and `postalCode`. Empty parts are left out. A name outside these five is refused. The JSON Schema says the same, with a fixed most for each part, counted in code points as in Part 2: street 200, unit 20, building 100, postal code of Singapore exactly 6 digits, address of any country 500 with at most 5 lines, postal code of any country 20 (letters, digits, spaces and hyphens). The type of an answer becomes `string`, a list of `string` or this object.
+- R6. THE responses screen SHALL show the parts as text, one part to a line. THE CSV file SHALL have one column for each part, named with the data name, a dot and the part, such as `home_address.postalCode`.
+- R7. A condition on an address SHALL only be able to ask "is given". The overview SHALL count the answers and never list an address.
+- R8. THE type of an address question MAY only change to the message box, and the notice SHALL say that the parts become one text.
+- R9. THE page SHALL NOT search for an address, call another service or say that an address was verified.
+- R10. Autocomplete tokens: Singapore `address-line1`, `address-line2` and `postal-code` (the building name has none); any country `country`, `street-address` and `postal-code`. The postal code of Singapore SHALL open a numeric keyboard. At 320 px the parts SHALL stand one under the other.
 
 ## Other inputs (INP 08 to 14)
 
@@ -71,7 +96,7 @@ Common to every input of this file:
 - R1. WHEN a single choice question has two options THE editor SHALL suggest yes/no, with few options single choice, and with many options a dropdown. The designer decides, and nothing changes without a tap.
 
 ### F-TYP-04: Type changes
-- R1. THE table of type changes SHALL get these pairs: dropdown, single choice and yes/no into each other (yes/no needs exactly two options); email and phone into short text; number, slider and rating into each other; date into date and time.
+- R1. THE table of type changes SHALL get these pairs: dropdown, single choice and yes/no into each other (yes/no needs exactly two options); email and phone into short text (a phone also drops its start country, with a notice); an address into the message box (the parts become one text, with a notice); number, slider and rating into each other; date into date and time.
 - R2. A change that loses a setting SHALL say so first and wait for a confirmation (F-TYP-02). A limit the new type lacks is dropped after the notice, and Undo brings it back.
 
 ### F-LIM-07: The counter on the fill page
@@ -80,19 +105,19 @@ Common to every input of this file:
 - R3. A question without a limit of its own SHALL show no hint.
 
 ### F-LIM-08: Limits of the new inputs
-- R1. THE "Limits" section, the hint before typing, the refusal of limits nobody could meet and the drop on a type change SHALL work as in Part 2 for: number (smallest, largest, decimals), slider and range slider (smallest, largest, step), rating (3 to 10), date, date range and date and time (earliest, latest), time (earliest, latest), phone and web address (fixed most shown).
+- R1. THE "Limits" section, the hint before typing, the refusal of limits nobody could meet and the drop on a type change SHALL work as in Part 2 for: number (smallest, largest, decimals), slider and range slider (smallest, largest, step), rating (3 to 10), date, date range and date and time (earliest, latest), time (earliest, latest), phone and web address (fixed most shown), phone (start country), address (kind, fixed most of each part shown).
 
 ### F-ADD-03: Add question list
-- R1. EVERY new input SHALL have a picture and one line of help in the list, a row of 44 px or more (T-ADD-002 covers all of them).
+- R1. EVERY new input SHALL have a picture and one line of help in the list, a row of 44 px or more (T-ADD-002 covers all of them). The phone row reads "Phone" with the line "With country code", the address row "Address" with the line "Singapore or any country".
 
 ### F-OVW-01: Overview of the answers per question
-- R1. THE Answers screen SHALL show, for each question, a short overview of its answers: a count per option for choices, yes/no, dropdown, rating and agree, a smallest, a largest and a mean for numbers, and a count of answers for the others.
+- R1. THE Answers screen SHALL show, for each question, a short overview of its answers: a count per option for choices, yes/no, dropdown, rating and agree, a smallest, a largest and a mean for numbers, and a count of answers for the others. Phone and address show the count only.
 
 ### F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02: The new inputs everywhere
 - R1. Conditions SHALL work for every input that has options, yes/no, rating and agree, with the words of Part 1.
 - R2. THE history SHALL name a changed limit of a new input in words, as in Part 2.
 - R3. THE JSON file SHALL keep every new input and its limits, and refuse a wrong one with the place and the reason.
-- R4. THE CSV file SHALL hold one cell per question. A list answer (range slider, date range, ranking) is joined with "; ". The guard of F-CSV-01 stays, so a negative number starts with a single quote in the file (D-30).
+- R4. THE CSV file SHALL hold one cell per question, and one column per part for an address (F-INP-16 R6). A list answer (range slider, date range, ranking) is joined with "; ". The guard of F-CSV-01 stays, so a negative number starts with a single quote in the file (D-30).
 
 ### F-ATK-01: Attack tests
-- R1. T-SEC-010 (e2e, hostile text) and T-SEC-011 (API, wrong shapes) SHALL cover every new input: text such as `<script>`, `javascript:` and `{"$gt":""}`, an object or a number in place of a text, and `__proto__`.
+- R1. T-SEC-010 (e2e, hostile text) and T-SEC-011 (API, wrong shapes) SHALL cover every new input: text such as `<script>`, `javascript:` and `{"$gt":""}`, an object or a number in place of a text, and `__proto__`. For an address the tests SHALL send an object, a list and a very long text in every part, and an unknown part name.

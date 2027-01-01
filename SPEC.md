@@ -66,9 +66,9 @@ Done when: every F-ID of Part 2 has a scenario and a passing test, the checks na
 
 ### Part 3: All other inputs without files
 
-One Part, one branch and one pull request. It is built in two steps, simple inputs first and the rest after them, but it has one set of documents, in `.kiro/specs/part-3-inputs/`. The requirements are F-INP-01 to F-INP-14, F-SUG-01, F-TYP-04, F-LIM-07, F-ADD-03, F-OVW-01, F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 and F-ATK-01.
+One Part, one branch and one pull request. It is built in two steps, simple inputs first and the rest after them, but it has one set of documents, in `.kiro/specs/part-3-inputs/`. The requirements are F-INP-01 to F-INP-16, F-SUG-01, F-TYP-04, F-LIM-07, F-ADD-03, F-OVW-01, F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 and F-ATK-01.
 
-**Inputs.** There are 14 new inputs: phone, web address, number (with a unit such as SGD or %), yes/no, dropdown with search, star rating, "I agree" tick box, slider, range slider, date with calendar, date range with calendar, time, date and time, and ranking. With the 5 inputs of Parts 1 and 2 (short text, message box, email, single choice, multiple choice) that makes 19 inputs.
+**Inputs.** There are 15 new inputs: phone (with a country), address, web address, number (with a unit such as SGD or %), yes/no, dropdown with search, star rating, "I agree" tick box, slider, range slider, date with calendar, date range with calendar, time, date and time, and ranking. With the 5 inputs of Parts 1 and 2 (short text, message box, email, single choice, multiple choice) that makes 20 inputs.
 
 **The counter, carried over from Part 2.** The character counter on the fill page changes at once while typing. Only what a screen reader hears waits for a pause of 800 ms, so the visible number and the spoken one are two elements: the visible one is not a live region, and the spoken one is a polite live region that is hidden from the eye. T-LIM-003 and its rule in Part 2 say this. A question without a limit of its own keeps showing no hint.
 
@@ -76,7 +76,8 @@ One Part, one branch and one pull request. It is built in two steps, simple inpu
 
 - Number: the smallest, the largest and the number of decimals.
 - Star rating: from 3 to 10 stars.
-- Phone and web address: a fixed most, shown in the editor.
+- Phone and web address: a fixed most, shown in the editor. A phone also has a start country (F-INP-15).
+- Address: a fixed most for each part, shown in the editor, and a kind, Singapore or any country (F-INP-16).
 - Slider and range slider: the smallest, the largest and the step.
 - Date, date range, and date and time: the earliest and the latest.
 - Time: the earliest and the latest.
@@ -87,7 +88,8 @@ One Part, one branch and one pull request. It is built in two steps, simple inpu
 
 **Checks.** The rules are the same in the browser, on the server and in the JSON Schema. The message is in red under the field.
 
-- Phone: an optional + and 7 to 15 digits (E.164). Spaces, hyphens, dots and brackets may be typed.
+- Phone (F-INP-01, F-INP-15): a country field and a number field. The number has a length that is possible for the country, checked with the package libphonenumber-js (D-51). It is stored as one text in international form, a + and 7 to 15 digits (E.164), for example `+6561234567`. Spaces, hyphens, dots and brackets may be typed and are not stored. Nothing is reformatted while typing. Whether the number is in use is never checked.
+- Address (F-INP-16): an object of fixed parts (D-52). Singapore: block or house number and street, unit number (optional), building name (optional), and a postal code of 6 digits (spaces ignored). Any country: country, address (one box of up to 5 lines) and postal code (optional). When the question is required every part that is not optional is needed. When it is not required the parts are all empty or all complete. Each error stands under its own field. An address is never looked up and never called verified.
 - Web address: only http and https, with a domain. Never `javascript:`, `data:` or `file:`. It is shown as text and never as a link.
 - Number: a plain decimal, no letters, no "1e5". A comma or a dot, as typed in the language of the browser, is understood. A doubtful one such as 1,234 is asked about.
 - Yes/no, dropdown and rating: only a value that exists.
@@ -100,13 +102,15 @@ One Part, one branch and one pull request. It is built in two steps, simple inpu
 - Slider and range slider: inside the limits and on a step, and the lower value is not above the upper.
 - Ranking: every option exactly once.
 
-**Text and attacks.** For every new input text stays text. The new inputs are added to the attack tests T-SEC-010 and T-SEC-011. What people write is stored unchanged.
+**Text and attacks.** For every new input text stays text. The new inputs are added to the attack tests T-SEC-010 and T-SEC-011, and for an address each part gets an object, a list and a very long text. Phone numbers and addresses are personal data (SECURITY.md). What people write is stored unchanged.
 
 **The editor.** It suggests a control and the designer decides: two options suggest single choice or yes/no, few options single choice, many options dropdown.
 
-**Type changes** (D-24, rows added to the table of Part 2). Dropdown, single choice and yes/no change into each other, and yes/no needs exactly two options. Email and phone can become short text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first and waits for a confirmation, as in Part 2.
+**Type changes** (D-24, rows added to the table of Part 2). Dropdown, single choice and yes/no change into each other, and yes/no needs exactly two options. Email and phone can become short text, and an address can become a message box. The notice says that the parts become one text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first and waits for a confirmation, as in Part 2.
 
-**Everywhere else.** The new inputs join the conditions, the words of the history, the JSON file, the CSV file and the Add question list, each with a picture and a help line.
+**Everywhere else.** The new inputs join the conditions, the words of the history, the JSON file, the CSV file and the Add question list, each with a picture and a help line. A condition on an address can only ask whether it is given. The CSV file has one column for each part of an address, for example `home_address.postalCode` (the data name has no dot). The overview of the responses counts phone and address answers and never lists a number or an address.
+
+**Phone and address on the fill page.** The country field works like the dropdown with search and finds a country by its name, its short name (ISO) or its calling code, for example "Singapore (+65)". It shows no flags. A number that starts with + or is pasted with its country code sets the country field, and a code that several countries share, such as +1, keeps the chosen country when the number fits it. Fields stand one under the other at 320 px. Autocomplete and the keyboard follow the HTML standard (see UIUX.md).
 
 **Overview.** An overview of the answers per question.
 
@@ -118,6 +122,7 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 - The user takes a photo or picks a picture or PDF. Everything runs on the device and nothing is uploaded. No LLM. Computer vision finds the fields, text recognition reads the labels, own rules choose the input type. First candidates: the model nutrientdocs/form-field-v1-nano (Apache-2.0, ONNX) with onnxruntime-web, and tesseract.js. Licence and size are checked again before use.
 - Before reading, the page says when the picture is blurred, dark or cut off, and straightens it.
 - A review page follows, because errors are expected. The scan with numbered boxes stands beside the questions, and on a phone above the current question. Uncertain ones are marked "Please check" and come first. The user corrects the text beside the enlarged part of the scan, changes the type with one tap, taps the scan to add a missed field, and can remove, merge or split. Text that fits nowhere is listed as "Not used". When nothing was found: try again or start empty.
+- Own rules choose the input type from the label: a label such as "Mobile" or "Phone" suggests the phone input, and "Address" suggests the address input.
 - The result opens in the editor as a normal form. Publishing waits until every mark is checked. The scan is deleted afterwards.
 - The accuracy is measured on forms made for this project. The real numbers are published, poor ones too.
 
@@ -130,7 +135,7 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 
 ### Part 6: Files
 
-- File or photo upload, picture choice, drawn signature. That makes 22 inputs.
+- File or photo upload, picture choice, drawn signature. That makes 23 inputs.
 - Files are kept apart from the answers, in a folder or S3-compatible storage. The answer holds only the id. The real type, size and number are checked. Names are random, and a file is never run or shown as a page.
 
 ### Part 7: More databases and embedding
@@ -204,6 +209,7 @@ The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
 |---|---|---|
 | INP | F-INP-01 to F-INP-07 | Phone, web address, number, yes/no, dropdown, star rating, "I agree" |
 | INP | F-INP-08 to F-INP-14 | Slider, range slider, date, date range, time, date and time, ranking |
+| INP | F-INP-15, F-INP-16 | Phone with a country, address |
 | SUG | F-SUG-01 | The editor suggests a control |
 | TYP | F-TYP-04 | New rows of the type change table |
 | LIM | F-LIM-07 | Visible counter at once, spoken counter after 800 ms |

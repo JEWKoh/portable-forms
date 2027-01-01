@@ -6,12 +6,12 @@ Refers to `SPEC.md`, `DECISIONS.md`, `openapi.yaml` and the designs of Parts 1 a
 
 | Module | New in Part 3 | Never does |
 |---|---|---|
-| core | 14 handlers in `inputs/`, one file per input (or per family), `INPUT_TYPES`, limits in `format/limits.ts`, rows in `editor/typeChange.ts`, `suggestControl`, `overviewOf`, a locale-aware number reader | Import from web or server |
+| core | 15 handlers in `inputs/`, one file per input (or per family), `INPUT_TYPES`, limits in `format/limits.ts`, rows in `editor/typeChange.ts`, `suggestControl`, `overviewOf`, a locale-aware number reader | Import from web or server |
 | server | The same core handlers at answer time, `openapi.yaml` for the new types and fields | Decide a rule |
 | web | `kinds.tsx` rows with picture and line, fields for the new controls, Limits fields, ranking by drag and buttons, a calendar, the Answers overview, the split counter | Repeat a rule of core |
 | e2e | One journey per family in both modes, axe, the attack tests | Import code from other modules |
 
-No new package is planned. The calendar is a grid built with React and the date functions of the platform. If a package turns out to be needed, it gets an entry in DECISIONS.md with version, licence and reason before it is installed.
+One package is added for the phone with a country: `libphonenumber-js` 1.13.19 with its `min` metadata, in `packages/core` (D-51). The calendar is a grid built with React and the date functions of the platform. Any other package gets an entry in DECISIONS.md with version, licence and reason before it is installed.
 
 ## 2. Format
 
@@ -27,16 +27,19 @@ New optional fields of a question, each allowed on its own types only (anything 
 | `step` | slider, range slider | Decimal text above 0, and (max - min) is a whole number of steps |
 | `stars` | rating | Whole number from 3 to 10, default 5 |
 | `earliest`, `latest` | date, date range (days), time (HH:MM), date and time (moment with offset) | Earliest not after latest |
+| `country` | phone | Two capital letters of a country the package knows, SG when missing (D-51) |
+| `addressKind` | address | `sg` or `any`, `sg` when missing (D-52) |
 
 Decimal values are kept as texts, so no rounding of a binary number happens. Comparison uses a small exact decimal helper in core.
 
 ## 3. Values of answers
 
-Answers stay `string | string[]`, so the stores and the contract do not change.
+Answers are `string`, `string[]` or, for an address only, an object of fixed parts (D-52). The stores keep an answer as a JSON value, so they do not change, but the type of the answer widens everywhere it is read: stores, CSV, overview, conditions, history, JSON file.
 
 | Input | Stored value |
 |---|---|
-| phone | digits with an optional leading `+`, without the typed spaces, hyphens, dots and brackets |
+| phone | international form, a `+` and 7 to 15 digits, without the typed spaces, hyphens, dots and brackets (D-51) |
+| address | an object with any of `country`, `lines`, `unit`, `building`, `postalCode`. Empty parts are left out, a postal code of Singapore has no space, and a name outside the five is refused (D-52) |
 | url | the text as typed, trimmed |
 | number, slider | decimal text with a dot, for example `12.50` |
 | range slider | two decimal texts, lower first |
@@ -58,6 +61,8 @@ The server checks the shape first (text or list of texts), then the handler, the
 - Number reading by the browser language: the fill page turns what was typed into the stored text, and asks when the text is doubtful (D-46).
 - The CSV guard keeps the quote before a negative number. A spreadsheet then shows `'-5` as text. A number column that should stay numeric is a later choice (D-47).
 - A calendar built by hand, with no package (D-48), unless it fails axe or the keyboard tests.
+- The phone with a country and libphonenumber-js, which changes the stored phone value and the phone check of D-45 and D-47 (D-51).
+- The address as one object with a kind, which widens the type of an answer (D-52).
 
 ## 5. Tests
 
@@ -77,8 +82,26 @@ The server checks the shape first (text or list of texts), then the handler, the
 | T-ADD-004 | F-ADD-03 | web | Every new input has a picture, a name and a line |
 | T-OVW-001 | F-OVW-01 | core, web | Overview per question |
 | T-CND-012, T-HIS-012, T-IMP-008, T-CSV-007 | F-CND-08 to F-CSV-02 | core | The new inputs in conditions, history words, the JSON file and the CSV |
-| T-SEC-010, T-SEC-011 | F-ATK-01 | e2e, api | Extended to the 14 new inputs |
+| T-SEC-010, T-SEC-011 | F-ATK-01 | e2e, api | Extended to the 15 new inputs, and for an address an object, a list and a very long text in every part |
+| T-PHC-001 | F-INP-15 | core | Example numbers of Singapore, Malaysia, the United Kingdom and the United States are stored in international form. A wrong length is refused. The typed separators are not stored. The same results from `validateAnswer`, the server and the schema pattern `^\+[0-9]{7,15}$` |
+| T-PHC-002 | F-INP-15 | core, web | A pasted or typed number with a code sets the country. +1 keeps the chosen country. A change of country with a typed number checks the number again and keeps the text |
+| T-PHC-003 | F-INP-15 | web | The country field finds a country by name, ISO code and calling code, shows no flag, works with the keyboard, and the message names the country with its example |
+| T-PHC-004 | F-INP-15 | core, web | The start country is set in the editor, is allowed on a phone only, is kept by the JSON file and is said in the history |
+| T-ADR-001 | F-INP-16 | core | Both kinds: each part missing, a postal code with a space, a too long part, required against not required, an unknown part name, the same results from the server and the schema |
+| T-ADR-002 | F-INP-16 | web | One group with a legend, a visible label for each part, each error under its own field, autocomplete tokens and keyboards, fields stacked at 320 px |
+| T-ADR-003 | F-INP-16 | core | Conditions only "is given", the type change only to the message box with a notice, the CSV column for each part with the guard, the overview counts only |
 | T-A11Y-001 | NF-A11Y-01 | e2e | axe and keyboard on each new control |
+
+## 5a. Phone with a country and address
+
+Only what is new. The rules are in `SPEC.md` (Part 3, "Checks" and "Phone and address on the fill page") and in F-INP-15 and F-INP-16 of `requirements.md`.
+
+- The check of a phone is one function in core, used by the page, the server and the JSON Schema test. It parses the typed text with the chosen country and tests the possible length (`isPossiblePhoneNumber`). The `min` metadata holds no example numbers, so the example in the message comes from the package file `examples.mobile.json` (4 KB, about 1.3 KB gzip), which gives 8123 4567 for Singapore (checked with version 1.13.19). If an example is missing for a country the message leaves it out.
+- The page never changes what was typed. It keeps the typed text, derives the stored value, and changes only the country field when the text starts with `+` (or holds a country code) and a country is found. With a shared code the chosen country stays when it is one of the countries of the code and the number fits it.
+- The country list, its search and its names (`Intl.DisplayNames` of the browser, calling code and ISO code as search words) are one web component shared by the phone, the address and, as its base, the dropdown of F-INP-05. No flag images are used.
+- The server has only the stored number, not the country, so it accepts a number that fits any country of its calling code. The page is stricter for a country that shares its code with one that allows other lengths (D-51).
+- An address handler checks the kind of the question, each part by its own rule and its own message, and the group (required, or all empty, or complete). Parts have fixed most lengths, and the whole object stays inside the body limit and the 5000 characters of an answer text for its parts together.
+- `optionsOf`, conditions and the overview read an address only as given or not given. `csv.ts` asks the handler for the columns of a question, so a question can give more than one column.
 
 ## 6. Carried from the review of Part 2
 
