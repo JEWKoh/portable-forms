@@ -1,26 +1,134 @@
 @part3 @area-inp
 Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I agree"
 
-  @F-INP-01 @T-PHN-001
-  Scenario Outline: The phone rule
-    Given a published form with a phone question
+  @F-INP-01 @F-INP-15 @T-PHN-001 @T-PHC-001
+  Scenario Outline: The phone rule, with the country of the question
+    Given a published form with a phone question and the country "<country>"
     When a person answers "<typed>"
     Then the answer is <result>
 
     Examples:
-      | typed               | result                       |
-      | +65 6123-4567       | stored as +6561234567        |
-      | (02) 1234.5678      | stored as 0212345678         |
-      | 12345               | refused, fewer than 7 digits |
-      | +1234567890123456   | refused, more than 15 digits |
-      | 555-CALL-NOW        | refused, has letters         |
+      | country | typed                | result                                  |
+      | SG      | 8123 4567            | stored as +6581234567                   |
+      | SG      | +65 8123-4567        | stored as +6581234567                   |
+      | MY      | 012-345 6789         | stored as +60123456789                  |
+      | GB      | 07400 123456         | stored as +447400123456                 |
+      | US      | (201) 555-0123       | stored as +12015550123                  |
+      | US      | 201.555.0123         | stored as +12015550123                  |
+      | SG      | 8123 456             | refused, not a length for Singapore     |
+      | SG      | 8123 45678           | refused, not a length for Singapore     |
+      | SG      | 555-CALL-NOW         | refused, has letters                    |
+      | SG      | 8123 4567 ext 2      | refused, has letters                    |
 
-  @F-INP-01 @T-PHN-001
-  Scenario: The message stands under the field in red
-    Given a phone question
+  @F-INP-01 @F-INP-15 @T-PHN-001 @T-PHC-001
+  Scenario Outline: The server takes only the international form
+    Given a published form with a phone question
+    When a client sends "<value>"
+    Then the answer is <result>
+
+    Examples:
+      | value              | result                                        |
+      | +6581234567        | accepted                                      |
+      | +60123456789       | accepted                                      |
+      | +12015550123       | accepted                                      |
+      | 81234567           | refused, a + is required                      |
+      | +65 8123 4567      | refused, the separators are not stored        |
+      | +658123456         | refused, not a length for its country         |
+      | +1234567890123456  | refused, more than 15 digits                  |
+      | +999123456789      | refused, no country has this calling code     |
+
+  @F-INP-15 @T-PHC-001
+  Scenario: The message stands under the number field in red and names the country
+    Given a phone question with the country Singapore
     When a person types "abc" and sends
-    Then a red message under the field says what is wrong
+    Then a red message under the number field says "Enter a phone number for Singapore, like 8123 4567."
     And the same value is refused by the server with E_VALIDATION
+
+  @F-INP-15 @T-PHC-003
+  Scenario Outline: The country field finds a country three ways
+    Given a phone question
+    When a person types "<typed>" into the country field
+    Then the list holds "<row>"
+    And no flag is shown
+
+    Examples:
+      | typed     | row              |
+      | singa     | Singapore (+65)  |
+      | MY        | Malaysia (+60)   |
+      | +44       | United Kingdom (+44) |
+      | 65        | Singapore (+65)  |
+
+  @F-INP-15 @T-PHC-003
+  Scenario: The country field works with the keyboard and a screen reader
+    Given a phone question
+    When a person uses the arrow keys, Enter and Escape in the country field
+    Then it behaves like the dropdown with search
+    And the fields "Country" and "Phone number" are announced with the question label
+
+  @F-INP-15 @T-PHC-002
+  Scenario Outline: A number with a country code sets the country
+    Given a phone question with the country "<start>"
+    When a person pastes or types "<typed>" into the number field
+    Then the country field shows "<shown>"
+    And the number field still shows exactly "<typed>"
+
+    Examples:
+      | start | typed             | shown          |
+      | SG    | +60 12-345 6789   | Malaysia (+60) |
+      | SG    | +44 7400 123456   | United Kingdom (+44) |
+      | SG    | +1 201 555 0123   | United States (+1)   |
+
+  @F-INP-15 @T-PHC-002
+  Scenario: A shared calling code keeps the chosen country
+    Given a phone question with the country "CA" chosen by the person
+    When the person pastes "+1 604 555 0199"
+    Then the country field still shows Canada (+1)
+
+  @F-INP-15 @T-PHC-002
+  Scenario: A change of country with a number typed keeps the text and checks it again
+    Given a phone question with the country Singapore and "8123 4567" typed
+    When the person changes the country to United States
+    Then the number field still shows "8123 4567"
+    And the message says "Enter a phone number for United States, like (201) 555-0123."
+
+  @F-INP-15 @T-PHC-002
+  Scenario: Nothing is reformatted while typing
+    Given a phone question with the country Singapore
+    When a person types "8123-4567" one key at a time
+    Then after each key the number field shows what was typed and nothing else
+
+  @F-INP-15 @T-PHC-004
+  Scenario: The designer sets the start country
+    Given a phone question is open in the editor
+    When the designer sets the start country to Malaysia
+    Then the form page shows Malaysia (+60) in the country field before anything is typed
+    And the history says 'Start country of "Mobile" changed from Singapore to Malaysia.'
+    And Singapore is used when the setting is missing
+
+  @F-INP-15 @T-PHC-004
+  Scenario: The start country belongs to a phone question only
+    Given a question of type short text
+    When a form file gives it the field "country"
+    Then the file is refused with the place and the reason
+
+  @F-INP-15 @T-PHC-001
+  Scenario: The number is never checked for being in use
+    Given a phone question
+    When a person answers with a number that no one is known to own
+    Then the answer is accepted if its length fits the country
+
+  @F-INP-15 @F-CSV-02 @T-CSV-007
+  Scenario: Responses and the CSV show the international form
+    Given a stored phone answer "+6581234567"
+    Then the responses screen shows "+6581234567"
+    And the CSV cell is "'+6581234567" with the guard
+
+  @F-INP-15 @T-PHC-002
+  Scenario: The phone fields on a small screen and a phone keyboard
+    Given a phone question on a screen 320 px wide
+    Then the country field stands above the number field
+    And the number field has the tokens "tel-national" and the telephone keyboard
+    And the country field has the token "tel-country-code"
 
   @F-INP-02 @T-URL-001
   Scenario Outline: The web address rule
@@ -44,8 +152,10 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
 
   @F-INP-01 @F-INP-02 @T-LIM-010
   Scenario: Phone and web address show a fixed most in the editor
-    Given a phone question is open in the editor
+    Given a web address question is open in the editor
     Then the Limits section shows the fixed most and has no field to change it
+    When a phone question is open in the editor
+    Then the Limits section shows the fixed most and only the field "Start country"
 
   @F-INP-03 @T-NUM-001
   Scenario Outline: The number rule
@@ -183,7 +293,7 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
       | radio    | dropdown  | allowed                            |
       | radio    | yesNo     | allowed with exactly two options   |
       | yesNo    | dropdown  | allowed                            |
-      | phone    | shortText | allowed, the phone check is said to go |
+      | phone    | shortText | allowed, the phone check and the start country are said to go |
       | email    | shortText | allowed                            |
       | number   | rating    | allowed                            |
       | rating   | slider    | allowed                            |
@@ -199,7 +309,7 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
   @F-ADD-03 @T-ADD-004
   Scenario: Every new input has a picture and a line in the Add question list
     Given the Add question list is open
-    Then there is a row with a picture, a name and a line for each of the 19 inputs
+    Then there is a row with a picture, a name and a line for each of the 20 inputs
     And each row is at least 44 px high
 
   @F-CND-08 @F-HIS-07 @F-IMP-05 @F-CSV-02 @T-CND-012 @T-HIS-012 @T-IMP-008 @T-CSV-007

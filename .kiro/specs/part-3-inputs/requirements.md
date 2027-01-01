@@ -1,6 +1,6 @@
 # Part 3: All other inputs without files, requirements
 
-Refers to `SPEC.md` (the scope of the Part, in the section "Part 3", and the error codes) and does not repeat it. Format of a requirement: WHEN or IF, THE system SHALL. Each F-ID has scenarios in `features/inputs-simple.feature` and `features/inputs-more.feature`, and tests in `design.md` section 5. The five inputs of Parts 1 and 2 stay as they are. Every input below is added to the table of inputs in core, so the rules are the same in the browser, on the server and in the JSON Schema.
+Refers to `SPEC.md` (the scope of the Part, in the section "Part 3", and the error codes) and does not repeat it. Format of a requirement: WHEN or IF, THE system SHALL. Each F-ID has scenarios in `features/inputs-simple.feature`, `features/inputs-more.feature` and `features/inputs-address.feature`, and tests in `design.md` section 5. The five inputs of Parts 1 and 2 stay as they are. Every input below is added to the table of inputs in core, so the rules are the same in the browser, on the server and in the JSON Schema.
 
 Common to every input of this file:
 

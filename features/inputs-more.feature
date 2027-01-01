@@ -217,7 +217,7 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
 
   @F-INP-08 @F-INP-14 @T-A11Y-001
   Scenario: Every new control passes axe and works with the keyboard
-    Given a form with each of the 19 inputs
+    Given a form with each of the 20 inputs
     When the fill page and the editor are scanned in Chromium at phone and desktop size
     Then axe finds no violation
     And every control can be reached and used with the keyboard
