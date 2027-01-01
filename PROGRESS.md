@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-01 |
-| Done | Part 3 documents: SPEC.md (one Part 3, 19 inputs, split counter), .kiro/specs/part-3-inputs/, scenarios in features/inputs-simple.feature and inputs-more.feature. Review of Part 2 found no Critical or Required item |
-| Now | Part 3 batch 3.1: failing tests and core handlers for the simple inputs. No input code is written yet |
+| Updated | 2027-01-02 |
+| Done | Part 3 documents, and batches 3.1 and 3.2: phone, web address, number, yes/no, dropdown, star rating and "I agree" in core, server, web and device, format 3, split counter, suggestion, type changes, Limits, attack tests. Carried items of the Part 2 review are fixed |
+| Now | Part 3 batch 3.3: the other inputs (slider, range slider, date, date range, time, date and time, ranking) and the overview of answers per question |
 | Branch | part-3a-simple-inputs (holds all of Part 3, name kept on purpose) |
-| Next | Part 3 code (3.1 to 3.5), then Part 4 |
-| Verified | Baseline at 993d79f, Part 3 documents added: typecheck, lint, builds, 1088 tests passed and 60 skipped, both check scripts. No e2e or CI run yet for Part 3 |
-| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check |
+| Next | Part 3 batches 3.3 to 3.5, then Part 4 |
+| Verified | At 173e59b: `npm run check` green (1428 tests passed, 60 skipped). e2e in Chromium, phone and desktop, both modes: 145 passed, 1 skipped, axe included. Three rules broken on purpose, a test failed each time |
+| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime), WebKit (not installed), restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
 ## Open findings
@@ -21,4 +21,4 @@
 - Optional: limit races (retry of an answer id during the over-limit delete, MongoDB order across processes), no counter of failed history writes on the device, unchecked e2e locators: see round 2 of review.md
 - Optional: `device.ts` repeats the order of steps of the server routes
 - Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
-- Required: built in Part 3 (design.md section 6): `csv.ts` names `checkboxes` in shared code, the `pattern` message names an email, and `useCommands.ts` is split before a fourth kind of command is added
+- Optional: the range of a number is checked by code and only annotated in the JSON Schema (`x-min`, `x-max`, D-45), so a client that uses the schema alone does not check it
