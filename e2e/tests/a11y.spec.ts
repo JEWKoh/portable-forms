@@ -12,6 +12,9 @@ async function walk(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Create form' }).click();
   await expect(page.getByText('Give the form a title.')).toBeVisible();
   await expectNoAxeViolations(page);
+  // Cancel closes the create panel, so createForm finds the New form button again.
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'New form' })).toBeVisible();
 
   // Editor: empty, kinds open, a choice question with options, a condition.
   await createForm(page, unique('Event feedback'));

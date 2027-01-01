@@ -102,15 +102,20 @@ test('T-E2E-06: a form with 99 questions takes one more and then stops at 100', 
   await expectNoAxeViolations(page);
 });
 
-test('T-E2E-07: undo takes a question back and redo puts it on again', async ({ page }) => {
+test('T-E2E-07: undo takes a question back step by step and redo puts it on again', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  const redo = page.getByRole('button', { name: 'Redo', exact: true });
+  await expect(undo).toBeDisabled();
+  // Adding a question and typing its label are two steps.
   await addQuestion(page, 'Short text', 'Your name');
   await expect(page.locator('ol.questions > li')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await undo.click();
+  await undo.click();
   await expect(page.locator('ol.questions > li')).toHaveCount(0);
   await expect(page.getByText('This form has no questions. Add the first one.')).toBeVisible();
-  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await redo.click();
+  await redo.click();
   await expect(page.locator('.row-label', { hasText: 'Your name' })).toBeVisible();
 });
 
