@@ -6,18 +6,7 @@ Status: Part 1 (start to end) is written. The seven Parts are listed in [SPEC.md
 
 ## Contents
 
-1. [About](#about)
-2. [Features](#features)
-3. [Preview](#preview)
-4. [Tech stack](#tech-stack)
-5. [Project structure](#project-structure)
-6. [Getting started](#getting-started)
-7. [Usage](#usage)
-8. [Configuration](#configuration)
-9. [Tests](#tests)
-10. [Security](#security)
-11. [Known limitations](#known-limitations)
-12. [License](#license)
+[About](#about) | [Features](#features) | [Preview](#preview) | [Tech stack](#tech-stack) | [Project structure](#project-structure) | [Getting started](#getting-started) | [Usage](#usage) | [Configuration](#configuration) | [Tests](#tests) | [Security](#security) | [Known limitations](#known-limitations) | [License](#license)
 
 ## About
 
@@ -35,9 +24,7 @@ A person designs a form, publishes it and shares a link. Others fill it in on a 
 
 ## Preview
 
-There are no screenshots yet. The app opens on the list of forms. Press New form, give it a title, and the editor opens. Press Add question to pick an input. Publish shows the link to share.
-
-The on-device version is meant to open at <https://jewkoh.github.io/portable-forms/>. That address works after the first merge to `main`, when the workflow publishes it.
+There are no screenshots yet. The on-device version is meant to open at <https://jewkoh.github.io/portable-forms/>. That address works after the first merge to `main`, when the workflow publishes it.
 
 ## Tech stack
 
@@ -105,9 +92,7 @@ VITE_PF_MODE=device PF_BASE=/ npm run build -w @portable-forms/web
 ## Tests
 
 ```sh
-npm run typecheck && npm run lint && npm test && npm run build
-node scripts/check-lifecycle.mjs && node scripts/check-progress.mjs
-npm audit --audit-level=high
+npm run typecheck && npm run lint && npm test && npm run build && npm audit --audit-level=high
 ```
 
 The PostgreSQL and MongoDB tests run when `PF_TEST_POSTGRES_URL` and `PF_TEST_MONGO_URL` are set, and are skipped otherwise. End-to-end tests need browsers and a build first:
