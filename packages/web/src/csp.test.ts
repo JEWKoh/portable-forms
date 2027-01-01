@@ -7,7 +7,7 @@ function transform(mode: string | undefined): string {
   const plugin = deviceCspPlugin(mode);
   const hook = plugin.transformIndexHtml;
   if (typeof hook !== 'function') throw new Error('transformIndexHtml expected');
-  return String(hook.call({} as never, PAGE, {} as never));
+  return hook.call({} as never, PAGE, {} as never) as string;
 }
 
 describe('content security policy of the on-device build', () => {
