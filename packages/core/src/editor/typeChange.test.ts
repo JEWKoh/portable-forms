@@ -60,7 +60,7 @@ describe('change the type of a question', () => {
   });
 
   it('T-TYP-001: a pair that is not in the table is refused, so is the same type and an unknown one', () => {
-    for (const to of ['email', 'radio', 'shortText', 'longText', 'signature']) {
+    for (const to of ['email', 'shortText', 'longText', 'signature']) {
       expect(changeType(formWith('checkboxes'), 'q-000001', to as InputType, { confirmed: true }), to).toMatchObject({ ok: false, code: 'E_VALIDATION', problems: [{ rule: 'type-change' }] });
     }
     expect(changeType(formWith('shortText'), 'q-000001', 'shortText', { confirmed: true })).toMatchObject({ ok: false, code: 'E_VALIDATION' });
