@@ -197,4 +197,12 @@ describe('publishing keeps the name of every question', () => {
     const ids = Object.values(form.items).filter((i) => i.kind === 'question').map((i) => i.id);
     expect(Object.keys(form.frozenNames ?? {}).sort()).toEqual([...ids].sort());
   });
+
+  it('T-CLS-006: the closing date and the answer limit stay on the live form and are not in the copy of the version (D-32)', () => {
+    const form = { ...surveyForm(), closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 20 };
+    const done = publishForm(form, '2027-01-01T10:00:00.000Z');
+    if (!done.ok) throw new Error('setup');
+    expect(done.value.form).toMatchObject({ closesAt: '2028-03-01T17:00:00.000Z', maxAnswers: 20 });
+    expect('closesAt' in done.value.version.form || 'maxAnswers' in done.value.version.form).toBe(false);
+  });
 });
