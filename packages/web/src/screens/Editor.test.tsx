@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addQuestion, type Form } from '@portable-forms/core';
 import { createBlankForm } from '../forms';
 import { cleanup, click, getButton, getByLabel, mount, optionTexts, queryButton, select, settle, text, type as typeInto } from '../testing/dom';
@@ -77,8 +77,8 @@ describe('editor: the list of questions', () => {
   it('T-QST-005: up and down buttons have labels, move one question, keep focus on it, and the ends are off', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'A' }, { label: 'B' }, { label: 'C' }]);
     const { view } = await open(form);
-    expect((getButton(view, 'Move "A" up') as HTMLButtonElement).disabled).toBe(true);
-    expect((getButton(view, 'Move "C" down') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Move "A" up')).disabled).toBe(true);
+    expect((getButton(view, 'Move "C" down')).disabled).toBe(true);
     await click(getButton(view, 'Move "A" down'));
     expect(labelsOf(view)).toEqual(['B', 'A', 'C']);
     expect(document.activeElement).toBe(getButton(view, 'Move "A" down'));
@@ -128,11 +128,11 @@ describe('editor: count and limit', () => {
 
   it('T-QST-008: at 100 questions Add question is off and says why', async () => {
     const { view } = await open(formWith(100));
-    expect((getButton(view, 'Add question') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Add question')).disabled).toBe(true);
     expect(text(view)).toContain('A form has at most 100 questions.');
     const copy = await (async () => {
       await openQuestion(view, 'Question 1');
-      return getButton(view, 'Copy question') as HTMLButtonElement;
+      return getButton(view, 'Copy question');
     })();
     expect(copy.disabled).toBe(true);
   });
@@ -141,8 +141,8 @@ describe('editor: count and limit', () => {
 describe('editor: undo', () => {
   it('T-QST-007: Undo and Redo walk back and forth, and Undo is off at the start', async () => {
     const { view } = await open(createBlankForm('Lunch order'));
-    expect((getButton(view, 'Undo') as HTMLButtonElement).disabled).toBe(true);
-    expect((getButton(view, 'Redo') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Undo')).disabled).toBe(true);
+    expect((getButton(view, 'Redo')).disabled).toBe(true);
     for (const name of ['Short text', 'Email']) {
       await click(getButton(view, 'Add question'));
       await click(getButton(view, name));
@@ -152,7 +152,7 @@ describe('editor: undo', () => {
     expect(rows(view)).toHaveLength(1);
     await click(getButton(view, 'Undo'));
     expect(rows(view)).toHaveLength(0);
-    expect((getButton(view, 'Undo') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Undo')).disabled).toBe(true);
     await click(getButton(view, 'Redo'));
     expect(rows(view)).toHaveLength(1);
   });
@@ -270,11 +270,11 @@ describe('editor: conditions', () => {
 
   it('T-CND-008: deleting the earlier question is allowed, the editor says who depends on it, and Publish waits with a button to the question', async () => {
     const { view } = await open(survey().form);
-    expect((getButton(view, 'Publish') as HTMLButtonElement).disabled).toBe(false);
+    expect((getButton(view, 'Publish')).disabled).toBe(false);
     await openQuestion(view, 'Did you enjoy it?');
     await click(getButton(view, 'Delete question'));
     expect(text(view)).toContain('1 question depends on "Did you enjoy it?". Choose a new condition for them or make them always visible.');
-    expect((getButton(view, 'Publish') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Publish')).disabled).toBe(true);
     const problems = view.querySelector('[aria-label="Problems to fix"]');
     expect(problems?.textContent).toContain("Question 'What went wrong?' depends on a question that was deleted.");
     await click(getButton(view, 'Go to question "What went wrong?"'));
@@ -285,11 +285,11 @@ describe('editor: conditions', () => {
   it('T-CND-008: two dependants are counted, and moving the earlier question below its dependant lists the problem until it moves back', async () => {
     const { view } = await open(survey().form);
     await click(getButton(view, 'Move "Did you enjoy it?" down'));
-    expect((getButton(view, 'Publish') as HTMLButtonElement).disabled).toBe(true);
+    expect((getButton(view, 'Publish')).disabled).toBe(true);
     expect(text(view.querySelector('[aria-label="Problems to fix"]') ?? view)).toContain("Question 'What went wrong?' depends on 'Did you enjoy it?' which is now below it.");
     expect(text(view)).toContain('1 question depends on "Did you enjoy it?"');
     await click(getButton(view, 'Move "Did you enjoy it?" up'));
-    expect((getButton(view, 'Publish') as HTMLButtonElement).disabled).toBe(false);
+    expect((getButton(view, 'Publish')).disabled).toBe(false);
     expect(view.querySelector('[aria-label="Problems to fix"]')).toBeNull();
   });
 });

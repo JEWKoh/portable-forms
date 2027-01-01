@@ -66,12 +66,13 @@ describe('answers page', () => {
     expect(text(view)).toContain('This cannot be undone.');
     await click(getButton(view, 'Cancel'));
     expect(items(view)).toHaveLength(2);
-    await click(deleteButtons()[0] as HTMLButtonElement);
+    await click(deleteButtons()[1] as HTMLButtonElement);
     await click(getButton(view, 'Yes, delete the answer'));
     await settle();
     expect(items(view)).toHaveLength(1);
-    expect(items(view)[0]?.textContent).toContain('Guest 1');
-    expect((await backend.listAnswers(form.id)).items).toHaveLength(1);
+    expect(items(view)[0]?.textContent).toContain('Guest 2');
+    const left = await backend.listAnswers(form.id);
+    expect(left.items.map((a) => a.id)).toEqual(['answer-00002']);
   });
 
   it('F-ANS-01: answers that cannot be loaded say so and can be tried again', async () => {

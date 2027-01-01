@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +18,18 @@ describe('words on screen', () => {
     expect(all.length).toBeGreaterThan(5);
     for (const file of all) {
       const content = readFileSync(file, 'utf8');
+      expect(content, file).not.toMatch(/demo/i);
+      expect(content, file).not.toMatch(/form[\s_-]*builder/i);
+    }
+  });
+
+  it('T-A11Y-001: the built files hold neither word when a build exists (CI builds before it tests)', () => {
+    const assets = join(SRC, '..', 'dist', 'assets');
+    if (!existsSync(assets)) return;
+    const built = readdirSync(assets).filter((f) => /\.(js|css)$/.test(f));
+    expect(built.length).toBeGreaterThan(0);
+    for (const file of built) {
+      const content = readFileSync(join(assets, file), 'utf8');
       expect(content, file).not.toMatch(/demo/i);
       expect(content, file).not.toMatch(/form[\s_-]*builder/i);
     }

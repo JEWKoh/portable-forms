@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addQuestion, type Form } from '@portable-forms/core';
 import { BackendError, type FormsBackend } from '../backend/types';
 import { createBlankForm } from '../forms';
-import { cleanup, click, getButton, getByLabel, mount, settle, text, type as typeInto } from '../testing/dom';
+import { cleanup, click, getButton, mount, settle, text, type as typeInto } from '../testing/dom';
 import { buildForm, counter, must, survey } from '../testing/fixtures';
 import { seeded, wrap } from '../testing/backend';
 import { FillPage } from './Fill';
@@ -149,6 +149,8 @@ describe('fill page: all mistakes at once', () => {
     expect(errorOf(view, 'Email')).toBeUndefined();
     expect(errorOf(view, 'Name')).toBe('Answer this question.');
     expect(errorOf(view, 'Main dish')).toBe('Answer this question.');
+    expect(view.querySelector('.summary')?.textContent).toContain('Please check 2 answers before sending.');
+    expect([...view.querySelectorAll('.summary li')].map((li) => li.textContent)).toEqual(['Main dish', 'Name']);
     await typeInto(control(view, 'Name'), 'Sam');
     expect(errorOf(view, 'Name')).toBeUndefined();
   });
@@ -240,7 +242,11 @@ describe('fill page: nothing typed is lost', () => {
     await typeInto(control(view, 'Name'), 'Sam');
     expect(set).not.toHaveBeenCalled();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(300);
+      await vi.advanceTimersByTimeAsync(299);
+    });
+    expect(set).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
     });
     expect(set).toHaveBeenCalledTimes(1);
     set.mockRestore();
@@ -280,7 +286,9 @@ describe('fill page: nothing typed is lost', () => {
     const slow = wrap(backend, {
       sendAnswer: (formId, input) => {
         calls.push(input.id);
-        return new Promise((resolve) => (release = () => resolve(backend.sendAnswer(formId, input))));
+        return new Promise((resolve) => {
+          release = () => resolve(backend.sendAnswer(formId, input));
+        });
       },
     });
     const view = await fill(slow, form.id);
@@ -290,6 +298,7 @@ describe('fill page: nothing typed is lost', () => {
     expect(calls).toHaveLength(1);
     await act(async () => {
       release();
+      await Promise.resolve();
     });
     await settle();
     expect(text(view)).toContain('Thank you');
