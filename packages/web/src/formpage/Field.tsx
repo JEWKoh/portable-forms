@@ -8,6 +8,7 @@ import { fieldClass, type Parts } from './parts';
 import { DateField, DateRangeField, DateTimeField, TimeField } from './DateFields';
 import { RangeSliderField, SliderField } from './SliderFields';
 import { RankingField } from './Ranking';
+import { AddressField, PhoneField } from './PhoneAddress';
 
 export interface FieldProps {
   question: Question;
@@ -94,6 +95,8 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
   if (question.type === 'time') return <TimeField {...parts} />;
   if (question.type === 'datetime') return <DateTimeField {...parts} />;
   if (question.type === 'ranking') return <RankingField {...parts} />;
+  if (question.type === 'phone') return <PhoneField {...parts} />;
+  if (question.type === 'address') return <AddressField {...parts} />;
   return <TextField {...parts} isText={isText} />;
 });
 
@@ -218,7 +221,6 @@ function TextField(p: Parts & { isText: boolean }): ReactNode {
   const text = typeof p.value === 'string' ? p.value : '';
   const kinds: Partial<Record<Question['type'], { type: string; autoComplete: string }>> = {
     email: { type: 'email', autoComplete: 'email' },
-    phone: { type: 'tel', autoComplete: 'tel' },
     url: { type: 'url', autoComplete: 'off' },
   };
   const kind = kinds[question.type] ?? { type: 'text', autoComplete: 'off' };

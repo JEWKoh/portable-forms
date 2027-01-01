@@ -27,6 +27,8 @@ export function loadDraft(storage: Storage, formId: string, version: number, que
     if (!questionIds.has(id)) continue;
     if (typeof value === 'string') out.set(id, value);
     else if (Array.isArray(value) && value.every((v): v is string => typeof v === 'string')) out.set(id, value);
+    // The parts of an address: only texts are kept, under the names they had.
+    else if (typeof value === 'object' && value !== null) out.set(id, Object.fromEntries(Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === 'string')));
   }
   return out;
 }
@@ -35,7 +37,7 @@ export function loadDraft(storage: Storage, formId: string, version: number, que
 export function saveDraft(storage: Storage, formId: string, version: number, values: ReadonlyMap<string, Value>): void {
   try {
     const plain: Record<string, Value> = {};
-    for (const [id, value] of values) if (typeof value === 'string' ? value !== '' : value.length > 0) plain[id] = value;
+    for (const [id, value] of values) if (typeof value === 'string' ? value !== '' : Object.keys(value).length > 0) plain[id] = value;
     if (Object.keys(plain).length === 0) storage.removeItem(draftKey(formId, version));
     else storage.setItem(draftKey(formId, version), JSON.stringify(plain));
   } catch {

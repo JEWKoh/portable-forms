@@ -19,6 +19,10 @@ export function Dropdown(props: {
   describedBy: string | undefined;
   invalid: boolean;
   onChoose: (value: string) => void;
+  /** Which options a typed text finds. The default is the options whose text holds the letters. The country field searches by name, short name and calling code. */
+  search?: (query: string) => readonly Option[];
+  /** The autocomplete token of the box. Off by default. */
+  autoComplete?: string;
 }): ReactNode {
   const listId = `${useId()}-list`;
   const chosen = props.options.find((o) => o.value === props.value);
@@ -26,7 +30,7 @@ export function Dropdown(props: {
   const [query, setQuery] = useState<string>();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const shown = matching(props.options, query ?? '');
+  const shown = props.search ? [...props.search(query ?? '')] : matching(props.options, query ?? '');
   const current = active < shown.length ? active : -1;
   const optionId = (o: Option): string => `${props.id}-o-${o.id}`;
 
@@ -82,7 +86,7 @@ export function Dropdown(props: {
         aria-activedescendant={activeOption ? optionId(activeOption) : undefined}
         aria-invalid={props.invalid ? true : undefined}
         aria-describedby={props.describedBy}
-        autoComplete="off"
+        autoComplete={props.autoComplete ?? 'off'}
         value={query ?? chosen?.label ?? ''}
         onChange={(e) => {
           setQuery(e.target.value);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { getContainer, getQuestion, jsonSchemaFor, orderedQuestionIds, type Answers, type Form, type Version } from '@portable-forms/core';
 import { check } from './check';
 import { Field } from './Field';
-import { AnswerStore } from './store';
+import { AnswerStore, questionOf } from './store';
 import { idsToNames, namesToIds } from './values';
 
 export type SubmitResult = { ok: true } | { ok: false; message: string };
@@ -33,7 +33,7 @@ export interface FormPageProps {
 /** Goes to a field that needs attention, with its question and its message on the screen. */
 const focusFirst = (id: string): void => {
   const field = document.querySelector<HTMLElement>(`[data-question="${id}"]`);
-  field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+  (field?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? field?.querySelector<HTMLElement>('input, textarea'))?.focus({ preventScroll: true });
   field?.scrollIntoView?.({ block: 'center' });
 };
 
@@ -97,10 +97,10 @@ export function FormPage(props: FormPageProps): ReactNode {
       const now = check(store, version);
       const next = new Map(store.errorList());
       const visible = new Set(store.getShown());
-      for (const key of [...next.keys()]) if (!visible.has(key)) next.delete(key);
-      const mine = now.errors.get(id);
-      if (mine === undefined) next.delete(id);
-      else next.set(id, mine);
+      for (const key of [...next.keys()]) if (!visible.has(questionOf(key))) next.delete(key);
+      // The mistakes of an address are one for each part, so all the keys of the question are taken again.
+      for (const key of [...next.keys()]) if (questionOf(key) === id) next.delete(key);
+      for (const [key, mine] of now.errors) if (questionOf(key) === id) next.set(key, mine);
       store.setErrors(next);
     };
     return () => {
@@ -110,7 +110,7 @@ export function FormPage(props: FormPageProps): ReactNode {
 
   useEffect(() => {
     if (focusRound === 0) return;
-    const failing = store.errorList().map(([id]) => id);
+    const failing = store.errorList().map(([key]) => questionOf(key));
     const id = orderedQuestionIds(form).find((q) => failing.includes(q));
     if (id !== undefined) focusFirst(id);
   }, [focusRound, store, form]);
@@ -141,8 +141,9 @@ export function FormPage(props: FormPageProps): ReactNode {
       });
   };
 
-  const mistakes = store.errorList();
-  const total = mistakes.length + general.length;
+  // A question with mistakes in several parts is one answer to check.
+  const mistakes = new Set(store.errorList().map(([key]) => questionOf(key)));
+  const total = mistakes.size + general.length;
   return (
     <form className="page fill" onSubmit={send} noValidate>
       <Title>{form.title}</Title>
