@@ -72,7 +72,8 @@ describe('the open question marks a field when it is left (F-QST-09)', () => {
     label.focus();
     await act(async () => {
       await Promise.resolve();
-      window.dispatchEvent(new Event('blur'));
+      // A browser sends this to the focused field when the window loses focus. The field is still the active element.
+      label.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });
     expect(document.activeElement).toBe(label);
     expect(alerts(view)).toBe('');
@@ -122,6 +123,33 @@ describe('the open question marks a field when it is left (F-QST-09)', () => {
     expect(view.querySelectorAll('ol.questions > li')).toHaveLength(1);
     expect(alerts(view)).toBe('');
     expect(text(view)).not.toContain(NO_TEXT);
+    expect(invalid(view)).toEqual([]);
+  });
+
+  it('T-QST-022: Undo of a removed option that was left shows no message again', async () => {
+    const { view } = await withNewChoice();
+    await typeInto(field(view, 'Question'), 'Will you come?');
+    await click(getButton(view, 'Add option'));
+    act(() => field(view, 'Option 3').focus());
+    await leave(field(view, 'Option 3'));
+    expect(invalid(view)).toEqual([field(view, 'Option 3')]);
+    await click(getButton(view, 'Remove option 3'));
+    expect(alerts(view)).toBe('');
+    await click(getButton(view, 'Undo'));
+    expect(field(view, 'Option 3')).toBeDefined();
+    expect(alerts(view)).toBe('');
+    expect(invalid(view)).toEqual([]);
+  });
+
+  it('T-QST-022: Undo of a deleted question whose field was left shows no message again', async () => {
+    const { view } = await withNewChoice();
+    await leave(field(view, 'Question'));
+    expect(alerts(view)).toBe(NO_TEXT);
+    await click(getButton(view, 'Delete question'));
+    await click(getButton(view, 'Undo'));
+    expect(view.querySelectorAll('ol.questions > li')).toHaveLength(1);
+    expect(alerts(view)).toBe('');
+    expect(text(view)).not.toContain('has no text yet');
     expect(invalid(view)).toEqual([]);
   });
 });

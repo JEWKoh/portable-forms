@@ -556,7 +556,8 @@ test('T-QST-020: a real mouse press right after leaving an empty field hits Add 
   await label.fill('Will you come?');
   await page.getByLabel('Option 1', { exact: true }).fill('Yes');
   await page.getByLabel('Option 2', { exact: true }).focus();
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  // A browser sends this to the focused field when the window loses focus.
+  await page.evaluate(() => document.activeElement?.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
   await expect(sentence(page, TWO_NEEDED)).toHaveCount(0);
   await expect(page.getByLabel('Option 2', { exact: true })).not.toHaveAttribute('aria-invalid', 'true');
 

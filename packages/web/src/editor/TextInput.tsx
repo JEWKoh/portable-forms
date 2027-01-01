@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from 'react';
 
 /**
  * A text field that keeps exactly what was typed, even when the saved value is the trimmed form of it.

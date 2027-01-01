@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react';
 
 /**
  * The place of a mistake under a field. While the field is a mistake, the block exists and keeps the height of the sentence
