@@ -17,7 +17,7 @@ test('T-ADD-003: the Add question list shows five rows with picture, name and he
   await expect(group.locator('li')).toHaveCount(5);
   for (const [name, help] of WORDS) {
     const row = group.locator('li', { hasText: help });
-    await expect(row.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: `${name} ${help}`, exact: true })).toBeVisible();
     await expect(row.locator('.kind-name')).toHaveText(name);
     await expect(row.locator('.kind-help')).toHaveText(help);
     await expect(row.locator('svg[aria-hidden="true"]')).toBeVisible();

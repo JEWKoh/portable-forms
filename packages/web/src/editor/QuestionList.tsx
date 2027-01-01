@@ -92,13 +92,13 @@ export function QuestionList(props: QuestionListProps): ReactNode {
             <ul>
               {KINDS.map((k) => (
                 <li key={k.type}>
-                  <button type="button" className="kind-row" aria-labelledby={`kind-name-${k.type} kind-help-${k.type}`} onClick={() => props.onAdd(k.type)}>
+                  <button type="button" className="kind-row" onClick={() => props.onAdd(k.type)}>
                     <k.Icon />
                     <span className="kind-text">
-                      <span className="kind-name" id={`kind-name-${k.type}`}>
+                      <span className="kind-name">
                         {k.name}
-                      </span>
-                      <span className="kind-help" id={`kind-help-${k.type}`}>
+                      </span>{' '}
+                      <span className="kind-help">
                         {k.help}
                       </span>
                     </span>
