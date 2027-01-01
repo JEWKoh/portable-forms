@@ -69,7 +69,7 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
     const chosen = Array.isArray(value) ? value : typeof value === 'string' && value !== '' ? [value] : [];
     const options = question.options ?? [];
     return (
-      <div className="field" data-question={question.id}>
+      <div className={error ? 'field wrong' : 'field'} data-question={question.id}>
         <fieldset aria-describedby={describedBy}>
           <legend>
             {question.label}
@@ -100,7 +100,7 @@ export const Field = memo(function Field({ question, store, onRender }: FieldPro
 
   const text = typeof value === 'string' ? value : '';
   return (
-    <div className="field" data-question={question.id}>
+    <div className={error ? 'field wrong' : 'field'} data-question={question.id}>
       <label htmlFor={id}>
         {question.label}
         {mark}

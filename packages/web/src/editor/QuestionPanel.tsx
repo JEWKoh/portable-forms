@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { MAX_QUESTIONS, possibleTypes, questionCount, UNNAMED_QUESTION, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
+import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, UNNAMED_QUESTION, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
 import { Limits } from './Limits';
@@ -12,6 +12,8 @@ export interface PanelProps {
   order: string[];
   /** The panel cannot be reached, because a held question is being placed. */
   inert: boolean;
+  /** Publish was pressed and something here is not filled in. */
+  missing: boolean;
   onPatch: (patch: QuestionPatch, key?: string) => void;
   /** Sets limits. Returns the sentence when core refuses them. */
   onLimits: (limits: QuestionLimits, key: string) => string | undefined;
@@ -22,14 +24,13 @@ export interface PanelProps {
   onProblem: (message: string | undefined) => void;
 }
 
-/** An option nobody gave a text. Its name is shown as a placeholder, so that nobody has to delete it first. */
-const isUnnamedOption = (label: string): boolean => /^Option \d+$/.test(label);
-
 /** One question open: label, help, required, options and the condition. On a phone it covers the screen (F-LAY-01). */
 export function QuestionPanel(props: PanelProps): ReactNode {
   const { form, question, order, onPatch } = props;
   const uid = useId();
   const options = question.options;
+  const noText = props.missing && question.label === UNNAMED_QUESTION;
+  const noOption = (label: string): boolean => props.missing && isUnnamedOption(label);
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const [changing, setChanging] = useState(false);
   const canChange = possibleTypes(form, question.id).length > 0;
@@ -60,11 +61,19 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           id="question-label"
           value={question.label === UNNAMED_QUESTION ? '' : question.label}
           placeholder={UNNAMED_QUESTION}
+          invalid={noText}
+          describedBy={noText ? 'question-missing' : undefined}
           maxLength={200}
           onText={(text) => {
             onPatch({ label: text.trim() === '' ? UNNAMED_QUESTION : text }, `label:${question.id}`);
           }}
         />
+
+        {noText ? (
+          <p className="error missing" id="question-missing">
+            Give this question a text before you publish.
+          </p>
+        ) : null}
 
         <label htmlFor={`${uid}-help`}>Help text (optional)</label>
         <TextInput id={`${uid}-help`} value={question.help ?? ''} maxLength={500} onText={(text) => onPatch({ help: text }, `help:${question.id}`)} />
@@ -93,6 +102,8 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                   value={isUnnamedOption(option.label) ? '' : option.label}
                   placeholder={isUnnamedOption(option.label) ? option.label : `Option ${i + 1}`}
                   maxLength={200}
+                  invalid={noOption(option.label)}
+                  describedBy={noOption(option.label) ? `${uid}-m-${option.id}` : undefined}
                   onText={(text) => {
                     setOptions(
                       options.map((o) => (o.id === option.id ? { id: o.id, label: text.trim() === '' ? `Option ${i + 1}` : text } : { id: o.id, label: o.label })),
@@ -100,11 +111,17 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                     );
                   }}
                 />
-                <button type="button" aria-label={`Remove option ${i + 1}`} disabled={options.length <= 1} onClick={() => setOptions(options.filter((o) => o.id !== option.id).map((o) => ({ id: o.id, label: o.label })))}>
+                <button type="button" aria-label={`Remove option ${i + 1}`} disabled={options.length <= MIN_OPTIONS} onClick={() => setOptions(options.filter((o) => o.id !== option.id).map((o) => ({ id: o.id, label: o.label })))}>
                   Remove
                 </button>
+                {noOption(option.label) ? (
+                  <p className="error missing" id={`${uid}-m-${option.id}`}>
+                    {options.length > MIN_OPTIONS ? 'Fill in this option or remove it.' : `Fill in this option. At least ${MIN_OPTIONS} are needed.`}
+                  </p>
+                ) : null}
               </div>
             ))}
+            {props.missing && options.length < MIN_OPTIONS ? <p className="error missing">{`Add at least ${MIN_OPTIONS} options.`}</p> : null}
             <button type="button" onClick={() => setOptions([...options.map((o) => ({ id: o.id, label: o.label })), { label: `Option ${options.length + 1}` }])}>
               Add option
             </button>

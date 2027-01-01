@@ -131,13 +131,13 @@ describe('fill page: all mistakes at once', () => {
     return { view, backend, store };
   }
 
-  it('T-FIL-002: Send shows every mistake beside its question, a summary, and focus on the first one', async () => {
+  it('T-FIL-002: Send shows every mistake under its field, a spoken number, and focus on the first one', async () => {
     const { view, store } = await three();
     await typeInto(control(view, 'Email'), 'not-an-email');
     await click(getButton(view, 'Send'));
     await settle();
-    expect(errorOf(view, 'Main dish')).toBe('Answer this question.');
-    expect(errorOf(view, 'Name')).toBe('Answer this question.');
+    expect(errorOf(view, 'Main dish')).toBe('This field is required.');
+    expect(errorOf(view, 'Name')).toBe('This field is required.');
     expect(errorOf(view, 'Email')).toBe('Enter an email address, for example name@example.com.');
     expect(view.querySelector('[role="alert"]')?.textContent).toContain('3');
     const first = field(view, 'Main dish').querySelector('input');
@@ -152,7 +152,7 @@ describe('fill page: all mistakes at once', () => {
     const name = control(view, 'Name');
     expect(name.getAttribute('aria-invalid')).toBe('true');
     const described = (name.getAttribute('aria-describedby') ?? '').split(' ');
-    expect(described.map((id) => document.getElementById(id)?.textContent)).toContain('Answer this question.');
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toContain('This field is required.');
     const group = field(view, 'Main dish').querySelector('fieldset');
     expect(group?.getAttribute('aria-describedby')).toBeTruthy();
   });
@@ -164,10 +164,11 @@ describe('fill page: all mistakes at once', () => {
     await settle();
     await typeInto(control(view, 'Email'), 'sam@example.com');
     expect(errorOf(view, 'Email')).toBeUndefined();
-    expect(errorOf(view, 'Name')).toBe('Answer this question.');
-    expect(errorOf(view, 'Main dish')).toBe('Answer this question.');
-    expect(view.querySelector('.summary')?.textContent).toContain('Please check 2 answers before sending.');
-    expect([...view.querySelectorAll('.summary li')].map((li) => li.textContent)).toEqual(['Main dish', 'Name']);
+    expect(errorOf(view, 'Name')).toBe('This field is required.');
+    expect(errorOf(view, 'Main dish')).toBe('This field is required.');
+    expect(view.querySelector('[role="alert"].sr-only')?.textContent).toBe('Please check 2 answers before sending.');
+    // No box repeats the questions: a mistake stands under its own field only.
+    expect(view.querySelector('.problem')).toBeNull();
     await typeInto(control(view, 'Name'), 'Sam');
     expect(errorOf(view, 'Name')).toBeUndefined();
   });

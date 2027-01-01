@@ -4,6 +4,8 @@ import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations,
 
 /** Walks every screen and every state of Part 1 and asks axe about each one. */
 async function walk(page: Page): Promise<void> {
+  // Many axe runs in one walk need more than the 30 seconds of an ordinary test.
+  test.setTimeout(120_000);
   // Forms list, and the create form with its mistake.
   await page.goto('/#/');
   await expect(page.getByRole('heading', { level: 1, name: 'Your forms' })).toBeVisible();

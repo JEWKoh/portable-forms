@@ -9,6 +9,8 @@ export interface RowProps {
   /** The line "If "..." is ...", or a warning when the condition cannot work. */
   tie: { text: string; broken: boolean } | undefined;
   open: boolean;
+  /** What is not filled in, after Publish was pressed. */
+  missing?: string | undefined;
   /** No place before this one: Up is off. */
   first: boolean;
   /** No place after this one: Down is off. */
@@ -22,7 +24,7 @@ export interface RowProps {
 }
 
 /** One short row: number, label, tag, required mark, the tie to an earlier question, and the buttons that move it. */
-export const Row = memo(function Row({ question, number, level, tie, open, first, last, picked, onOpen, onMove, onPick, onDrag }: RowProps): ReactNode {
+export const Row = memo(function Row({ question, number, level, tie, open, missing, first, last, picked, onOpen, onMove, onPick, onDrag }: RowProps): ReactNode {
   const classes = ['row', open ? 'open' : '', picked ? 'picked' : ''].filter(Boolean).join(' ');
   return (
     <li className={classes} data-row={question.id} data-level={level} data-type={question.type}>
@@ -49,6 +51,7 @@ export const Row = memo(function Row({ question, number, level, tie, open, first
           ) : null}
         </span>
       </div>
+      {missing ? <p className="error missing">{missing}</p> : null}
       {tie ? <p className={tie.broken ? 'tie broken' : 'tie'}>{tie.text}</p> : null}
     </li>
   );

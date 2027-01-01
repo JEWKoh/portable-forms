@@ -292,14 +292,31 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await backToList(page);
   await settled(page);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(page.getByText('Question 2 has no text yet.')).toBeVisible();
+  // The question opens, with the message under its field and the focus in it.
+  await expect(page.getByText('Give this question a text before you publish.')).toBeVisible();
+  await expect(label).toBeFocused();
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await expect(page.locator('li[data-row]').nth(1).locator('.missing')).toHaveText('Question 2 has no text yet.');
+  await expect(page.locator('li[data-row]').first().locator('.missing')).toHaveCount(0);
 
   // Typed, cleared and typed again: the placeholder comes back, and nothing has to be deleted.
   await openUnnamed(page);
   await label.fill('Will you come?');
+  await expect(page.getByText('Give this question a text before you publish.')).toHaveCount(0);
   await label.fill('');
   await expect(label).toHaveAttribute('placeholder', 'Untitled question');
   await label.fill('Will you come?');
+
+  // A choice needs two options with a text. The message stands under the empty one, and the focus goes there.
+  await backToList(page);
+  await settled(page);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const second = page.getByLabel('Option 2', { exact: true });
+  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(1);
+  await expect(second).toBeFocused();
+  await second.fill('No');
+  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(0);
   await backToList(page);
   await publish(page);
   await expect(page.getByRole('link', { name: 'Responses' })).toBeVisible();

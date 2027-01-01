@@ -25,6 +25,8 @@ export interface TreeProps extends TreeHandlers {
   mode: MoveMode | undefined;
   sections: Sections;
   neighbours: ReadonlyMap<string, Neighbours>;
+  /** What is not filled in, by question, after Publish was pressed. */
+  missing: ReadonlyMap<string, string>;
 }
 
 /**
@@ -62,7 +64,7 @@ export function QuestionTree(props: TreeProps): ReactNode {
       const line = question.condition ? describeCondition(form, question) : undefined;
       const tie = question.condition ? (line ? { text: line, broken: false } : { text: 'The condition of this question needs a new setting.', broken: true }) : undefined;
       return (
-        <Row key={id} question={question} number={order.indexOf(id) + 1} level={levelOf(form, id)} tie={tie} open={openId === id} first={!ends.up} last={!ends.down} picked={mode?.id === id} onOpen={props.onOpen} onMove={props.onMove} onPick={props.onPick} onDrag={props.onDrag} />
+        <Row key={id} question={question} number={order.indexOf(id) + 1} level={levelOf(form, id)} tie={tie} open={openId === id} missing={props.missing.get(id)} first={!ends.up} last={!ends.down} picked={mode?.id === id} onOpen={props.onOpen} onMove={props.onMove} onPick={props.onPick} onDrag={props.onDrag} />
       );
     }
     const section = getContainer(form, id);

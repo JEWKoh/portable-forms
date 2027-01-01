@@ -247,13 +247,34 @@ fieldset {
   margin: 0.75rem 0;
 }
 
-.summary ul {
-  margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
-}
-
 .field {
   margin: 1rem 0;
+}
+
+/* A mistake stands in red under its field, and the field has a red edge. The words say what to do, so no "Problem:". */
+.field .error::before,
+.panel .missing::before,
+.row .missing::before {
+  content: none;
+}
+
+.wrong fieldset,
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'],
+.panel input[aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+.wrong fieldset {
+  margin-bottom: 0.25rem;
+}
+
+.option .missing {
+  grid-column: 1 / -1;
+}
+
+.row .missing {
+  margin: 0 0 0.25rem 0.75rem;
 }
 
 .field .help {

@@ -28,7 +28,12 @@ export interface FormPageProps {
   onFieldRender?: ((id: string) => void) | undefined;
 }
 
-const focusFirst = (id: string): void => document.querySelector<HTMLElement>(`[data-question="${id}"] input, [data-question="${id}"] textarea`)?.focus();
+/** Goes to a field that needs attention, with its question and its message on the screen. */
+const focusFirst = (id: string): void => {
+  const field = document.querySelector<HTMLElement>(`[data-question="${id}"]`);
+  field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+  field?.scrollIntoView?.({ block: 'center' });
+};
 
 /** The shown questions in reading order, each section with its title above the questions that are shown. A section with none shows nothing. */
 function Body(props: { form: Form; shown: readonly string[]; store: AnswerStore; onRender: ((id: string) => void) | undefined; level: 'h2' | 'h3' }): ReactNode {
@@ -68,7 +73,7 @@ export function FormPage(props: FormPageProps): ReactNode {
   const first = useRef(props.initialValues);
   const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {})), [form]);
   const shown = useSyncExternalStore(store.subscribeShown, store.getShown);
-  // The page draws again when a mistake appears or goes, so the summary follows.
+  // The page draws again when a mistake appears or goes, so the spoken number follows.
   useSyncExternalStore(store.subscribeErrors, store.getErrorCount);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string>();
@@ -139,21 +144,17 @@ export function FormPage(props: FormPageProps): ReactNode {
     <form className="page fill" onSubmit={send} noValidate>
       <Title>{form.title}</Title>
       {form.description ? <p className="lead">{form.description}</p> : null}
+      {/* Each mistake stands under its own field. A screen reader hears how many there are, because it cannot see them all at once. */}
       {attempted && total > 0 ? (
-        <div className="summary problem" role="alert">
-          <p>{`Please check ${total} ${total === 1 ? 'answer' : 'answers'} before sending.`}</p>
-          <ul>
-            {mistakes.map(([id]) => (
-              <li key={id}>
-                <button type="button" className="link" onClick={() => focusFirst(id)}>
-                  {getQuestion(form, id)?.label ?? ''}
-                </button>
-              </li>
-            ))}
-            {general.map((g) => (
-              <li key={g}>{g}</li>
-            ))}
-          </ul>
+        <p className="sr-only" role="alert">
+          {`Please check ${total} ${total === 1 ? 'answer' : 'answers'} before sending.`}
+        </p>
+      ) : null}
+      {general.length > 0 ? (
+        <div className="problem">
+          {general.map((g) => (
+            <p key={g}>{g}</p>
+          ))}
         </div>
       ) : null}
       {orderedQuestionIds(form).length === 0 ? <p>This form has no questions.</p> : null}

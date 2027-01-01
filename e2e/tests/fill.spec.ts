@@ -39,7 +39,7 @@ test('T-FIL-001: a respondent opens the link, answers and sends, and the answer 
   await expect(page.locator('ol.answers dd', { hasText: 'First respondent' })).toBeVisible();
 });
 
-test('T-FIL-002: all mistakes show at once beside their questions and focus goes to the first', async ({ page }) => {
+test('T-FIL-002: all mistakes show at once under their fields and focus goes to the first', async ({ page }) => {
   const { link } = await contactForm(page);
   await page.goto(link);
   await page.getByLabel('Your email').fill('not an email');
@@ -48,9 +48,20 @@ test('T-FIL-002: all mistakes show at once beside their questions and focus goes
   await expect(page.getByRole('alert').filter({ hasText: 'Please check 3 answers before sending.' })).toBeVisible();
   await expect(page.locator('[data-question] .error')).toHaveCount(3);
   for (const label of ['Your name', 'Your email', 'Choose your lunch']) {
-    await expect(page.locator('[data-question]', { hasText: label }).locator('.error')).toHaveCount(1);
+    const field = page.locator('[data-question]', { hasText: label });
+    await expect(field.locator('.error')).toHaveCount(1);
+    const control = await field.locator('fieldset, input[type="text"], input[type="email"]').first().boundingBox();
+    const message = await field.locator('.error').boundingBox();
+    if (!control || !message) throw new Error('A field has no box.');
+    expect(message.y).toBeGreaterThanOrEqual(control.y + control.height);
   }
+  await expect(page.locator('.problem')).toHaveCount(0);
+  // The red edge: the same colour as the message.
+  const colour = await page.locator('[data-question] .error').first().evaluate((el) => getComputedStyle(el).color);
+  await expect(page.getByLabel('Your email')).toHaveCSS('border-top-color', colour);
+  await expect(page.locator('fieldset')).toHaveCSS('border-top-color', colour);
   await expect(page.getByLabel('Your name')).toBeFocused();
+  await expect(page.getByLabel('Your name')).toBeInViewport();
   await expectNoAxeViolations(page);
 
   await answerValid(page, 'First respondent');
