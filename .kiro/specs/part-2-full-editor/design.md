@@ -225,7 +225,7 @@ Sentences come from one function of core, `lengthMessage(problem)`: "2 character
 
 ### Fill page
 
-The text field component shows the hint under the label (linked by `aria-describedby`), the counter "12 of 100 characters" in a polite live region that updates after 800 ms without typing, and the mistake as now. It sets no `maxLength` attribute on the input, so paste is never cut. Only the changed field redraws (NF-PERF-01): the counter is local state of the field.
+The text field component shows the hint under the label (linked by `aria-describedby`), the counter "12 of 100 characters" that updates at once (Part 3 changed this; in Part 2 it waited 800 ms) and a second element with the same sentence in a polite live region that updates after 800 ms without typing, and the mistake as now. It sets no `maxLength` attribute on the input, so paste is never cut. Only the changed field redraws (NF-PERF-01): the counter is local state of the field.
 
 ### The Limits section
 
