@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { Form } from '@portable-forms/core';
 import { fillLink } from '../route';
+import { QrCode } from './QrCode';
 
 /** The link to fill a published form, with Copy link. */
 export function SharePanel(props: { form: Form; device: boolean }): ReactNode {
@@ -29,6 +30,7 @@ export function SharePanel(props: { form: Form; device: boolean }): ReactNode {
           Copy link
         </button>
       </div>
+      {form.status === 'published' ? <QrCode text={fillLink(form.id)} /> : null}
       {copied === 'yes' ? <p role="status">Link copied</p> : null}
       {copied === 'failed' ? <p role="status">The link is selected. Copy it with your keyboard.</p> : null}
       {props.device ? <p className="muted">The link works in this browser only, because the answers stay on this device.</p> : null}

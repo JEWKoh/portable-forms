@@ -156,7 +156,10 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
         <p>
           <button type="button" className="primary" ref={newButton} onClick={() => setCreating(true)}>
             New form
-          </button>
+          </button>{' '}
+          <a className="button" href={hrefFor({ name: 'import' })}>
+            Open file
+          </a>
         </p>
       )}
       {phase === 'loading' ? <Skeleton /> : null}

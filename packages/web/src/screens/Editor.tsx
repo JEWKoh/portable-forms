@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
+import { exportForm, findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { Header } from '../editor/Header';
 import { Messages } from '../editor/Messages';
+import { download, fileNameFor } from '../editor/files';
 import { Preview } from '../editor/Preview';
+import { Settings } from '../editor/Settings';
 import { QuestionList } from '../editor/QuestionList';
 import { QuestionPanel } from '../editor/QuestionPanel';
 import { SharePanel } from '../editor/SharePanel';
@@ -40,6 +42,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const sections = useSections();
@@ -81,6 +84,9 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
           deleteButton={deleteButton}
           onPublish={() => void publishing.change('publish')}
           onClose={() => void publishing.change('close')}
+          settingsOpen={settingsOpen}
+          onSettings={() => setSettingsOpen((v) => !v)}
+          onSave={() => download(fileNameFor(form.title, '.json'), exportForm(form), 'application/json;charset=utf-8')}
           onPreview={() => setPreviewing(true)}
           onDelete={() => setConfirmDelete(true)}
         />
@@ -96,6 +102,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
           />
         ) : null}
         <Messages form={form} problems={problems} notice={commands.notice} publishErrors={publishing.errors} problem={commands.problem} onGoTo={commands.openQuestion} />
+        {settingsOpen ? <Settings form={form} onEdit={commands.run} onProblem={commands.setProblem} /> : null}
         {form.status !== 'draft' ? <SharePanel form={form} device={backend.mode === 'device'} /> : null}
       </div>
 

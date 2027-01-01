@@ -652,6 +652,67 @@ ol.questions.in-section {
   margin: 0.75rem 0;
 }
 
+/* History, compare, settings, QR code, open a file */
+ol.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ol.history > li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+}
+
+ol.history p {
+  margin: 0.15rem 0;
+}
+
+.compare {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.compare h3 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.settings {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.settings input {
+  max-width: 100%;
+}
+
+.qr {
+  display: block;
+  width: 11rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+}
+
+ul.file-problems {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.fill-note {
+  max-width: 40rem;
+  margin: 0.75rem auto 0;
+}
+
 /* Phone: a tap on a row opens the question over the whole screen, with a Back button. */
 @media (max-width: 719px) {
   .panel {

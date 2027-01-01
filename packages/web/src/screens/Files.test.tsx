@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encode } from 'uqr';
 import { exportForm } from '@portable-forms/core';
@@ -34,11 +35,13 @@ beforeEach(() => {
 
 afterEach(async () => {
   await cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe('save a form as a file (F-IMP-01)', () => {
   it('T-IMP-001: Save as file downloads the text the core makes, under a name from the title, and frees the address', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { form } = middle();
     const { view, backend } = await openEditor(form);
     await click(getButton(view, 'Save as file'));
@@ -46,6 +49,11 @@ describe('save a form as a file (F-IMP-01)', () => {
     expect(saved[0]?.name).toBe('Event-feedback.json');
     expect(saved[0]?.blob.type).toContain('application/json');
     expect(await saved[0]?.blob.text()).toBe(exportForm(await backend.getForm(form.id)));
+    // The address is freed a little later, because some browsers read it after the click returned.
+    expect(revoked).toEqual([]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
     expect(revoked).toEqual([saved[0]?.href]);
   });
 

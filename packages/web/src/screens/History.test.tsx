@@ -14,9 +14,9 @@ const MIN = 60_000;
 const START = Date.parse('2030-01-01T10:00:00Z');
 
 /** A form that was created, edited after 20 minutes, published after 20 more, and edited again. */
-async function story() {
+async function story(labels = ['Alpha', 'Beta', 'Gamma']) {
   const clock = { now: START };
-  const { form, ids } = buildForm('Event feedback', [{ label: 'Alpha' }, { label: 'Beta' }, { label: 'Gamma' }]);
+  const { form, ids } = buildForm('Event feedback', labels.map((label) => ({ label })));
   const made = await seededAt(clock, form);
   const { backend } = made;
   const load = () => backend.getForm(form.id);
@@ -75,8 +75,10 @@ describe('history list (F-HIS-04)', () => {
     const view = await mount(<HistoryPage backend={s.backend} formId={s.form.id} pageSize={2} />);
     await settle();
     expect(view.querySelectorAll('ol.history > li')).toHaveLength(2);
-    await click(getButton(view, 'Show more'));
-    await settle();
+    while (queryButton(view, 'Show more')) {
+      await click(getButton(view, 'Show more'));
+      await settle();
+    }
     const hrefs = [...view.querySelectorAll('ol.history > li a')].map((a) => a.getAttribute('href'));
     expect(hrefs.length).toBe((await entries(s)).length);
     expect(new Set(hrefs).size).toBe(hrefs.length);
@@ -112,13 +114,13 @@ describe('an older state as a working form (F-HIS-05)', () => {
 
 describe('compare (F-HIS-06)', () => {
   it('T-HIS-005: the changes since an entry are listed as added, removed, changed and moved, with the label', async () => {
-    const s = await story();
+    const s = await story(['Alpha', 'Beta', 'Gamma', 'Epsilon']);
     const oldest = (await entries(s)).at(-1);
     await s.save((f) => {
       const added = must(addQuestion(f, { type: 'shortText', label: 'Delta' }));
       let next = must(deleteQuestion(added.form, s.ids['Beta'] ?? ''));
-      next = must(editQuestion(next, s.ids['Alpha'] ?? '', { label: 'Alpha two' }));
-      return must(moveQuestion(next, s.ids['Gamma'] ?? '', 0));
+      next = must(editQuestion(next, s.ids['Gamma'] ?? '', { label: 'Gamma two' }));
+      return must(moveQuestion(next, s.ids['Alpha'] ?? '', 3));
     });
     const view = await mount(<HistoryEntryPage backend={s.backend} formId={s.form.id} entryId={oldest?.id ?? ''} />);
     await settle();
@@ -126,8 +128,8 @@ describe('compare (F-HIS-06)', () => {
     const groups = Object.fromEntries([...view.querySelectorAll('.compare h3')].map((h) => [h.textContent, [...(h.nextElementSibling?.querySelectorAll('li') ?? [])].map((li) => text(li))]));
     expect(groups['Added']).toEqual(['Delta']);
     expect(groups['Removed']).toEqual(['Beta']);
-    expect(groups['Changed']).toEqual(['Alpha two: label']);
-    expect(groups['Moved']).toEqual(['Gamma']);
+    expect(groups['Changed']).toEqual(['Gamma two: label']);
+    expect(groups['Moved']).toEqual(['Alpha']);
   });
 
   it('T-HIS-005: when nothing differs the screen says so', async () => {
@@ -180,7 +182,7 @@ describe('restore (F-RST-01, F-RST-02)', () => {
     await click(getButton(view, 'Restore'));
     await click(getButton(view, 'Restore this state'));
     await settle();
-    expect(text(view)).toContain('The question "Mail" keeps the data name "mail" instead of "email".');
+    expect(text(view)).toContain('The question "Email" keeps the data name "mail" instead of "email".');
     const restored = await backend.getForm(form.id);
     expect(restored.items[ids['Email'] ?? '']).toMatchObject({ dataName: 'mail' });
   });

@@ -97,7 +97,8 @@ describe('a wrong file is refused with place and reason (F-IMP-02 R3)', () => {
     const shown = [...s.view.querySelectorAll('ul.file-problems > li')].map((li) => text(li));
     expect(shown).toEqual(expected.problems.map((p) => `${p.path === '' ? 'The whole file' : p.path}: ${p.reason}`));
     expect(shown.some((line) => line.startsWith('title:'))).toBe(true);
-    expect(shown.some((line) => line.startsWith(`items.${first}`))).toBe(true);
+    // The core names an item by its id.
+    expect(shown.some((line) => line.startsWith(`${first}:`))).toBe(true);
     expect(await stored(s)).toBe(0);
   });
 

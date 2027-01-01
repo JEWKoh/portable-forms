@@ -16,6 +16,8 @@ export interface FormPageProps {
   initialValues?: Answers;
   /** Nothing can be sent. The questions still work, so a person can try the conditions. */
   readOnly?: boolean;
+  /** The sentence of a read-only page. */
+  note?: string;
   /** The title is the first heading of a page, and a second level heading inside a screen that has its own. */
   titleAs?: 'h1' | 'h2';
   /** Receives the checked answers by data name. */
@@ -162,7 +164,7 @@ export function FormPage(props: FormPageProps): ReactNode {
         </p>
       ) : null}
       {readOnly ? (
-        <p className="muted">This is a preview. Nothing is sent.</p>
+        <p className="muted">{props.note ?? 'This is a preview. Nothing is sent.'}</p>
       ) : (
         <div className="actions">
           <button type="submit" className="primary" disabled={sending}>
