@@ -91,6 +91,13 @@ Feature: Forms
     When the designer renames the label to "Contact address" and publishes again
     Then the data name is still "your_email"
 
+  @F-FRM-04
+  Scenario: A save that changes a frozen data name is refused
+    Given a published question labelled "Your email"
+    When a client saves the form with the data name "contact_address" for that question
+    Then the request is refused with code "E_VALIDATION"
+    And the stored form keeps the data name "your_email"
+
   @F-FRM-05
   Scenario: Close a published form
     Given a published form

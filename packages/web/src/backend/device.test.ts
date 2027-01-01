@@ -47,6 +47,20 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await backend.getForm(form.id)).title).toBe('Lunch orders');
   });
 
+  it('T-FRM-004: a save that changes the data name of a published question is refused and changes nothing', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }]);
+    const made = await backend.createForm(form);
+    const live = await backend.publishForm(form.id, made.revision);
+    const id = ids['Your email'] ?? '';
+    const item = live.items[id];
+    if (item?.kind !== 'question') throw new Error('question expected');
+    const renamed = { ...live, items: { ...live.items, [id]: { ...item, dataName: 'contact_address' } } };
+    expect((await failure(backend.saveForm(renamed, live.revision))).code).toBe('E_VALIDATION');
+    expect(await backend.getForm(form.id)).toEqual(live);
+    const label = { ...live, items: { ...live.items, [id]: { ...item, label: 'Contact address' } } };
+    expect((await backend.saveForm(label, live.revision)).revision).toBe(live.revision + 1);
+  });
+
   it('T-FRM-001: the list shows newest first with the number of answers', async () => {
     const a = buildForm('First', [], 'aaa');
     const b = buildForm('Second', [], 'bbb');

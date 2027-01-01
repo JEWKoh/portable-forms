@@ -97,6 +97,21 @@ describe('forms API on the memory store', () => {
     expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>().items['q-aaaa-0001']).toMatchObject({ label: 'Name' });
   });
 
+  it('T-FRM-004: a save that changes the data name of a published question gives E_VALIDATION and changes nothing', async () => {
+    const { app } = await makeApp();
+    const q = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const made = await createForm(app, formBody(A, [q]));
+    const live = await publish(app, A, made.revision);
+    const renamed = { ...live, items: { ...live.items, [q.id]: { ...q, dataName: 'contact_address' } } };
+    const r = await call(app, 'PUT', `/api/forms/${A}`, { body: renamed, headers: ifMatch(live.revision) });
+    expect(r.status).toBe(422);
+    expect(r.as<Problem>().code).toBe('E_VALIDATION');
+    expect(r.as<Problem>().problems?.[0]?.path).toBe(`items.${q.id}.dataName`);
+    expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>()).toMatchObject({ revision: live.revision, items: { [q.id]: { dataName: 'your_email' } } });
+    const label = { ...live, items: { ...live.items, [q.id]: { ...q, label: 'Contact address' } } };
+    expect((await call(app, 'PUT', `/api/forms/${A}`, { body: label, headers: ifMatch(live.revision) })).status).toBe(200);
+  });
+
   it('T-FRM-005: a stale revision gives 409 E_CONFLICT and a missing one gives 428, the stored form stays', async () => {
     const { app } = await makeApp();
     await createForm(app, formBody(A));
