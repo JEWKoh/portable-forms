@@ -473,6 +473,31 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect(await kinds(form.id)).toEqual(['edit']);
   });
 
+  it('T-HIS-011: the first save of a form made before Part 2 keeps its earlier state as the first entry, and the words name only the change', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }, { label: 'Side' }]);
+    await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
+    const read = await backend.getForm(form.id);
+    minutes(1);
+    await backend.saveForm({ ...read, title: 'Renamed' }, read.revision);
+    const page = await backend.listHistory(form.id);
+    expect(page.items.map((e) => e.kind)).toEqual(['edit', 'edit']);
+    expect(page.items[0]?.summary).toEqual(['title changed']);
+    expect(page.items[1]).toMatchObject({ closed: true, at: '2029-01-01T00:00:00.000Z' });
+    const first = await backend.getHistoryEntry(form.id, page.items[1]?.id ?? '');
+    expect(first.form.title).toBe('Lunch order');
+    expect(Object.keys(first.form.items)).toHaveLength(Object.keys(read.items).length);
+    const now = await backend.getForm(form.id);
+    expect((await backend.restoreHistoryEntry(form.id, first.id, now.revision)).title).toBe('Lunch order');
+  });
+
+  it('T-HIS-011: a form made before Part 2 that is published first gets the earlier state too', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
+    minutes(1);
+    await backend.publishForm(form.id, 1);
+    expect(await kinds(form.id)).toEqual(['publish', 'edit']);
+  });
+
   it('T-HIS-006: deleting a form deletes its history and leaves the history of other forms, a repeated delete removes what is left', async () => {
     const a = buildForm('First', [], 'aaa');
     const b = buildForm('Second', [], 'bbb');

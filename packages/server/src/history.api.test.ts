@@ -155,6 +155,39 @@ describe('history API on the memory store', () => {
     expect((await history(t)).items.map((e) => e.kind)).toEqual(['edit']);
   });
 
+  it('T-HIS-011: the first save of a form made before Part 2 keeps its earlier state as the first entry, and the words name only the change', async () => {
+    const t = await clocked();
+    const stored = { ...formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' }), question('q-aaaa-0002', { dataName: 'side' })]), revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' };
+    await t.store.create('forms', { id: FORM, doc: stored });
+    const read = (await call(t.app, 'GET', `/api/forms/${FORM}`)).as<Form>();
+    t.at(1);
+    await save(t, read, { title: 'Renamed' });
+    const page = await history(t);
+    expect(page.items.map((e) => e.kind)).toEqual(['edit', 'edit']);
+    expect(page.items[0]?.summary).not.toContain('2 questions added');
+    expect(page.items[0]?.summary).toEqual(['title changed']);
+    expect(page.items[1]).toMatchObject({ closed: true, at: '2029-01-01T00:00:00.000Z' });
+    const first = (await call(t.app, 'GET', `/api/forms/${FORM}/history/${page.items[1]?.id}`)).as<Entry>();
+    expect(first.form.title).toBe(read.title);
+    expect(Object.keys(first.form.items)).toEqual(expect.arrayContaining(['q-aaaa-0001', 'q-aaaa-0002']));
+    // The way back exists: restoring the first entry gives the title of Part 1.
+    const now = (await call(t.app, 'GET', `/api/forms/${FORM}`)).as<Form>();
+    const back = await call(t.app, 'POST', `/api/forms/${FORM}/history/${first.id}/restore`, { headers: ifMatch(now.revision) });
+    expect(back.as<Form>().title).toBe(read.title);
+  });
+
+  it('T-HIS-011: a form made before Part 2 that is published first gets the earlier state too, and a form with history gets no extra entry', async () => {
+    const t = await clocked();
+    await t.store.create('forms', { id: FORM, doc: { ...formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]), revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
+    t.at(1);
+    await publish(t.app, FORM, 1);
+    expect((await history(t)).items.map((e) => e.kind)).toEqual(['publish', 'edit']);
+    const made = await createForm(t.app, formBody(OTHER));
+    t.at(2);
+    await save(t, made, { title: 'Again' });
+    expect((await history(t, OTHER)).items.map((e) => e.kind)).toEqual(['edit', 'create']);
+  });
+
   it('T-HIS-003: every publish entry stays and of the others the newest 50, and the list says so', async () => {
     const t = await clocked();
     let form = await createForm(t.app, formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]));
