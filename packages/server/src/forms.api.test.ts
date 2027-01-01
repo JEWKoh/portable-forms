@@ -190,7 +190,8 @@ describe('forms API on the memory store', () => {
     expect(saved.status).toBe(200);
     const renamed = { ...live, items: { ...live.items, [q.id]: { ...q, dataName: 'contact_address' } } };
     expect((await call(app, 'PUT', `/api/forms/${A}`, { body: renamed, headers: ifMatch(saved.as<Form>().revision) })).status).toBe(422);
-    expect([...spy.collections]).toEqual(['forms']);
+    // The save keeps a history entry since Part 2. The versions are still not read.
+    expect([...spy.collections].sort()).toEqual(['forms', 'history']);
   });
 
   it('T-FRM-004: a deleted question that returns with another name is refused from frozenNames alone, also when no version is left to read', async () => {

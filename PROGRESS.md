@@ -14,7 +14,6 @@
 ## Open findings
 
 - Required: layout at 720 px and focus rings are unchecked in a real browser (batch 2.4). Axe and the 44 px buttons passed in CI for Part 1
-- Required: the history operations in openapi.yaml carry `x-planned` and are not served. Batch 2.2 removes the mark, see `tasks.md`
 - Optional: no migration of data stored before D-21 (Part 1 was unreleased). Recreate such forms and answers
 - Optional: answers are not queued for automatic sending when the connection returns
 - Optional: the rate limit counts per client address, so one proxy means one shared counter

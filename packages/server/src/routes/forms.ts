@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { closeForm, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
+import { keepHistory, registerHistoryRoutes } from './history.js';
 import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 
 export interface Context {
@@ -8,7 +9,7 @@ export interface Context {
   now: () => Date;
 }
 
-const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'frozenNames', 'items']);
+const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'frozenNames', 'items', 'closesAt', 'maxAnswers']);
 
 /** The form of a body: an object with a format number, only known keys, then the core rules. */
 function bodyForm(body: unknown): Form {
@@ -46,7 +47,8 @@ function summary(record: StoredRecord, answerCount: number): Doc {
   };
 }
 
-export function registerFormRoutes(app: FastifyInstance, { store, now }: Context): void {
+export function registerFormRoutes(app: FastifyInstance, context: Context): void {
+  const { store, now } = context;
   app.get('/api/forms', async (request) => {
     const page = await store.list('forms', pageQuery(request.query));
     const items = [];
@@ -61,7 +63,11 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     delete doc['publishedVersion'];
     doc['createdAt'] = time;
     const made = await store.create('forms', { id: sent.id, doc });
-    if (made.created) return send(reply, 201, readForm(made.record));
+    if (made.created) {
+      const stored = readForm(made.record);
+      await keepHistory(context, request, stored, 'create');
+      return send(reply, 201, stored);
+    }
     const stored = readForm(made.record);
     if (!sameContent(clientContent(stored), clientContent(sent))) throw new HttpProblem('E_CONFLICT', 'A form with this id exists with other content.');
     return send(reply, 200, stored);
@@ -90,7 +96,9 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     if (!checked.ok) throw fromCore(checked.code, checked.problems);
     const done = await store.replace('forms', id, revision, docOf(next, revision + 1, now().toISOString()));
     if (!done.ok) throw new HttpProblem(done.reason === 'conflict' ? 'E_CONFLICT' : 'E_NOT_FOUND', 'The form was saved by someone else since you opened it.');
-    return send(reply, 200, readForm(done.record));
+    const saved = readForm(done.record);
+    await keepHistory(context, request, saved, 'edit');
+    return send(reply, 200, saved);
   });
 
   app.delete('/api/forms/:formId', async (request, reply) => {
@@ -99,7 +107,7 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     // The form goes first, so a late answer finds no form. The answer route checks again after it writes.
     if (record) await store.delete('forms', id);
     // A repeated delete, after a stop halfway, removes what is left. It is not found only when nothing was left.
-    const removed = (await deleteAllOfForm(store, 'answers', id)) + (await deleteAllOfForm(store, 'versions', id));
+    const removed = (await deleteAllOfForm(store, 'answers', id)) + (await deleteAllOfForm(store, 'versions', id)) + (await deleteAllOfForm(store, 'history', id));
     if (!record && removed === 0) throw new HttpProblem('E_NOT_FOUND', 'There is no such form.');
     return reply.code(204).send();
   });
@@ -124,7 +132,9 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
       if (made.created) await store.delete('versions', vid);
       throw new HttpProblem('E_CONFLICT', 'The form was saved by someone else since you opened it.');
     }
-    return send(reply, 200, readForm(done.record));
+    const live = readForm(done.record);
+    await keepHistory(context, request, live, 'publish', { version: version.version });
+    return send(reply, 200, live);
   });
 
   app.post('/api/forms/:formId/close', async (request, reply) => {
@@ -157,4 +167,6 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     if (!record) throw new HttpProblem('E_NOT_FOUND', 'There is no such version.');
     return record.doc;
   });
+
+  registerHistoryRoutes(app, context);
 }

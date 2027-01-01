@@ -59,7 +59,7 @@ export function clientContent(form: Form | Doc): Doc {
 }
 
 /** Removes every record of the form in one collection and returns how many there were. */
-export async function deleteAllOfForm(store: Store, collection: 'answers' | 'versions', formId: string): Promise<number> {
+export async function deleteAllOfForm(store: Store, collection: 'answers' | 'versions' | 'history', formId: string): Promise<number> {
   let removed = 0;
   for (;;) {
     const page = await store.list(collection, { limit: 500, formId });

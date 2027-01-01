@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMemoryStore, type Form } from '@portable-forms/core';
 import { call, createForm, formBody, ifMatch, makeApp, question, spyStore, type CallOptions, type Reply, type TestApp } from './testing/app.js';
-import { checkAgainstSpec, operations, planned, seen } from './testing/openapi.js';
+import { checkAgainstSpec, operations, seen } from './testing/openapi.js';
 
 const FORM = 'form-aaaa-0001';
 const id = (n: number): string => `answer-${String(n).padStart(8, '0')}`;
@@ -127,13 +129,9 @@ describe('responses match openapi.yaml', () => {
     expect((await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(3), version: 1, values: { name: 'Cy' } } })).status).toBe(409);
   });
 
-  it('T-API-001: an operation marked x-planned is not served yet, so the mark cannot hide a route that exists', async () => {
-    const t = await makeApp({ step: 1 });
-    for (const op of planned) {
-      const r = await call(t.app, op.method as 'GET' | 'POST', op.path, { headers: op.method === 'POST' ? ifMatch(1) : {} });
-      expect(r.status, `${op.id} is answered, so remove x-planned from it in openapi.yaml`).toBe(404);
-      expect(r.as<{ code: string }>().code, op.id).toBe('E_NOT_FOUND');
-    }
+  it('T-API-001: no operation of the contract is marked x-planned any more, every one is served and covered by the journey', () => {
+    expect(readFileSync(resolve(import.meta.dirname, '../../../openapi.yaml'), 'utf8')).not.toContain('x-planned');
+    expect(operations.map((o) => o.id)).toEqual(expect.arrayContaining(['listHistory', 'getHistoryEntry', 'restoreHistoryEntry']));
   });
 
   it('T-API-001: an internal error and a refused host also keep the contract', async () => {

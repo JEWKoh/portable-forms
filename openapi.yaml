@@ -201,7 +201,6 @@ paths:
     get:
       tags: [history]
       operationId: listHistory
-      x-planned: part-2
       summary: List the kept changes of a form, newest first, without snapshots
       description: All publish entries and the newest 50 other entries are kept (SPEC.md). A form made before Part 2 has an empty list until its next save.
       parameters:
@@ -228,7 +227,6 @@ paths:
     get:
       tags: [history]
       operationId: getHistoryEntry
-      x-planned: part-2
       summary: Read one entry with the snapshot of the form
       responses:
         '200':
@@ -244,7 +242,6 @@ paths:
     post:
       tags: [history]
       operationId: restoreHistoryEntry
-      x-planned: part-2
       summary: Make the snapshot of an entry the draft of the form
       description: >
         Changes the draft only. The form keeps its id, status, published version, frozen names and creation time.
