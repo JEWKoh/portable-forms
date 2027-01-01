@@ -2,7 +2,7 @@
 Feature: Questions that depend on earlier answers
 
   Background:
-    Given a form with "Did you enjoy it?" (choose one: Yes, No) followed by "What went wrong?" (short text)
+    Given a form with "Did you enjoy it?" (single choice: Yes, No) followed by "What went wrong?" (short text)
 
   @F-CND-01
   Scenario Outline: The three rules

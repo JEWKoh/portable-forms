@@ -74,7 +74,7 @@ Feature: The form page, JSON files and previews
     Examples:
       | fault                                   | place                    |
       | a question has no label                 | q-aaaa-0001              |
-      | a choose one question has no options    | q-aaaa-0001              |
+      | a single choice question has no options  | q-aaaa-0001              |
       | a condition points to a missing question | q-aaaa-0002              |
       | the title is empty                      | title                    |
       | the file is not JSON                    | the whole file           |

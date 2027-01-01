@@ -162,7 +162,7 @@ Feature: Closing date, answer limit, CSV and QR code
 
   @F-CSV-01
   Scenario: A question that changed from one choice to several
-    Given version 1 has "Lunch" as choose one and version 2 has it as choose several
+    Given version 1 has "Lunch" as single choice and version 2 has it as multiple choice
     When the designer exports the answers
     Then each answer shows its own text in the "lunch" column
 

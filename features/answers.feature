@@ -2,7 +2,7 @@
 Feature: Answers
 
   Background:
-    Given a published form "Lunch order" with a choose one "Main dish" and a short text "Name"
+    Given a published form "Lunch order" with a single choice "Main dish" and a short text "Name"
 
   @F-ANS-01
   Scenario: Answers are listed newest first with labels

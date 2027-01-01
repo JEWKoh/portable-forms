@@ -14,13 +14,13 @@ Feature: Questions and the editor
       | short text      |
       | message box     |
       | email           |
-      | choose one      |
-      | choose several  |
+      | single choice   |
+      | multiple choice |
 
   @F-QST-01
   Scenario: A sixth input does not exist
     When the designer opens the list of inputs
-    Then exactly five inputs are offered
+    Then exactly five inputs are offered, each as a row with a picture, a name and one line of help
 
   @F-QST-02
   Scenario: Edit a question

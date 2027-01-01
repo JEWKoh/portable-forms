@@ -44,39 +44,39 @@ Feature: Changing the input type
 
   @F-TYP-02
   Scenario: A confirmed change with losses
-    Given a choose several question with at least 2 and at most 3 choices
-    When the designer changes it to choose one and confirms
-    Then it is a choose one question with its options and without the limits
+    Given a multiple choice question with at least 2 and at most 3 choices
+    When the designer changes it to single choice and confirms
+    Then it is a single choice question with its options and without the limits
 
   @F-TYP-02
   Scenario: Cancel keeps the question
-    Given a choose several question with limits
+    Given a multiple choice question with limits
     When the designer starts the change and cancels
     Then the question is as before
 
   @F-TYP-02
   Scenario: A change without a loss asks nothing
-    Given a choose one question
-    When the designer changes it to choose several
+    Given a single choice question
+    When the designer changes it to multiple choice
     Then no question is asked and the type is changed
 
   @F-TYP-02
   Scenario: Published versions and answers stay as they are
-    Given a published form with a choose one question "Lunch" and an answer
-    When the designer changes "Lunch" to choose several and publishes again
-    Then version 1 still has a choose one question and the answer is unchanged
+    Given a published form with a single choice question "Lunch" and an answer
+    When the designer changes "Lunch" to multiple choice and publishes again
+    Then version 1 still has a single choice question and the answer is unchanged
     And the data name of "Lunch" is the same
 
   @F-TYP-03
   Scenario: Limits on the number of choices
-    Given a choose several question with 4 options
+    Given a multiple choice question with 4 options
     When the designer sets at least 2 and at most 3
     Then the question keeps both numbers
     And the answer schema of the next version needs 2 to 3 choices
 
   @F-TYP-03
   Scenario Outline: Wrong limits are refused
-    Given a choose several question with 4 options
+    Given a multiple choice question with 4 options
     When the designer sets at least <min> and at most <max>
     Then the request is refused with code "E_VALIDATION"
 
@@ -88,7 +88,7 @@ Feature: Changing the input type
 
   @F-TYP-03
   Scenario: The fill page says the limits
-    Given a published choose several question with at least 2 and at most 3 choices
+    Given a published multiple choice question with at least 2 and at most 3 choices
     When a person chooses one option and presses Send
     Then the mistake says "Choose at least 2."
     When the person chooses four options and presses Send
@@ -96,6 +96,6 @@ Feature: Changing the input type
 
   @F-TYP-03
   Scenario: A limit follows the number of options
-    Given a choose several question with 4 options and at most 4 choices
+    Given a multiple choice question with 4 options and at most 4 choices
     When the designer deletes an option
     Then the limit is now 3 and the editor says so
