@@ -45,6 +45,12 @@ describe('input handlers', () => {
     expect(handlerFor('email').schema(q)).toMatchObject({ type: 'string', maxLength: 254 });
   });
 
+  it('the text schema carries the limits of the designer, and the cap when there is no most', () => {
+    expect(handlerFor('shortText').schema(question('q-000001', { minLength: 3, maxLength: 10 }))).toMatchObject({ minLength: 3, maxLength: 10 });
+    expect(handlerFor('longText').schema(question('q-000001', { minLength: 3 }))).toMatchObject({ minLength: 3, maxLength: 5000 });
+    expect(handlerFor('shortText').schema(question('q-000001', { maxLength: 10 }))).toMatchObject({ minLength: 1, maxLength: 10 });
+  });
+
   it('choice fragments list the option values', () => {
     const q = question('q-000001', { type: 'checkboxes', options });
     expect(handlerFor('radio').schema(q)).toMatchObject({ type: 'string', enum: ['cheese', 'olives'] });

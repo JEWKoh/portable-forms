@@ -33,7 +33,11 @@ Feature: Add question list and limits per question
   Scenario: The list passes the accessibility check
     Given the Add question list is open
     Then the axe check finds no violation
-    And the rows can be reached and chosen with the keyboard
+
+  @F-ADD-01 @T-ADD-004
+  Scenario: The rows can be chosen with the keyboard
+    Given the Add question list is open
+    Then the rows can be reached and chosen with the keyboard
 
   @F-LIM-01 @T-LIM-005
   Scenario: The Limits section is closed at first

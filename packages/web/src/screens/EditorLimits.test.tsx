@@ -152,6 +152,23 @@ describe('the editor refuses limits nobody could meet (F-LIM-04)', () => {
     expect(saved?.maxLength).toBeUndefined();
   });
 
+  it('T-LIM-005: after a refusal, lowering the other field retries the refused number, so no stale error or unsaved number is left', async () => {
+    vi.useFakeTimers();
+    const { form, ids } = build();
+    const { view, backend } = await openEditor(form);
+    await openQuestion(view, 'Name');
+    await openLimits(view);
+    await typeInto(field(view, 'Fewest characters'), '10');
+    await typeInto(field(view, 'Most characters'), '5');
+    expect(alerts(view)).toContain('The fewest cannot be above the most.');
+    await typeInto(field(view, 'Fewest characters'), '3');
+    expect(alerts(view)).toBe('');
+    expect(field(view, 'Most characters').getAttribute('aria-invalid')).toBeNull();
+    const saved = getQuestion(await savedOrder(backend, form.id), ids['Name'] ?? '');
+    expect(saved?.minLength).toBe(3);
+    expect(saved?.maxLength).toBe(5);
+  });
+
   it.each([
     ['Fewest characters', '600', 'The fewest cannot be above 500.'],
     ['Most characters', '600', 'The most cannot be above 500.'],

@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
-import { LimitField } from './LimitField';
+import { LimitField, limitsKey } from './LimitField';
 
 export function hasLimits(question: Question): boolean {
   return question.type === 'shortText' || question.type === 'longText' || question.type === 'checkboxes';
@@ -18,8 +18,8 @@ function TextLimits(props: { question: Question; type: 'shortText' | 'longText';
   return (
     <fieldset className="limits">
       <legend>Number of characters</legend>
-      <LimitField id="chars-min" label="Fewest characters" value={question.minLength} onLimit={(v) => props.onLimits({ minLength: v }, `minLength:${question.id}`)} />
-      <LimitField id="chars-max" label="Most characters" value={question.maxLength} placeholder={String(cap)} helpId={help} onLimit={(v) => props.onLimits({ maxLength: v }, `maxLength:${question.id}`)} />
+      <LimitField limitsKey={limitsKey(question)} id="chars-min" label="Fewest characters" value={question.minLength} onLimit={(v) => props.onLimits({ minLength: v }, `minLength:${question.id}`)} />
+      <LimitField limitsKey={limitsKey(question)} id="chars-max" label="Most characters" value={question.maxLength} placeholder={String(cap)} helpId={help} onLimit={(v) => props.onLimits({ maxLength: v }, `maxLength:${question.id}`)} />
       <p id={help} className="muted">{`Without a number, answers may have up to ${cap} characters.`}</p>
     </fieldset>
   );

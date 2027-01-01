@@ -90,6 +90,14 @@ describe('the counter (F-LIM-02)', () => {
     expect(counter(view)?.textContent).toBe('3 of 10 characters');
   });
 
+  it('T-LIM-003: the counter counts the trimmed text, as Send does, so a trailing space is not counted', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={ok} />);
+    await typeInto(control(view), 'abcdefghij ');
+    await wait(800, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).toBe('10 of 10 characters');
+  });
+
   it('T-LIM-003: the counter is text on its own line, not only a colour', async () => {
     vi.useFakeTimers();
     const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={ok} />);

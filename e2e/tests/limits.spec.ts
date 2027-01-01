@@ -26,7 +26,7 @@ test('T-ADD-003: the Add question list shows five rows with picture, name and he
   await expectNoAxeViolations(page);
 });
 
-test('T-ADD-003: a row is chosen with the keyboard, and a tap on its help line adds the question', async ({ page }) => {
+test('T-ADD-004: a row is chosen with the keyboard, and a tap on its help line adds the question', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   await page.getByRole('button', { name: 'Email', exact: true }).focus();

@@ -11,11 +11,11 @@ export interface FieldProps {
 
 const COUNTER_PAUSE_MS = 800;
 
-/** "12 of 100 characters" in a polite live region. It follows the text after a pause, so a screen reader does not speak on every key. */
+/** "12 of 100 characters", counted on the trimmed text as Send counts it. in a polite live region. It follows the text after a pause, so a screen reader does not speak on every key. */
 function Counter(props: { id: string; text: string; max: number }): ReactNode {
-  const [shown, setShown] = useState(() => codePoints(props.text));
+  const [shown, setShown] = useState(() => codePoints(props.text.trim()));
   useEffect(() => {
-    const timer = setTimeout(() => setShown(codePoints(props.text)), COUNTER_PAUSE_MS);
+    const timer = setTimeout(() => setShown(codePoints(props.text.trim())), COUNTER_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [props.text]);
   return (

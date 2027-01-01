@@ -573,7 +573,7 @@ components:
           description: The frozen copy of the form. It holds no frozenNames, closesAt or maxAnswers.
         answerSchema:
           type: object
-          description: JSON Schema draft 2020-12 of the answers to this version, conditions included.
+          description: JSON Schema draft 2020-12 of the answers to this version, conditions included. It carries minLength and maxLength of text questions and minItems and maxItems of multiple choice questions. Text is trimmed before it is checked, so a client trims first.
     PublicForm:
       type: object
       required: [formId, version, status, form, answerSchema]
