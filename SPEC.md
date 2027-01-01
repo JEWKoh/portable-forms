@@ -33,7 +33,7 @@ The smallest version that works from start to end.
 - Each option has a value made from its label (`18 or over` becomes `18_or_over`, it may start with a digit). The value follows the label until the question has been published, then it is frozen and never used again in that question, also after the option is deleted. Answers hold values. Conditions keep option ids.
 - In the editor a conditional question is indented and a line ties it to the question above, in words such as: If "Did you enjoy it?" is No. Deleting or moving the earlier question is allowed. The editor says what is affected, and publishing waits until it is corrected.
 - A new question and a new option show an empty field with the placeholder "Untitled question" or "Option 1", so nothing has to be deleted before typing. Clearing the field brings the placeholder back. Publish refuses a question that still has no text and names it ("Question 2 has no text yet."), because its data name would be frozen for good as `untitled_question`. Publish also refuses a choice with fewer than 2 options with a text, and an option without a text, with a sentence such as "Question 2 needs at least 2 options." The server and the device refuse the same way (T-FRM-014). The editor opens the first unfinished question, marks each empty field with a red edge and a sentence under it ("Give this question a text before you publish.", "Fill in this option or remove it.", or "Fill in this option. At least 2 are needed." when the choice has only 2 options, and "Add at least 2 options." when it has fewer), repeats the refusal of the core under the question's row in the list, moves the focus to the first empty field, and clears each message when its field is filled (T-QST-013). The same marks show earlier, when a field is left (F-QST-09): a field that was left empty is marked at once with the same sentence, a field that was never left is not, and nothing turns red while the first text is typed. Which fields were left is a state of the screen. It is not stored in the form and is gone after a reload. "Back to the list" does not leave a question that has no text, a choice with fewer than 2 options with a text, an empty option or a refused limit: the question stays open, every mistake shows, and the focus goes to the first one. "Delete question" always works, and Undo brings the question back. The draft is saved with these mistakes, and Publish still checks everything (T-QST-015 to T-QST-020). A text that starts like a placeholder keeps every letter while it is typed: "Untitled question about food" and "Option 2 with rice" are not cut (T-QST-014). An option named only "Option" and a number still counts as empty and Publish refuses it (D-44).
-- Fill page: one long page, opened by a link. Short options of a choice question stand side by side in columns, as many as the screen has room for. One long option (over 30 letters) puts all one below the other. All mistakes show at once, each under its own field with a red edge. An empty required field says "This field is required." There is no list of mistakes: a screen reader hears the number ("Please check 3 answers before sending."), and Send moves the page and the focus to the first mistake (T-FIL-002). An email address must follow the rule of the HTML standard, with no dot at either end or doubled before the @ and a domain ending of 2 or more letters (T-INP-010). A form that was published before keeps the rule it was published with. Nothing typed is lost after a mistake, a reload or a lost connection.
+- Fill page: one long page, opened by a link (Part 5 adds Pages and Wizards). Short options of a choice question stand side by side in columns, as many as the screen has room for. One long option (over 30 letters) puts all one below the other. All mistakes show at once, each under its own field with a red edge. An empty required field says "This field is required." There is no list of mistakes: a screen reader hears the number ("Please check 3 answers before sending."), and Send moves the page and the focus to the first mistake (T-FIL-002). An email address must follow the rule of the HTML standard, with no dot at either end or doubled before the @ and a domain ending of 2 or more letters (T-INP-010). A form that was published before keeps the rule it was published with. Nothing typed is lost after a mistake, a reload or a lost connection.
 - Versions: publishing saves a numbered copy of the form that never changes. An old answer keeps the version it was given for, and whoever began a form with version 1 finishes it with version 1. Changes to the form reach the link only after publishing again. Part 1 has no edit history, only the published versions.
 - Responses are listed newest first, with labels. One response can be deleted. The designer reads "responses" (what was sent), a person who fills in a form reads "answer" (one reply to one question), and the API and the code keep the name `answer` (D-42). The button Responses shows once the form was published.
 - Two ways to run: with the server and a database, or on the device only, where forms and responses stay in the browser. The second is published on GitHub Pages after a merge to main, so that it opens on an iPhone.
@@ -44,7 +44,7 @@ Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, 
 
 The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
 
-- Sections that open and close. A section is one level deep, sits in the top container and holds questions only. A form has at most 50 sections and still at most 100 questions in all. Open or closed is a state of the screen and is not stored in the form. A section has no data name and no answer: answers stay flat. Copy one of my forms as a start: a new draft with a new id and the title "Copy of ...", without published version, frozen names, responses, closing date and response limit.
+- Sections that open and close. A section is one level deep, sits directly in the form (in a Page, after Part 5) and holds questions only. A form has at most 50 sections and still at most 100 questions in all. Open or closed is a state of the screen and is not stored in the form. A section has no data name and no answer: answers stay flat. Copy one of my forms as a start: a new draft with a new id and the title "Copy of ...", without published version, frozen names, responses, closing date and response limit.
 - Drag and drop. Holding a question lights the places between the rows, and nothing else on the page moves: the rows keep their size, no section opens, and the bars "Moved" and "Choose a place" lie over the lower edge of the screen. A finger pulls the handle (44 px wide) at once or rests on it for 250 ms, a label follows it, the nearest place is marked, and the page scrolls near its edges. A drop up to 64 px above or below a place, or 30 px beside it, counts for it. The question lands with a short movement, and an Undo button appears.
 - Pick up and place without dragging: tap Move, the list shrinks to short rows, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command. A move is never refused because of a condition: the editor says which questions now depend on a later one.
 - The Add question menu is a list. Each row shows a small picture of the control, the name of the input and one help line: "Short text", "One line, such as a name"; "Message box", "Several lines of text"; "Email", "Checks that it looks like an email address"; "Single choice", "People pick one answer" (round buttons); "Multiple choice", "People pick one or more answers" (tick boxes). The whole row is one tap of 44 px or more. The picture and the help line are columns of the table of inputs in the editor, so an input of a later Part cannot be added without them.
@@ -60,13 +60,13 @@ The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
 - QR code of the link, drawn as SVG and equal to the link that "Copy link" copies.
 - CSV export of the responses (file name `<title>-responses.csv`), newest first, one column per data name after the columns `_id`, `_submitted_at` and `_version`. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it.
 - A closing date (UTC time, between 2000 and 2100) and a limit on the number of responses (1 to 10,000). Both belong to the live form and take effect without publishing again. After the date an answer is refused with E_FORM_CLOSED, when the limit is reached with E_LIMIT. A stored answer sent again is still returned. The fill page shows the closing date and never the number of answers.
-- The format number of a form is now 2. A form of format 1 is valid as it is, and older formats are converted on read.
+- The format number of a form is 2 from this Part (3 in Part 3, 4 in Part 5). A form of format 1 is valid as it is, and older formats are converted on read.
 
 Done when: every F-ID of Part 2 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
 ### Part 3: All other inputs without files
 
-One Part, one branch and one pull request. It is built in two steps, simple inputs first and the rest after them, but it has one set of documents, in `.kiro/specs/part-3-inputs/`. The requirements are F-INP-01 to F-INP-16, F-SUG-01, F-TYP-04, F-LIM-07, F-ADD-03, F-OVW-01, F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 and F-ATK-01.
+One Part, one branch and one pull request. It has one set of documents, in `.kiro/specs/part-3-inputs/`. The requirements are F-INP-01 to F-INP-16, F-SUG-01, F-TYP-04, F-LIM-07, F-ADD-03, F-OVW-01, F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 and F-ATK-01.
 
 **Inputs.** There are 15 new inputs: phone (with a country), address, web address, number (with a unit such as SGD or %), yes/no, dropdown with search, star rating, "I agree" tick box, slider, range slider, date with calendar, date range with calendar, time, date and time, and ranking. With the 5 inputs of Parts 1 and 2 (short text, message box, email, single choice, multiple choice) that makes 20 inputs.
 
@@ -119,19 +119,76 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 ### Part 4: Scan a paper form
 
 - Scanning is optional. A new form starts empty, from a scan, or as a copy.
-- The user takes a photo or picks a picture or PDF. Everything runs on the device and nothing is uploaded. No LLM. Computer vision finds the fields, text recognition reads the labels, own rules choose the input type. First candidates: the model nutrientdocs/form-field-v1-nano (Apache-2.0, ONNX) with onnxruntime-web, and tesseract.js. Licence and size are checked again before use.
-- Before reading, the page says when the picture is blurred, dark or cut off, and straightens it.
+- The user takes a photo or picks a picture or PDF. Everything runs on the device and nothing is uploaded. No LLM and no model that finds fields. The picture is straightened, the text is read, shapes are found, and own rules choose the input: a small circle is single choice, a small square is multiple choice, a line, a box, a table cell or letter boxes is short text, a tall box is a message box. The label is the nearest text on the left or above. Words are wiped before lines are found, and circles and squares before labels are read.
+- Before reading, the page says when the picture is blurred, dark or cut off, and straightens it. File size, picture size and the number of PDF pages are limited before anything is opened.
 - A review page follows, because errors are expected. The scan with numbered boxes stands beside the questions, and on a phone above the current question. Uncertain ones are marked "Please check" and come first. The user corrects the text beside the enlarged part of the scan, changes the type with one tap, taps the scan to add a missed field, and can remove, merge or split. Text that fits nowhere is listed as "Not used". When nothing was found: try again or start empty.
-- Own rules choose the input type from the label: a label such as "Mobile" or "Phone" suggests the phone input, and "Address" suggests the address input.
-- The result opens in the editor as a normal form. Publishing waits until every mark is checked. The scan is deleted afterwards.
-- The accuracy is measured on forms made for this project. The real numbers are published, poor ones too.
+- Own rules also choose the input from the label: a label such as "Mobile" or "Phone" suggests the phone input, and "Address" suggests the address input.
+- The result opens in the editor as a normal form, as Sections on one long page (Part 5 adds Pages and Stages). Publishing waits until every mark is checked. The scan is deleted afterwards.
+- Packages, exact versions, served by the app itself, with checksums compared in CI: tesseract.js 7.0.0 and @tesseract.js-data/eng (own workerPath, corePath and langPath) and pdfjs-dist from npm. OpenCV.js 5.1.0 comes only from `opencv-5.1.0-docs.zip` in the releases of github.com/opencv/opencv, never from npm. SHA-256 of the zip: `62ad86c8154efc3974bcca0afc92503f6402e23ffa30bf3d478253d914a2c49f`. SHA-256 of `js/bin/opencv.js`: `efa9e76529df8bf21fd8256be99ee11add2c4ca60a76d76585d58c9cb8ea1f64`. The npm packages `opencv.js` and `node-tesseract-ocr` are never used.
+- OpenCV.js needs `unsafe-eval`, so it runs in an iframe with `sandbox="allow-scripts"` and its own rule: `default-src 'none'; connect-src data:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'`. Pixels go in and shapes come out by postMessage, and the form of each message is checked. A test proves that the frame cannot reach the network, storage or the page. The app itself gets only `'wasm-unsafe-eval'`. Every `cv.Mat` is freed.
+- First task: a small test page on a real iPhone, tested by the owner. If it crashes or is too slow, scanning is off on phones and says "Scanning works on a computer". Nothing is uploaded to a server.
+- Python with OpenCV runs only in GitHub Actions, started by hand, to tune and measure the rules.
+- Test forms of our own, each as PDF and as an image, a good photo and a poor photo: one page without sections, one page with sections and letter boxes, a long one of four pages with tables, and one with three stages. They are saved in the repository with the list of fields each should give. No forms of other organisations. The accuracy is measured on them, and the real numbers are published, poor ones too.
 
-### Part 5: Pages and stages
+### Part 5: Long forms and wizards
 
-- Several pages, and stages that are completed and saved by themselves. A form can change from one long page to pages without being built again. Pages are suggested when a form gets long.
-- Conditions also for sections, pages and stages.
-- A declaration page: the text, "I agree", and full name and date if wanted. Its wording is frozen with the published version. A scan that holds words like "I declare" suggests this page.
-- A page to check all answers before sending. Information text and a closing page. An earlier answer shown inside a later text.
+Words, used the same way in every document:
+
+- **Section**: a group of questions with a title, one level deep. Built in Part 2.
+- **Page**: one screen of a form, with Next and Back. It holds Sections and questions.
+- **Stage**: one or more Pages that are completed together, such as "Your details". It has a title, and it is saved when it is completed.
+- **Wizard**: a form shown Page by Page. A multistage form is a Wizard with Stages. Stages are optional: a Wizard may have only Pages. When a Wizard has Stages, every Page is in one.
+
+Layout (the designer chooses it under "Layout", and it can be changed at any time):
+
+- F-LYT-01: The designer chooses "One long page" or "Wizard: one Page at a time". Changing it loses no question, condition or data name. In a Wizard only the open Page is drawn.
+- F-LYT-02: One long page has two ways to load. "Load all" is the default and draws every question at once, as before. "Load as you scroll" draws the first questions and the next ones before the person reaches the end.
+- F-LYT-03: From 30 questions on, the editor suggests "Load as you scroll" or a Wizard. It never changes the layout by itself.
+
+Load as you scroll:
+
+- F-LOD-01: The form is still fetched once, as one JSON. Only the drawing on the screen waits.
+- F-LOD-02: It draws whole Sections, or 10 questions at a time where there are no Sections. What is drawn stays drawn.
+- F-LOD-03: Checks, conditions, required questions and Send use the whole form, never only the drawn part. A mistake in a part that is not drawn yet draws it and goes there.
+- F-LOD-04: It works with the keyboard and a screen reader. The page says how many questions there are. A button "Show all questions" draws the rest, also for searching in the page. Printing draws all.
+- F-LOD-05: Typed answers stay after a reload, as now.
+
+Wizard:
+
+- F-WIZ-01: Next checks the open Page and shows its mistakes under the fields. Back never checks and never loses anything.
+- F-WIZ-02: Progress is shown in words, such as "Step 2 of 4", with the title. Steps hidden by a condition are not counted.
+- F-WIZ-03: After Next and Back the focus goes to the title of the Page.
+- F-WIZ-04: Everything is sent once, at the end, as one response. The server checks the whole form again and trusts no step.
+- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page.
+- F-CND-09: Conditions work for Sections, Pages and Stages too, and only on earlier questions. What is hidden is not required, not sent and not stored.
+
+Editor:
+
+- F-EDT-01: The designer can add, rename, move, copy and delete Pages and Stages, and move questions between them with the same move command as in Part 2.
+- F-EDT-02: Splitting a long Page suggests one Page per Section.
+- F-EDT-03: Going back to one long page keeps the Sections. Questions of a Page that are in no Section become a Section with the title of that Page, because Sections are one level deep. If that would make more than 50 Sections, the change waits and says so.
+- F-EDT-04: Preview shows the chosen layout.
+
+Data and limits:
+
+- F-FMT-01: Pages and Stages are containers in the same map of items. The form format gets a new number, 4. Older forms are converted to "One long page, load all".
+- F-FMT-02: The layout is frozen with the published version.
+- F-FMT-03: Responses, CSV and data names stay flat.
+- F-FMT-04: Limits: 100 questions (as now), 50 Sections (as now), 20 Pages and 10 Stages. More gives E_LIMIT, and a JSON file over a limit is refused.
+
+Also in this Part, unchanged from the earlier plan:
+
+- F-DCL-01: A declaration page: the text, "I agree", and full name and date if wanted. Its wording is frozen with the published version. A scan that holds words like "I declare" suggests this page.
+- F-RVW-01: A Page to check all answers before sending.
+- F-INF-01: Information text and a closing page. An earlier answer can be shown inside a later text.
+
+Tests:
+
+- F-TST-01: Every layout gives the same response for the same answers.
+- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured and written down.
+- F-TST-03: The attack tests and axe run on every layout.
+
+Done when: every F-ID of Part 5 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
 ### Part 6: Files
 
@@ -144,9 +201,37 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 - Use of a form inside another website.
 - A signed notice to another system when an answer arrives.
 
+### UI and UX (a step after Part 7, not a numbered Part)
+
+One step with its own pull request, before Part 8, so that Part 8 checks it too. Its details are written in `UIUX.md` when it is built.
+
+- Navigation: the same simple bar on the owner's screens, with Forms and Dashboard, and the open one is marked. The editor links to the Dashboard filtered to that form. Leaving the editor never loses a change. It fits on a phone. The fill page never shows this bar.
+- Dashboard: the responses of all forms on one page, newest first, with form, time and the first answers. Filter by form. The number of responses per form. A row opens the response. "Show more" as in the other lists. It has the states empty, loading and error. It works with the server and on the device only.
+- It needs one new address in `openapi.yaml` that lists the answers of all forms with a cursor, for every database.
+- There is no login, so it follows the rule of the Responses page: only for the owner on this computer. SECURITY.md says that it needs a login before the server is opened to a network.
+- The Responses page of a form stays. Other improvements of the screens are listed here when the owner decides them.
+
+### Part 8: Security hardening
+
+No new feature.
+
+- OWASP ASVS 5.0, level 2, for the chapters that fit. SECURITY.md has one line per requirement: met with proof, not applicable with reason, or not met with risk. Never "compliant". Login, sessions and accounts do not apply.
+- Every control in the threat table names an existing test. Each control is broken once to see its test fail.
+- Trusted Types in both page policies. The sandbox frame of Part 4 keeps its own rule.
+- All projects under jewkoh.github.io share one origin and could read each other's browser storage, and GitHub Pages cannot stop framing. Both are named in the threat table and the limits. The on-device list of forms says: for trying out, do not collect real personal data here.
+- Server: time limits for slow requests, a limit on connections, and rate limits on the other writing addresses that normal work never reaches, each with a test. Database: smallest rights for the running server, a second user for migrations, and the database tests run that way. When opened to a network, RUNNING.md and the server say that HTTPS and a login in front are needed.
+- Review again: scan, file upload, embedding, signed notices (signature, replay, no calls into the own network) and new databases.
+- A personal data table: what, why, where, how long, who, how deleted. Deleting a form deletes its answers and history, with a test. A licence list of all packages in DECISIONS.md. How to report a weakness, and what to do in an incident.
+- API proof with Postman: a collection in `postman/portable-forms.postman_collection.json` that anyone can import. In order: create a form with every input, publish it, read it as public, send an answer, send it again and get the same one, refuse wrong answers with their codes, list, delete the answer, delete the form. Each request has checks, and the address is a variable. Only invented data, no secrets. It agrees with `openapi.yaml`, and the API tests that exist stay. CI runs it against PostgreSQL and MongoDB with the official Postman CLI if that works without an account or key. If not, it is run by hand and the result is written down. The npm package `newman` is never added: on 2 January 2027 `npm audit` found 1 critical and 12 high weaknesses in it.
+- At the end: attack tests over every input and screen, one security review of the whole code, and the finished rows of LIFECYCLE.md closed with proof.
+
+### Last step: README
+
+After Part 8. A full README.md of at most 120 lines, with real screenshots, and only what exists and was checked. The About text and topics of the repository are suggested in the report, and the owner sets them.
+
 ## Checks on every pull request
 
-One workflow, on pull requests and on main, with three checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`), `db-tests` (all tests with PostgreSQL and MongoDB) and `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size). A fourth job, `pages`, publishes the on-device version from main only. Nothing more. Lifecycle rows that are left out stay "open" with the reason.
+One workflow, on pull requests and on main, with three checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`), `db-tests` (all tests with PostgreSQL and MongoDB) and `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size). A fourth job, `pages`, publishes the on-device version from main only. Nothing more, except what a Part adds in its own words: the checksum check of Part 4, the hand-started tuning job of Part 4 and the Postman run of Part 8. Lifecycle rows that are left out stay "open" with the reason.
 
 ## Rules for everything
 
@@ -219,6 +304,22 @@ The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
 | CND, HIS, IMP, CSV | F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 | Conditions, history words, JSON file and CSV for the new inputs |
 | ATK | F-ATK-01 | Attack tests T-SEC-010 and T-SEC-011 for every new input |
 
+## Requirement IDs of Part 5
+
+The text of each requirement is in `.kiro/specs/part-5-wizards/requirements.md`, written when Part 5 is built. The rules are in the Part 5 section above.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| LYT | F-LYT-01 to F-LYT-03 | Choose a layout, load all or load as you scroll, the suggestion from 30 questions |
+| LOD | F-LOD-01 to F-LOD-05 | Load as you scroll: one fetch, what is drawn, whole-form checks, keyboard and print, kept answers |
+| WIZ | F-WIZ-01 to F-WIZ-04 | Next and Back, progress in words, focus, one send |
+| STG | F-STG-01 | A completed Stage is saved and can be changed |
+| CND | F-CND-09 | Conditions for Sections, Pages and Stages |
+| EDT | F-EDT-01 to F-EDT-04 | Pages and Stages in the editor, split, back to one long page, preview |
+| FMT | F-FMT-01 to F-FMT-04 | Containers in the item map, frozen layout, flat data, limits |
+| DCL, RVW, INF | F-DCL-01, F-RVW-01, F-INF-01 | Declaration Page, Page to check answers, information text and closing Page |
+| TST | F-TST-01 to F-TST-03 | Same response in every layout, 100 questions measured, attack tests and axe |
+
 ## Error codes
 
 Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `code`. The screen shows a plain sentence and no technical detail. The log holds no answers.
@@ -233,7 +334,7 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 | E_HIDDEN_ANSWER | 422 | An answer was sent for a question that is hidden by its condition. |
 | E_FORM_NOT_PUBLISHED | 409 | The form has no published version yet. |
 | E_FORM_CLOSED | 409 | The form is closed, or its closing date has passed, and it takes no more answers. |
-| E_LIMIT | 422 | A count limit is reached, such as 100 questions, 50 sections, or the response limit of a form. |
+| E_LIMIT | 422 | A count limit is reached, such as 100 questions, 50 sections, 20 pages, 10 stages, or the response limit of a form. |
 | E_FORMAT_TOO_NEW | 422 | The stored or sent form has a newer format than this program knows. |
 | E_HOST_FORBIDDEN | 403 | The Host or Origin header is not allowed. |
 | E_BODY_TOO_LARGE | 413 | The request body is over the size limit. |
