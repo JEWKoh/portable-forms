@@ -36,7 +36,7 @@ export function Skeleton(): ReactNode {
   );
 }
 
-export function LoadError(props: { message: string; detail?: string; onRetry: () => void }): ReactNode {
+export function LoadError(props: { message: string; detail?: string | undefined; onRetry: () => void }): ReactNode {
   return (
     <div className="problem" role="alert">
       <p>{props.message}</p>

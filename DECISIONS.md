@@ -127,6 +127,7 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | fake-indexeddb | 6.2.9 | Apache-2.0 | An IndexedDB in memory, so the browser store runs the shared store contract in Node (D-18). Dev dependency, not shipped. | web tests |
 | @playwright/test | 1.66.1 | Apache-2.0 | End-to-end tests in Chromium and WebKit. | e2e |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks in the e2e tests. The licence applies to changes of its own files only. It is a dev dependency and is not shipped. | e2e |
+| uqr | 0.1.3 | MIT | QR code of the fill link (D-27). No dependencies, ships types. Only `encode` is used, and the web app draws the matrix as SVG elements. Read with `npm view uqr@0.1.3 license` on 2027-01-01 and again when it was installed. | web |
 
 What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Express, an ORM, a state library, a router library (a small hash router is enough for Part 1), a CSS framework. Packages that a later batch adds are added to this table in that batch.
 
@@ -134,3 +135,104 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: the form holds `frozenNames` (question id to its data name and its option values). Publishing writes it. The store owns it like `publishedVersion`, and a client cannot change it. It is not part of the copy of the form inside a version. A name that was ever published belongs to that question id for good, so a new question with the same label gets the next free name (`mail_2`), and a deleted question that returns with another name is refused. Until its first publish, a question's data name follows its label, also when the question was added after the form was published. Each option has a `value` made from its label like a data name (it may start with a digit), unique in its question, frozen at publish and never reused in that question. Answers and answer schemas use values. Conditions keep option ids. The format version stays 1 (Part 1 is not released yet). A condition of "is none of" is hidden until the earlier question has an answer. There is no migration of stored data from before D-21: forms and answers made before it must be recreated, and a published form without `frozenNames` is not protected. The editor drops its Undo steps when Publish succeeds, so Undo cannot bring back a name from before the publish.
 - Options: compare with every stored version on each save (slow, grows with versions, answers could still change meaning); answers keyed by option id (a label change of a never published option cannot matter, but the answers are hard to read outside the program); answers keyed by label (a label change breaks old answers); "none of" shown without an answer (a form shows a follow-up question for a question nobody answered).
 - Why: correctness (answers keep their meaning, a name is never reused), then smaller change (one small record instead of a scan of all versions).
+
+### D-22: Format version 2 is additive
+- Decided: the format number becomes 2. The step from 1 to 2 only changes the number, because everything new is optional: `title` on a container (a section), `closesAt` and `maxAnswers` on the form, `minChoices` and `maxChoices` on a multiple choice question. A section is a child of the top container and holds questions only, at most 50 of them. Every item id matches the id pattern and never starts with two underscores. The open or closed state of a section is not in the form. A form of format 1 is valid as it is, and a version frozen under format 1 is read through the steps and never rewritten.
+- Options: sections as a field of each question (a move of a section would touch every question, and an empty section could not exist); nested sections (a deeper tree, a harder move, and D-03 chose the flat map to avoid it); storing the open state (every tap would be a save and a history entry).
+- Why: correctness and smaller change. Old forms and versions need no migration of stored data. Cost: the validator must check that sections do not nest, because the format alone allows a container in a container.
+
+### D-23: One move command and one list of places
+- Decided: `moveItem(form, id, { containerId, index })` in core is the only way to change the place of a question or a section. Drag and drop, pick up and place, and the up and down buttons call it. `possiblePlaces(form, id)` returns every place that `moveItem` accepts and that changes the form, and the screen lights exactly those. `moveQuestion` stays as a call of `moveItem` in the same container. A move is never refused because of a condition, and the editor names what now points forward.
+- Options: one command per gesture (three code paths to keep equal); a library for drag and drop (a dependency, and touch support in WebKit is the risk it does not remove); refusing a move that breaks a condition (the designer could not reorder a form in two steps).
+- Why: correctness. A place that is lit is a place that works, and a test proves it for generated forms.
+
+### D-24: Type change is a table
+- Decided: the allowed changes are rows of a table in core (from, to, what is lost). `changeType` refuses a pair outside the table and refuses a change with a loss unless the caller confirmed it. A loss is a setting or a rule that no longer protects future answers (limits on the number of choices, the 5000 character limit, the email check). The id, data name, options and condition stay. Part 3 adds rows.
+- Options: any type to any type (an answer would change shape without warning); a rule per type in the UI (the table would exist twice).
+- Why: correctness. Published versions and answers keep their meaning because a version holds its own copy.
+
+### D-25: History model and retention
+- Decided: an entry holds the time it started, the time of its last change, its kind, words that say what changed, and a snapshot of the form (without published version and frozen names). Saves less than 10 minutes after the last change of an open edit entry replace that entry. A publish entry and a restore entry are closed at once. All publish entries and the newest 50 other entries are kept, and older ones are deleted when a new entry is written. Compare is computed from two snapshots by one core function and has no route. The form is saved first, and a failed history write never fails the save.
+- Options: a list of small patches (restore needs a replay, one lost patch breaks every later state); a snapshot on every save (hundreds of entries for one typing session); keeping everything (growth without a bound, see SECURITY.md); a background job for retention (a second moving part, and it must run in device mode too).
+- Why: correctness and security (bounded growth). Cost: each entry holds a whole form, at most 256 KiB, so 50 other entries are at most about 12 MB per form in the worst case and a few hundred KB for a normal form.
+
+### D-26: History storage
+- Decided: a fourth collection `history`, stored in `pf_history` by numbered step 2 for both databases and in a fourth object store in the browser (database version 2, existing stores untouched). The store interface keeps its five methods. The server expects step 2, as D-10 says. One function in core, `recordHistory`, runs the steps for the server and for the device, so the two cannot drift.
+- Options: history inside the form document (every save would rewrite it and the form would grow without a bound); a separate interface for history (a second contract suite).
+- Why: correctness and smaller change. Forms made with Part 1 open with an empty history.
+
+### D-27: QR code
+- Decided: `uqr` 0.1.3, licence MIT, read with `npm view uqr@0.1.3 license` on 2027-01-01. It has no dependencies, ships types, and returns the matrix of modules for a text. About 79 KB unpacked, one function used. The web app draws the matrix as one SVG path with React elements. No `innerHTML`, no image file, no inline style, so the CSP of D-13 and the meta tag of the device build stay as they are. The package joined the table of D-20 in K-2.3.7.
+- Options: `qrcode-generator` 2.0.4 (MIT, 555 KB unpacked, older API); `qrcode` 1.5.4 (MIT, many dependencies, draws to a canvas); an own encoder (about 300 lines to write and prove, kept as the fallback if `uqr` does not fit).
+- Why: smaller change and security (no markup is made from text). Cost: a 0.x package, so the version is pinned and the test compares its matrix with a fixed one.
+
+### D-28: The form page is one component with a fixed boundary
+- Decided: `packages/web/src/formpage/` holds one component, `FormPage`, with the form JSON, optional first values, a read-only flag and a function that receives the answers. It imports only React, React DOM and the core package. A test reads every file of the folder and fails on any other import. The fill page wraps it (backend calls, answer id, saved draft). The preview, the history view and the import preview use it read-only.
+- Options: a preview that renders the editor's own rows (two renderings of one form drift); the fill page as it is, with a backend prop (the history view would need a fake backend).
+- Why: correctness and simplicity. A form from a file, from the history and from the server is shown the same way.
+
+### D-29: Import, export and the random form generator
+- Decided: `exportForm` writes the form without server fields in a fixed order, so equal forms give equal text. `parseImport` refuses by size first, then parses, then refuses the key `__proto__` anywhere, then converts the format, then runs the rules of a save. Its reasons are fixed sentences and hold no text of the file. The parser's own error message is never shown. A seeded generator of valid forms (a 32-bit PRNG of about 30 lines) drives a round trip test of 200 forms and a check of generated answers against the answer checker. No property-testing package.
+- Options: `fast-check` (a dependency for one generator that must know this format anyway); showing the parser's message (it can quote the text of the file).
+- Why: security and smaller change.
+
+### D-30: CSV guard
+- Decided: `answersToCsv` in core follows RFC 4180 (comma, CRLF, quotes doubled) and puts a single quote in front of any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return. A UTF-8 byte order mark starts the file so that spreadsheets read non-ASCII text. Columns are `_id`, `_submitted_at`, `_version`, then the data names of the newest version, then names only older versions had. A data name cannot start with an underscore, so the first three never collide. The file is built in the browser from the pages of the normal answers route, so there is no new endpoint and device mode works the same.
+- Options: a server route that streams the file (a second implementation for device mode, and the guard would exist twice); a package for CSV (more code than the rule needs).
+- Why: security. The guard is the documented control for spreadsheet formula injection.
+
+### D-31: What is behind an open question is inert
+- Decided: on a phone, while a question covers the list, the list, the toolbar and the Delete form button carry the `inert` attribute. Focus returns to the opened row when the question closes. Pick-up mode and dialogs use the same wrapper.
+- Options: `aria-hidden` (does not stop Tab); hiding with `display: none` (loses the scroll position of the list); a focus trap script (more code, and it can fail open).
+- Why: correctness and accessibility. Cost: `inert` needs a current browser. Chromium and WebKit in the e2e job have it.
+
+### D-32: Closing date and answer limit belong to the live form
+- Decided: `closesAt` and `maxAnswers` are read from the live form at the time of each answer, like `status`, and are not part of the copy inside a version. A change needs no new publish. One core function, `answerGate`, decides from the form, the time and the count, for the server and the device. The count is read again after the write. An answer that took a place over the limit is deleted and refused with E_LIMIT, the same way a form deleted in between is handled. The limit is at most 10,000, so a count reads at most 10 pages. A stored answer sent again is returned before the gate.
+- Options: freezing both into the version (a designer who sees too many answers would have to publish again and start a new version); a counter in the form document (two writers on the form revision for every answer); a unique index on a place number (different in each store, so it would break the contract).
+- Why: correctness. Cost: a tiny window where two answers arrive together, closed by the second count.
+
+### D-33: Copy and import reach the history through one query on the create route
+- Decided: `POST /api/forms` takes an optional `kind`. `?kind=copy&from=<form id>` writes the first history entry "Copied from <title of that form>", or neutral words when that form is gone. `?kind=import` writes "Opened from a file". Any other query, a repeated value, or `from` without `copy` is E_BAD_REQUEST and nothing is stored. The device backend takes the same argument (`createForm(form, origin)`). The form body is unchanged.
+- Options: a field in the form (it would be stored and exported); two new routes (more surface for one word in an entry); the client writing the entry itself (the server is the only writer of history, D-26).
+- Why: correctness and smaller change. `openapi.yaml`, the server, both backends and the contract test changed together. This fills the gap that D-25 left open: the kinds `copy` and `import` had no way to arrive.
+
+### D-34: The last place of the answer limit is decided by counting older answers
+- Decided: after an answer is stored, `answerPlace` counts the answers that came before it. When there are already `maxAnswers` of them, the answer deletes itself and the reply is E_LIMIT. Two answers that arrive together for the last place end with one stored and one refused, also when both count at the same moment. This replaces the wording "the count is read again after the write, and the answer above the limit is deleted" in D-32. The rest of D-32 stands.
+- Options: counting all answers after the write (two writers can both see the total over the limit and both delete themselves); a unique place number in the store (different in each store, so the contract would break).
+- Why: correctness. A test sends 3 answers for the last place at once, 5 rounds, on the server and on the device.
+
+### D-35: The editor has its own controls for sections
+- Decided: the list has Add section and, for each section, Edit (rename, Delete section which keeps the questions, Delete section and its questions after a count is shown), and Up, Down and Move like a question. Open and closed sections and the section being edited are state of the screen and are not in the form, so they change no revision and no history entry.
+- Options: only open and close, and sections made by import (a designer could not make a section in the editor); a separate screen for sections (one more place to keep in step with the list).
+- Why: correctness of the journey. Part 2 promises sections, and nothing else in the list could make one.
+
+### D-36: A form without history keeps its stored state first
+- Decided: when a write (save, publish or restore) reaches a form that has no history entry, `recordHistory` first writes the stored form, as it was before the write, as a closed edit entry with the words "State before the history began", dated by the form's last save. The entry of the write is made against it. The server and the device pass the form they read before the write.
+- Options: diffing against the form read before the write without keeping it (the words are right, but the Part 1 state is lost); a migration that writes one entry for every stored form (touches every form at upgrade and runs differently on two stores); a new entry kind (changes the contract for one label).
+- Why: correctness. The history is the way back (F-RST-01), and the first edit of a form made before Part 2 would have been a one-way step. Cost: one extra entry on the first write of such a form. If the write of the change fails after the baseline, the next write finds the baseline and goes on.
+
+### D-37: Text limits are `minLength` and `maxLength`, optional, capped by the type
+- Decided: short text and message box may have `minLength` and `maxLength` (whole numbers from 1). Without `maxLength` the most is the cap of the type, 500 and 5000, and no setting may go above the cap. The fields are optional, so the format number stays 2 and a form made with Part 1 opens as before. Multiple choice keeps `minChoices` and `maxChoices` (D-22). The editor shows the cap as the most. Email has no limits: its 254 characters come from the address rule.
+- Options: `min` and `max` for every type (ambiguous when Part 3 has numbers and dates); a new format step 3 (touches every stored form for nothing); no cap in the form and the cap only in the checker (the editor could not say what is allowed).
+- Why: correctness and least change. Names follow JSON Schema, and choices already use `minChoices`. Cost: two more optional fields on the question.
+
+### D-38: Characters are counted by Unicode code points, by one function of core
+- Decided: `codePoints` and `lengthProblem` in core count the trimmed text by code points, so an emoji is one character. The browser counter, the fill page mistake, the server and the device all call them. JSON Schema counts UTF-16 units, so the text handlers check min and max themselves and leave the schema with the cap only. Typed and pasted text is never cut: the input has no `maxLength` attribute.
+- Options: UTF-16 length (an emoji counts as 2 and a limit of 1 refuses it); grapheme clusters (`Intl.Segmenter`: differs between browsers and Node versions, so browser and server could disagree); the `maxlength` attribute (cuts pasted text).
+- Why: correctness, and one count in both places. Cost: a combined emoji such as a family counts as several characters. It is the same everywhere.
+
+### D-39: The picture and the help line of an input are columns of the table of inputs
+- Decided: `KINDS` holds the name, the help line and the icon of each input, and a test fails when an input type of core has no row, icon or help line. The icons are inline SVG written in the project.
+- Options: an icon package (a new dependency for five small drawings, and licence and audit cost); icons in a separate map (can be forgotten when an input is added); a picture file per input (more requests, and the CSP and the Pages build need care).
+- Why: a later Part cannot add an input without them. Cost: five small components.
+
+### D-40: The two choice inputs are called Single choice and Multiple choice
+- Decided: the words "Choose one" and "Choose several" are replaced everywhere they name an input: documents, scenarios, screens, tests. The type names `radio` and `checkboxes` in the JSON stay. The mistake "Choose one of the options." becomes "Pick one of the options.", so that no text uses the old name. "Choose at least 2." and "Choose at most 3." stay: they tell a person what to do and do not name an input.
+- Options: keep the old names (they read like instructions, not like names); rename the types in JSON (breaks every stored form).
+- Why: clarity for the designer. Cost: a one-time edit of all texts and e2e locators.
+
+### D-41: A type change drops the limits the new type lacks, after the notice
+- Decided: the losses of a type change include limits: `minChoices` and `maxChoices` on the way to single choice (as before), and a `minLength` or `maxLength` above 500 on the way to short text. A limit that both types have and that fits stays. The change is confirmed first, and Undo restores the whole earlier form, so the limits come back.
+- Options: keep a limit that the new type cannot use (it would show nowhere and be refused later); clamp it silently to 500 (the designer would not know the number changed).
+- Why: correctness and no silent loss. Cost: one more loss kind.
+

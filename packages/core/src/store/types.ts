@@ -1,6 +1,6 @@
 /** The smallest database interface (D-05, F-STO-03). Memory, browser storage, PostgreSQL and MongoDB all follow it. */
 
-export type Collection = 'forms' | 'versions' | 'answers';
+export type Collection = 'forms' | 'versions' | 'answers' | 'history';
 
 /** One record: a JSON document and the few fields a store needs to order and check it. */
 export interface StoredRecord<D = unknown> {

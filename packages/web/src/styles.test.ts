@@ -37,3 +37,52 @@ describe('phone layout rules', () => {
     expect(rule('ol.answers > li > button')).toMatch(/margin-top:\s*0\.75rem/);
   });
 });
+
+describe('moving and focus rules (F-MOV-03, F-MOV-04, F-A11Y-01)', () => {
+  it('T-MOV-003: a lit place is a button of 44 px at least', () => {
+    expect(rule('.place-button')).toMatch(/min-height:\s*44px/);
+    expect(rule('.place-button')).toMatch(/width:\s*100%/);
+  });
+
+  it('T-MOV-004: the drag handle is 44 px high and keeps the finger from scrolling', () => {
+    expect(rule('.row-drag')).toMatch(/min-height:\s*44px/);
+    expect(rule('.row-drag')).toMatch(/touch-action:\s*none/);
+  });
+
+  it('T-MOV-004: while a question is held the list drops the tags, the buttons and the notes, so a long form fits', () => {
+    const hidden = css.match(/\.list-side\.shrunk \.row-tag[^{]*\{([^}]*)\}/)?.[1] ?? '';
+    expect(hidden).toMatch(/display:\s*none/);
+    expect(css).toMatch(/\.list-side\.shrunk \.row-move/);
+    expect(css).toMatch(/\.list-side\.shrunk \.tie/);
+  });
+
+  it('T-MOV-004: the short transition of the rows is switched off when the person asks for less motion', () => {
+    expect(css).toMatch(/\.list-side \.row,\s*\.list-side \.place\s*\{[^}]*transition:/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*transition:\s*none\s*!important/);
+  });
+
+  it('T-MOV-003: text for a screen reader is hidden by clipping, not by display, so it is still read', () => {
+    expect(rule('.sr-only')).not.toMatch(/display:\s*none/);
+    expect(rule('.sr-only')).toMatch(/clip-path/);
+  });
+
+  it('F-A11Y-01: the hidden attribute wins over the display of a class', () => {
+    expect(rule('[hidden]')).toMatch(/display:\s*none\s*!important/);
+  });
+});
+
+describe('the Add question list and the Limits section (F-ADD-01, F-LIM-01)', () => {
+  it('T-ADD-001: a row of the Add question list is a whole-row button of 44 px at least', () => {
+    expect(rule('.kind-row')).toMatch(/min-height:\s*44px/);
+    expect(rule('.kind-row')).toMatch(/width:\s*100%/);
+  });
+
+  it('T-ADD-001: the picture of a row has a fixed size, so the text does not move', () => {
+    expect(rule('.kind-icon')).toMatch(/width:\s*\d+px/);
+    expect(rule('.kind-icon')).toMatch(/flex:\s*none/);
+  });
+
+  it('T-LIM-005: the button that opens Limits is 44 px high', () => {
+    expect(rule('.limits-toggle')).toMatch(/min-height:\s*44px/);
+  });
+});

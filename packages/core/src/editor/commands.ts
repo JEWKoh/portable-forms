@@ -1,9 +1,11 @@
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
-import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
+import { MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
+import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
+import { moveItem } from './move.js';
 
 /**
  * Editing commands. Each is a pure function: it gets a form and returns a new one, or a problem.
@@ -95,6 +97,48 @@ export interface QuestionPatch {
   options?: { id?: string; label: string }[];
   /** null removes the condition. */
   condition?: Condition | null;
+  /** Checkboxes only. null removes the limit. */
+  minChoices?: number | null;
+  maxChoices?: number | null;
+}
+
+/** Fewest and most choices cannot be more than the options that are left. */
+function lowerChoiceLimits(q: Question): void {
+  const count = q.options?.length ?? 0;
+  if (q.minChoices !== undefined && q.minChoices > count) q.minChoices = Math.max(count, 1);
+  if (q.maxChoices !== undefined && q.maxChoices > count) q.maxChoices = Math.max(count, 1);
+}
+
+function setOrClear(q: Question, key: 'minChoices' | 'maxChoices', value: number | null | undefined): void {
+  if (value === undefined) return;
+  if (value === null) delete q[key];
+  else q[key] = value;
+}
+
+function applyChoiceLimits(next: Question, patch: QuestionPatch): Result<never> | undefined {
+  if (patch.minChoices === undefined && patch.maxChoices === undefined) return undefined;
+  setOrClear(next, 'minChoices', patch.minChoices);
+  setOrClear(next, 'maxChoices', patch.maxChoices);
+  const message = choiceLimitProblem(next.type, next.minChoices, next.maxChoices, next.options?.length ?? 0);
+  return message === undefined ? undefined : fail('E_VALIDATION', next.id, 'choiceLimits', message);
+}
+
+/** The options of a choice question after a patch: ids made where missing, values kept where frozen (D-21). */
+function editedOptions(form: Form, current: Question, patch: NonNullable<QuestionPatch['options']>, ids: IdFn): Result<Option[]> {
+  const id = current.id;
+  if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
+  if (patch.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
+  const seen = new Set<string>();
+  const listed: { id: string; label: string }[] = [];
+  for (const o of patch) {
+    const label = o.label.trim();
+    const optionId = o.id ?? ids();
+    if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
+    if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
+    seen.add(optionId);
+    listed.push({ id: optionId, label });
+  }
+  return ok(withValues(listed, form.frozenNames?.[id]?.options));
 }
 
 export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: IdFn = newId): Result<Form> {
@@ -115,20 +159,13 @@ export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: 
   }
   if (patch.required !== undefined) next.required = patch.required;
   if (patch.options !== undefined) {
-    if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
-    if (patch.options.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
-    const seen = new Set<string>();
-    const listed: { id: string; label: string }[] = [];
-    for (const o of patch.options) {
-      const label = o.label.trim();
-      const optionId = o.id ?? ids();
-      if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
-      if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
-      seen.add(optionId);
-      listed.push({ id: optionId, label });
-    }
-    next.options = withValues(listed, form.frozenNames?.[id]?.options);
+    const options = editedOptions(form, current, patch.options, ids);
+    if (!options.ok) return options;
+    next.options = options.value;
+    lowerChoiceLimits(next);
   }
+  const limits = applyChoiceLimits(next, patch);
+  if (limits) return limits;
   if (patch.condition !== undefined) {
     if (patch.condition === null) delete next.condition;
     else next.condition = patch.condition;
@@ -156,24 +193,24 @@ export function deleteQuestion(form: Form, id: string): Result<Form> {
   return ok(withItems(form, { [parent.id]: { ...parent, children } }, [id]));
 }
 
-/** One id moves to position `toIndex` of its list. Nothing else changes. Up and down buttons use this. */
+/** One id moves to position `toIndex` of its list. Nothing else changes. A thin call of moveItem (D-23). */
 export function moveQuestion(form: Form, id: string, toIndex: number): Result<Form> {
   const parent = findParent(form, id);
   if (!getQuestion(form, id) || !parent) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
   if (!Number.isInteger(toIndex) || toIndex < 0 || toIndex >= parent.children.length) {
     return fail('E_VALIDATION', id, 'index', 'The question cannot move there.');
   }
-  const from = parent.children.indexOf(id);
-  if (from === toIndex) return ok(form);
-  const children = parent.children.filter((c) => c !== id);
-  children.splice(toIndex, 0, id);
-  return ok(withItems(form, { [parent.id]: { ...parent, children } }));
+  return moveItem(form, id, { containerId: parent.id, index: toIndex });
 }
 
 export interface FormPatch {
   title?: string;
   /** null or an empty text removes the description. */
   description?: string | null;
+  /** ISO time text in UTC. null removes the closing date. */
+  closesAt?: string | null;
+  /** 1 to 10,000. null removes the limit. */
+  maxAnswers?: number | null;
 }
 
 export function editForm(form: Form, patch: FormPatch): Result<Form> {
@@ -188,5 +225,62 @@ export function editForm(form: Form, patch: FormPatch): Result<Form> {
     else if (patch.description.length > 2000) return fail('E_VALIDATION', 'description', 'max', 'The description has at most 2000 characters.');
     else next.description = patch.description;
   }
+  return editSettings(next, patch);
+}
+
+function editSettings(next: Form, patch: FormPatch): Result<Form> {
+  if (patch.closesAt !== undefined) {
+    if (patch.closesAt === null) delete next.closesAt;
+    else if (!isValidClosesAt(patch.closesAt)) return fail('E_VALIDATION', 'closesAt', 'closesAt', 'The closing date must be a UTC time from the year 2000 to 2100.');
+    else next.closesAt = patch.closesAt;
+  }
+  if (patch.maxAnswers !== undefined) {
+    if (patch.maxAnswers === null) delete next.maxAnswers;
+    else if (!isValidMaxAnswers(patch.maxAnswers)) return fail('E_VALIDATION', 'maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
+    else next.maxAnswers = patch.maxAnswers;
+  }
   return ok(next);
+}
+
+export interface QuestionLimits {
+  /** A number sets the limit, null removes it, a missing key leaves it as it was. */
+  minLength?: number | null;
+  maxLength?: number | null;
+  minChoices?: number | null;
+  maxChoices?: number | null;
+}
+
+type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
+const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
+
+/** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
+function limitSentence(q: Question): string | undefined {
+  if (q.type === 'checkboxes') {
+    const count = q.options?.length ?? 0;
+    const { minChoices: min, maxChoices: max } = q;
+    if ((min !== undefined && !Number.isInteger(min)) || (max !== undefined && !Number.isInteger(max))) return choiceLimitProblem(q.type, min, max, count);
+    if (max !== undefined && max < 1) return 'The most must be at least 1.';
+    if (min !== undefined && min < 1) return 'The fewest must be at least 1.';
+    if (max !== undefined && max > count) return `The most cannot be above the number of options (${count}).`;
+    if (min !== undefined && min > count) return `The fewest cannot be above the number of options (${count}).`;
+    if (min !== undefined && max !== undefined && min > max) return 'The fewest cannot be above the most.';
+    return undefined;
+  }
+  return choiceLimitProblem(q.type, q.minChoices, q.maxChoices, 0) ?? textLimitProblem(q.type, q.minLength, q.maxLength);
+}
+
+/** Sets or removes limits of one question. Refuses a limit that nobody could meet and changes nothing then (F-LIM-04). */
+export function setQuestionLimits(form: Form, id: string, limits: QuestionLimits): Result<Form> {
+  const current = getQuestion(form, id);
+  if (!current) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  const next: Question = { ...current };
+  for (const key of LIMIT_KEYS) {
+    const value = limits[key];
+    if (value === undefined) continue;
+    if (value === null) delete next[key];
+    else next[key] = value;
+  }
+  const problem = limitSentence(next);
+  if (problem !== undefined) return fail('E_VALIDATION', id, 'limits', problem);
+  return ok(withItems(form, { [id]: next }));
 }

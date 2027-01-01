@@ -120,4 +120,46 @@ describe('http backend', () => {
       'DELETE /api/forms/form-000001 -',
     ]);
   });
+  it('T-HIS-004: the history calls use the three history paths, the revision in If-Match for a restore, and paging', async () => {
+    const entry = { id: 'entry-00000001', formId: 'form-000001', kind: 'edit', startedAt: 'a', at: 'a', summary: [], closed: false };
+    const http = fakeFetch([
+      { status: 200, body: { items: [entry], nextCursor: null } },
+      { status: 200, body: { ...entry, form: {} } },
+      { status: 200, body: { id: 'form-000001', revision: 6 } },
+    ]);
+    const backend = createHttpBackend({ fetch: http.fetch, wait: noWait });
+    expect((await backend.listHistory('form-000001', 'a:b', 10)).items).toHaveLength(1);
+    await backend.getHistoryEntry('form-000001', 'entry-00000001');
+    expect((await backend.restoreHistoryEntry('form-000001', 'entry-00000001', 5)).revision).toBe(6);
+    expect(http.calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'GET /api/forms/form-000001/history?limit=10&cursor=a%3Ab',
+      'GET /api/forms/form-000001/history/entry-00000001',
+      'POST /api/forms/form-000001/history/entry-00000001/restore',
+    ]);
+    expect(http.calls[2]?.headers['if-match']).toBe('"5"');
+  });
+
+  it('T-HIS-004: a restore is not repeated after a lost connection, a read is', async () => {
+    const http = fakeFetch([new Error('offline'), { status: 200, body: { items: [], nextCursor: null } }, new Error('offline')]);
+    const backend = createHttpBackend({ fetch: http.fetch, wait: noWait });
+    expect((await backend.listHistory('form-000001')).items).toEqual([]);
+    await expect(backend.restoreHistoryEntry('form-000001', 'entry-00000001', 1)).rejects.toMatchObject({ code: 'E_NETWORK' });
+    expect(http.calls).toHaveLength(3);
+  });
+  it('T-CPY-001: the source of a new form goes in the query, and a plain create has none', async () => {
+    const { form } = buildForm('Lunch order', []);
+    const http = fakeFetch([{ status: 201, body: form }, { status: 201, body: form }, { status: 201, body: form }]);
+    const backend = createHttpBackend({ fetch: http.fetch, wait: noWait });
+    await backend.createForm(form);
+    await backend.createForm(form, { kind: 'copy', from: 'form-000001' });
+    await backend.createForm(form, { kind: 'import' });
+    expect(http.calls.map((c) => `${c.method} ${c.url}`)).toEqual(['POST /api/forms', 'POST /api/forms?kind=copy&from=form-000001', 'POST /api/forms?kind=import']);
+  });
+
+  it('T-CSV-001: a version is read from its path', async () => {
+    const http = fakeFetch([{ status: 200, body: { formId: 'form-000001', version: 2 } }]);
+    const backend = createHttpBackend({ fetch: http.fetch, wait: noWait });
+    expect((await backend.getVersion('form-000001', 2)).version).toBe(2);
+    expect(http.calls[0]).toMatchObject({ method: 'GET', url: '/api/forms/form-000001/versions/2' });
+  });
 });

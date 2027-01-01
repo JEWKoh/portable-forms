@@ -15,7 +15,8 @@ function freezeNames(form: Form): Record<string, FrozenName> {
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
     if (!q) continue;
-    const entry: FrozenName = frozen[id] ?? { dataName: q.dataName };
+    // An own key only: an id such as `toString` must not find a function of Object.prototype.
+    const entry: FrozenName = (Object.hasOwn(frozen, id) ? frozen[id] : undefined) ?? { dataName: q.dataName };
     if (q.options) {
       const options = { ...entry.options };
       for (const o of q.options) options[o.id] ??= o.value;
@@ -41,6 +42,9 @@ export function publishForm(form: Form, now: string): Result<{ form: Form; versi
   // The names belong to the store and to the live form, not to the frozen copy (D-21).
   const frozen = clone(live);
   delete frozen.frozenNames;
+  // The closing date and the answer limit are settings of the live form. They change without publishing again (D-32).
+  delete frozen.closesAt;
+  delete frozen.maxAnswers;
   return ok({
     form: live,
     version: { formId: form.id, version: number, publishedAt: now, form: frozen, answerSchema: jsonSchemaFor(frozen) },

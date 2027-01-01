@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { sentenceFor, type AnswerRecord, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { hrefFor } from '../route';
+import { exportCsv } from './exportCsv';
 
 type Phase = { state: 'loading' } | { state: 'error' } | { state: 'ready' };
 
@@ -20,6 +21,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
   const [more, setMore] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [confirming, setConfirming] = useState<string>();
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => {
     setPhase({ state: 'loading' });
@@ -62,6 +64,14 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
       .catch((error: unknown) => setFailed(sentenceFor(error)));
   };
 
+  const exportAll = (): void => {
+    setExporting(true);
+    exportCsv(backend, formId, title)
+      .then(() => setFailed(undefined))
+      .catch(() => setFailed('The file could not be made.'))
+      .finally(() => setExporting(false));
+  };
+
   if (phase.state === 'loading') return <Skeleton />;
   if (phase.state === 'error') return <LoadError message="Answers could not be loaded." onRetry={load} />;
 
@@ -72,6 +82,11 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
       </p>
       <h1>Answers</h1>
       <p className="muted">{title}</p>
+      <p>
+        <button type="button" disabled={exporting} onClick={exportAll}>
+          Export CSV
+        </button>
+      </p>
       {failed ? (
         <p className="problem" role="alert">
           {failed}

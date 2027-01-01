@@ -39,7 +39,7 @@ export function text(container: ParentNode): string {
   return (container.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-function nameOf(el: Element): string {
+export function nameOf(el: Element): string {
   const aria = el.getAttribute('aria-label');
   if (aria !== null) return aria.trim();
   const by = el.getAttribute('aria-labelledby');
@@ -88,6 +88,13 @@ export function getButton(container: ParentNode, name: string): HTMLButtonElemen
   return button;
 }
 
+/** A row of the Add question list by its kind name. The button is named by the kind name and its help line. */
+export function getKindButton(container: ParentNode, name: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll<HTMLButtonElement>('button.kind-row')].filter((b) => b.querySelector('.kind-name')?.textContent?.trim() === name);
+  if (found.length !== 1 || !found[0]) throw new Error(`Expected one kind row named "${name}", found ${found.length}.`);
+  return found[0];
+}
+
 export async function click(el: HTMLElement): Promise<void> {
   await inAct(() => {
     el.click();
@@ -134,4 +141,18 @@ export async function settle(): Promise<void> {
 
 export function optionTexts(el: HTMLElement): string[] {
   return el instanceof HTMLSelectElement ? [...el.options].map(text) : [];
+}
+
+/** A key press on an element, as the keyboard sends it (a keydown that bubbles). */
+export async function press(el: Element | Document, key: string): Promise<void> {
+  await inAct(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  });
+}
+
+/** A pointer event with a place on the screen. */
+export async function pointer(el: Element | Document, type: string, init: { pointerType?: string; x?: number; y?: number } = {}): Promise<void> {
+  await inAct(() => {
+    el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: init.pointerType ?? 'mouse', clientX: init.x ?? 0, clientY: init.y ?? 0, button: 0 }));
+  });
 }

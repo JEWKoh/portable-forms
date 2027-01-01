@@ -1,21 +1,36 @@
 import {
+  answerGate,
   answerLabels,
+  answerPlace,
   closeForm,
   CoreError,
+  countAnswers as countUpTo,
   ID_PATTERN,
+  newId,
   parseForm,
   publishForm,
+  recordHistory,
+  restoreForm,
   validateAnswer,
   type ErrorCode,
   type Form,
+  type HistoryEntry,
+  type HistoryKind,
   type Problem,
   type Store,
   type StoredRecord,
   type Version,
 } from '@portable-forms/core';
-import { BackendError, type AnswerInput, type AnswerRecord, type FormsBackend, type FormSummary, type Page, type PublicForm } from './types';
+import { BackendError, type AnswerInput, type AnswerRecord, type FormOrigin, type FormsBackend, type FormSummary, type HistorySummary, type Page, type PublicForm } from './types';
 
 type Doc = Record<string, unknown>;
+
+const GATE_TEXT = {
+  closed: 'This form takes no more answers.',
+  date: 'This form takes no more answers.',
+  draft: 'This form is not published yet.',
+  limit: 'This form has all the answers it takes.',
+} as const;
 
 const versionId = (formId: string, version: number): string => `${formId}:${version}`;
 
@@ -89,7 +104,7 @@ async function require_(store: Store, id: string): Promise<StoredRecord> {
   return record;
 }
 
-async function removeAllOf(store: Store, collection: 'answers' | 'versions', formId: string): Promise<number> {
+async function removeAllOf(store: Store, collection: 'answers' | 'versions' | 'history', formId: string): Promise<number> {
   let removed = 0;
   for (;;) {
     const page = await store.list(collection, { limit: 500, formId });
@@ -112,6 +127,20 @@ async function countAnswers(store: Store, formId: string): Promise<number> {
   return count;
 }
 
+/** An entry without its snapshot, as the list gives it. */
+function historySummary(entry: HistoryEntry): HistorySummary {
+  const out: HistorySummary = { id: entry.id, formId: entry.formId, kind: entry.kind, startedAt: entry.startedAt, at: entry.at, summary: entry.summary, closed: entry.closed };
+  if (entry.version !== undefined) out.version = entry.version;
+  if (entry.restoredFrom !== undefined) out.restoredFrom = entry.restoredFrom;
+  return out;
+}
+
+function snapshotOf(entry: HistoryEntry): Form {
+  const parsed = parseForm(entry.form);
+  if (!parsed.ok) throw fromCore(parsed.code, parsed.problems);
+  return parsed.value;
+}
+
 function summary(record: StoredRecord, answerCount: number): FormSummary {
   const doc = isRecord(record.doc) ? record.doc : {};
   const status = doc['status'] === 'published' || doc['status'] === 'closed' ? doc['status'] : 'draft';
@@ -131,6 +160,34 @@ function summary(record: StoredRecord, answerCount: number): FormSummary {
  */
 export function createDeviceBackend(store: Store, now: () => Date = () => new Date()): FormsBackend {
   const stamp = (): string => now().toISOString();
+
+  /** The kind and the words of the first entry of a new form (copy, or opened from a file). */
+  async function originOf(origin: FormOrigin | undefined): Promise<{ kind: HistoryKind; summary?: string[] }> {
+    if (origin?.kind === 'import') return { kind: 'import', summary: ['Opened from a file'] };
+    if (origin?.kind !== 'copy') return { kind: 'create' };
+    const old = await store.get('forms', origin.from);
+    const title = isRecord(old?.doc) ? old.doc['title'] : undefined;
+    return typeof title === 'string' && title !== '' ? { kind: 'copy', summary: [`Copied from ${title}`] } : { kind: 'copy' };
+  }
+
+  /** Keeps the state of a form after its write has stood (F-HIS-01). A failure is not the designer's, so the save stands (R5). */
+  async function keepHistory(form: Form, kind: HistoryKind, extra: { version?: number; restoredFrom?: string; summary?: string[]; before?: Form } = {}): Promise<void> {
+    try {
+      await recordHistory(store, form.id, form, kind, { now: stamp(), ids: newId, ...extra });
+    } catch {
+      // Nothing to show and nothing to log: the browser has no log of its own, and no content is named.
+    }
+  }
+
+  async function requireEntry(formId: string, entryId: string): Promise<HistoryEntry> {
+    const record = await store.get('history', requireId(entryId, 'entry'));
+    if (record?.formId !== formId || !isRecord(record.doc)) throw new BackendError('E_NOT_FOUND', 'There is no such entry.');
+    return record.doc as unknown as HistoryEntry;
+  }
+
+  async function storedCount(formId: string, form: Form): Promise<number> {
+    return form.maxAnswers === undefined ? 0 : countUpTo(store, formId, form.maxAnswers);
+  }
 
   async function publishedVersion(formId: string): Promise<{ form: Form; version: Version }> {
     const form = readForm(await require_(store, formId));
@@ -160,7 +217,9 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
       if (vid?.startsWith('new:')) await store.delete('versions', vid.slice(4));
       throw conflict('The form was saved from another place since you opened it.');
     }
-    return readForm(done.record);
+    const stored = readForm(done.record);
+    if (changed.version) await keepHistory(stored, 'publish', { version: changed.version.version, before: form });
+    return stored;
   }
 
   return {
@@ -174,9 +233,10 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         return { items, nextCursor: page.nextCursor ?? null };
       }),
 
-    createForm: (form) =>
+    createForm: (form, origin) =>
       guard(async () => {
         const sent = checkedForm(form);
+        const where = await originOf(origin);
         const time = stamp();
         const doc = withRevision({ ...sent, status: 'draft' }, 1, time);
         delete doc['publishedVersion'];
@@ -184,10 +244,19 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const made = await store.create('forms', { id: sent.id, doc });
         const stored = readForm(made.record);
         if (!made.created && stable(clientContent(stored)) !== stable(clientContent(sent))) throw conflict('A form with this id exists with other content.');
+        if (made.created) await keepHistory(stored, where.kind, where.summary ? { summary: where.summary } : {});
         return stored;
       }),
 
     getForm: (id) => guard(async () => readForm(await require_(store, id))),
+
+    getVersion: (formId, version) =>
+      guard(async () => {
+        await require_(store, formId);
+        const record = await store.get('versions', versionId(formId, version));
+        if (!record) throw new BackendError('E_NOT_FOUND', 'There is no such version.');
+        return record.doc as Version;
+      }),
 
     saveForm: (form, revision) =>
       guard(async () => {
@@ -204,7 +273,9 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         if (!checked.ok) throw fromCore(checked.code, checked.problems);
         const done = await store.replace('forms', sent.id, revision, withRevision(next, revision + 1, stamp()));
         if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
-        return readForm(done.record);
+        const saved = readForm(done.record);
+        await keepHistory(saved, 'edit', { before: stored });
+        return saved;
       }),
 
     deleteForm: (id) =>
@@ -213,7 +284,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const record = await store.get('forms', id);
         if (record) await store.delete('forms', id);
         // A repeated delete, after a stop halfway, removes what is left. It is not found only when nothing was left.
-        const removed = (await removeAllOf(store, 'answers', id)) + (await removeAllOf(store, 'versions', id));
+        const removed = (await removeAllOf(store, 'answers', id)) + (await removeAllOf(store, 'versions', id)) + (await removeAllOf(store, 'history', id));
         if (!record && removed === 0) throw new BackendError('E_NOT_FOUND', 'There is no such form.');
       }),
 
@@ -235,10 +306,48 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         }),
       ),
 
+    listHistory: (formId, cursor, limit = 25) =>
+      guard(async (): Promise<Page<HistorySummary>> => {
+        await require_(store, formId);
+        const page = await store.list('history', cursor === undefined ? { limit, formId } : { limit, formId, cursor });
+        return { items: page.items.map((r) => historySummary(r.doc as HistoryEntry)), nextCursor: page.nextCursor ?? null };
+      }),
+
+    getHistoryEntry: (formId, entryId) =>
+      guard(async (): Promise<HistoryEntry> => {
+        await require_(store, formId);
+        const entry = await requireEntry(formId, entryId);
+        return { ...historySummary(entry), form: snapshotOf(entry) };
+      }),
+
+    restoreHistoryEntry: (formId, entryId, revision) =>
+      guard(async (): Promise<Form> => {
+        const record = await require_(store, formId);
+        const current = readForm(record);
+        const entry = await requireEntry(formId, entryId);
+        if (record.revision !== revision) throw conflict('The form was saved from another place since you opened it.');
+        // The content is the snapshot's. What belongs to the store stays the form's own (F-RST-02).
+        const next = restoreForm(current, snapshotOf(entry)).form;
+        const checked = parseForm(next);
+        if (!checked.ok) throw fromCore(checked.code, checked.problems);
+        const done = await store.replace('forms', formId, revision, withRevision(next, revision + 1, stamp()));
+        if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
+        const stored = readForm(done.record);
+        await keepHistory(stored, 'restore', { restoredFrom: entryId, before: current });
+        return stored;
+      }),
+
     getPublicForm: (id) =>
       guard(async (): Promise<PublicForm> => {
         const { form, version } = await publishedVersion(id);
-        return { formId: id, version: version.version, status: form.status === 'closed' ? 'closed' : 'published', form: version.form, answerSchema: version.answerSchema };
+        // Why a form is closed is told, how many answers it holds is not (F-CLS-03).
+        const gate = answerGate(form, { now: stamp(), storedCount: await storedCount(id, form) });
+        const reason = gate.open || gate.reason === 'draft' ? undefined : gate.reason;
+        const reply: PublicForm = { formId: id, version: version.version, status: reason ? 'closed' : 'published', form: version.form, answerSchema: version.answerSchema };
+        if (reason) reply.closedReason = reason;
+        // The date is told while the form is open, and after it has passed, so the page can say when the form closed.
+        if ((reason === undefined || reason === 'date') && form.closesAt !== undefined) reply.closesAt = form.closesAt;
+        return reply;
       }),
 
     sendAnswer: (formId, input: AnswerInput) =>
@@ -253,7 +362,8 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
           const replay = version ? validateAnswer(version.doc as Version, input.values, { hidden: 'refuse' }) : undefined;
           if (replay?.ok && stable((existing.doc as AnswerRecord).values) === stable(replay.value)) return existing.doc as AnswerRecord;
         }
-        if (form.status === 'closed') throw new BackendError('E_FORM_CLOSED', 'This form takes no more answers.');
+        const gate = answerGate(form, { now: stamp(), storedCount: await storedCount(formId, form) });
+        if (!gate.open) throw new BackendError(gate.code, GATE_TEXT[gate.reason]);
         if (form.publishedVersion === undefined) throw new BackendError('E_FORM_NOT_PUBLISHED', 'This form is not published yet.');
         const stored = input.version > form.publishedVersion ? undefined : await store.get('versions', versionId(formId, input.version));
         if (!stored) throw new BackendError('E_NOT_FOUND', 'There is no such version.');
@@ -266,6 +376,11 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
           if (!(await store.get('forms', formId))) {
             await store.delete('answers', input.id);
             throw new BackendError('E_NOT_FOUND', 'There is no such form.');
+          }
+          // Two answers can meet at the last place. The one that was stored later gives its place up.
+          if (form.maxAnswers !== undefined && (await answerPlace(store, formId, input.id, form.maxAnswers)) >= form.maxAnswers) {
+            await store.delete('answers', input.id);
+            throw new BackendError('E_LIMIT', GATE_TEXT.limit);
           }
           return doc;
         }

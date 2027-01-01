@@ -11,7 +11,10 @@ export function textHandler(type: InputType, maxLength: number, extra: JsonSchem
       const text = (value as string).trim();
       return text === '' ? undefined : text;
     },
-    schema: () => ({ type: 'string', minLength: 1, maxLength, ...extra }),
+    schema: (q) => {
+      const own = type === 'shortText' || type === 'longText';
+      return { type: 'string', minLength: (own ? q.minLength : undefined) ?? 1, maxLength: (own ? q.maxLength : undefined) ?? maxLength, ...extra };
+    },
     oneOfSchema: () => undefined,
     render: (value) => String(value),
   };

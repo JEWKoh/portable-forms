@@ -95,3 +95,52 @@ describe('format versions', () => {
     expect(many.ok && many.value.items['q-000002']).toMatchObject({ type: 'shortText' });
   });
 });
+
+describe('format 1 to 2', () => {
+  const v1 = {
+    formatVersion: 1,
+    id: 'form-000001',
+    revision: 4,
+    title: 'Lunch',
+    status: 'published',
+    publishedVersion: 2,
+    root: 'root-000001',
+    note: 'travels along',
+    items: {
+      'root-000001': { id: 'root-000001', kind: 'container', children: ['q-000001'] },
+      'q-000001': { id: 'q-000001', kind: 'question', type: 'shortText', label: 'Name', required: false, dataName: 'name' },
+    },
+  };
+
+  it('T-FMT-002: the current format is 2', () => {
+    expect(FORMAT_VERSION).toBe(2);
+  });
+
+  it('T-FMT-002: the step only changes the number, everything else stays', () => {
+    const result = migrateForm(v1);
+    expect(result).toEqual({ ok: true, value: { ...v1, formatVersion: 2 } });
+  });
+
+  it('T-FMT-002: the input is not changed', () => {
+    const copy = JSON.parse(JSON.stringify(v1)) as unknown;
+    migrateForm(v1);
+    expect(v1).toEqual(copy);
+  });
+
+  it('T-FMT-002: format 0 goes through both steps', () => {
+    const result = migrateForm({ id: 'form-000001', title: 'Old', questions: [{ id: 'q-000001', type: 'text', label: 'Name' }] });
+    expect(result.ok && result.value.formatVersion).toBe(2);
+  });
+
+  it('T-FMT-002: a form of format 2 is returned as it is', () => {
+    const doc = { ...v1, formatVersion: 2, closesAt: '2028-03-01T17:00:00.000Z' };
+    expect(migrateForm(doc)).toEqual({ ok: true, value: doc });
+  });
+
+  it('T-FMT-002: format 3 is refused with E_FORMAT_TOO_NEW and is not cut', () => {
+    const doc = { ...v1, formatVersion: 3, future: { deep: [1] } };
+    const result = migrateForm(doc);
+    expect(!result.ok && result.code).toBe('E_FORMAT_TOO_NEW');
+    expect(doc.future).toEqual({ deep: [1] });
+  });
+});

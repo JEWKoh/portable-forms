@@ -19,3 +19,11 @@ export async function seeded(...forms: Form[]): Promise<Seeded> {
 export function wrap(backend: FormsBackend, overrides: Partial<FormsBackend>): FormsBackend {
   return { ...backend, ...overrides };
 }
+
+/** A device backend whose clock the test moves by hand, with the forms already created. */
+export async function seededAt(clock: { now: number }, ...forms: Form[]): Promise<Seeded> {
+  const store = createMemoryStore();
+  const backend = createDeviceBackend(store, () => new Date(clock.now));
+  for (const form of forms) await backend.createForm(form);
+  return { backend, store };
+}

@@ -33,11 +33,23 @@ Forms (not secret, but the designer's work) and answers (may hold personal data 
 | Answers in logs | Requests are logged by method, route pattern, status and time only. Bodies and query values are never logged | NF-SEC-05 |
 | Error details leak | One problem shape. E_INTERNAL says nothing more. Stack traces stay off the wire | NF-SEC-05 |
 | Clickjacking, sniffing | `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` | NF-SEC-02 |
+| A JSON file brings script or markup in a label, help text or title | The file is data. Its texts are shown through React as text, never as HTML, a link or a style. No `innerHTML`. The CSP stays as it is. The preview is the form page in read-only mode | NF-SEC-07, T-IMP-004 |
+| A JSON file is huge or deeply nested to exhaust memory | The size is checked in bytes before `JSON.parse` (256 KiB, the body limit). Then the limits of 100 questions, 50 sections and 50 options apply | NF-SEC-07, T-IMP-002, T-TEC-13 |
+| A JSON file has the key `__proto__` or an item id such as `__proto__` that changes an object instead of adding a key | The key is refused anywhere in the file with its place. Every item id must match the id pattern, which refuses a leading double underscore, so no code writes a computed key that can reach a prototype. Found in the review of Part 1 (`.kiro/specs/part-2-full-editor/previous-review.md`) | NF-SEC-07, NF-SEC-10, T-FMT-001, T-IMP-004 |
+| The error message of a JSON parser or a refusal repeats text of the file | Every reason is a fixed sentence. The message of the parser is never shown, and no reason holds file text | NF-SEC-07, T-IMP-002 |
+| A file of a newer format is cut to the fields this version knows, and the rest is lost | A newer format is refused with E_FORMAT_TOO_NEW and nothing is stored (D-03) | F-IMP-03 |
+| A CSV cell starts a formula in a spreadsheet (`=HYPERLINK(...)`, `+`, `-`, `@`, tab, carriage return) | A single quote is put in front of such a cell. RFC 4180 quoting for commas, quotes and line breaks. Header names are data names and cannot start with those characters | NF-SEC-08, T-CSV-003 |
+| History grows without a bound and fills the database or the browser | All publish entries and 50 other entries per form, each at most one form (256 KiB, the body limit). A coalescing window of 10 minutes keeps a typing session to one entry. Deleting a form deletes its history | NF-SEC-09, T-HIS-003, T-TEC-14 |
+| The history screen shows a state that was private to an earlier answer or holds a secret | Forms hold no answers and no secret. A snapshot is a form. The history holds no person, because there is no login | F-HIS-03 |
+| A restore brings back a data name or option value that was published for another question, so old answers change meaning | The restore gives frozen names and values back and takes a free name when one is frozen for another question. Versions and answers are never written by a restore | F-RST-02, T-RST-002, T-TEC-15 |
+| More answers than the limit arrive at once, or after the closing date | The gate runs before the write and the count again after it. An answer over the limit is deleted and refused. The rate limit of the answer route stays | F-CLS-02, T-CLS-003 |
+| The QR code shows a link other than the one that is copied, or makes markup from text | The matrix is made from the same link text that Copy link copies. The code is drawn as SVG elements by React, with no `innerHTML`, image or style attribute | F-QRC-01, T-QRC-001 |
+| A new package brings a known weakness | `uqr` is exact, MIT, has no dependencies, and `npm audit --audit-level=high` runs in CI (D-27) | NF-SUP-02 |
 | Vulnerable or hostile packages | Exact versions, lock file, `npm audit --audit-level=high` in CI, no `@fastify/static`, no Ajv at runtime | NF-SUP-01 |
 | Tampered build pipeline | Workflow permissions `contents: read`. Pages rights only on the deploy job. Actions pinned by commit | NF-SUP-01 |
 | Secrets in the repository | None are needed. Database test credentials exist only for throwaway service containers in the workflow | NF-SUP-01 |
 
-## Not covered in Part 1
+## Not covered in Part 2
 
 Authentication and authorisation (no login), encryption at rest (the database owner decides), backup (L-OPS-03, open), privacy policy (L-SEC-06, open).
 

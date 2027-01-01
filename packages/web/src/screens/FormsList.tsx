@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { sentenceFor, type FormSummary, type FormsBackend } from '../backend';
+import { copyForm } from '@portable-forms/core';
+import { BackendError, sentenceFor, type FormSummary, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { createBlankForm } from '../forms';
 import { go, hrefFor } from '../route';
+
+const NEWER = 'This form was made by a newer version of Portable Forms.';
 
 const STATUS = { draft: 'Draft', published: 'Published', closed: 'Closed' } as const;
 
@@ -76,6 +79,20 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
       });
   };
 
+  /** A new draft "Copy of ..." with the same sections and questions, opened for editing (F-CPY-01). */
+  const copy = (id: string): void => {
+    setMessage(undefined);
+    backend
+      .getForm(id)
+      .then((form) => {
+        const copied = copyForm(form);
+        if (!copied.ok) throw new BackendError(copied.code, copied.problems[0]?.message ?? '');
+        return backend.createForm(copied.value, { kind: 'copy', from: id });
+      })
+      .then((made) => go({ name: 'editor', id: made.id }))
+      .catch((error: unknown) => setMessage(error instanceof BackendError && error.code === 'E_FORMAT_TOO_NEW' ? NEWER : sentenceFor(error)));
+  };
+
   const remove = (id: string): void => {
     backend
       .deleteForm(id)
@@ -139,7 +156,10 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
         <p>
           <button type="button" className="primary" ref={newButton} onClick={() => setCreating(true)}>
             New form
-          </button>
+          </button>{' '}
+          <a className="button" href={hrefFor({ name: 'import' })}>
+            Open file
+          </a>
         </p>
       )}
       {phase === 'loading' ? <Skeleton /> : null}
@@ -156,6 +176,9 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
                 <span className={`badge ${form.status}`}>{STATUS[form.status]}</span>
                 <span className="muted">{answers(form.answerCount)}</span>
               </div>
+              <button type="button" aria-label={`Copy "${form.title}"`} onClick={() => copy(form.id)}>
+                Copy
+              </button>
               {confirming === form.id ? (
                 <Confirm question={`Delete "${form.title}" with its versions and answers?`} yes="Yes, delete the form" onYes={() => remove(form.id)} onCancel={() => setConfirming(undefined)} />
               ) : (

@@ -2,7 +2,7 @@
 Feature: Filling a form
 
   Background:
-    Given a published form "Event feedback" with an email question, a required short text and a choose one
+    Given a published form "Event feedback" with an email question, a required short text and a single choice
 
   @F-FIL-01
   Scenario: Open the link and send

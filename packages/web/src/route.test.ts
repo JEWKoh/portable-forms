@@ -22,4 +22,20 @@ describe('hash routes', () => {
       expect(parseRoute(hrefFor(route))).toEqual(route);
     }
   });
+
+  it('T-HIS-004: the history list, one entry of it and the import screen have a hash route each', () => {
+    expect(parseRoute('#/forms/form-000001/history')).toEqual({ name: 'history', id: 'form-000001' });
+    expect(parseRoute('#/forms/form-000001/history/entry-00000001')).toEqual({ name: 'historyEntry', id: 'form-000001', entryId: 'entry-00000001' });
+    expect(parseRoute('#/import')).toEqual({ name: 'import' });
+    for (const route of [{ name: 'history', id: 'form-000001' }, { name: 'historyEntry', id: 'form-000001', entryId: 'entry-00000001' }, { name: 'import' }] as const) {
+      expect(parseRoute(hrefFor(route))).toEqual(route);
+    }
+  });
+
+  it('T-HIS-004: an odd entry id, a fourth part and an import with a tail are not routes', () => {
+    expect(parseRoute('#/forms/form-000001/history/<b>')).toEqual({ name: 'unknown' });
+    expect(parseRoute('#/forms/form-000001/history/entry-00000001/x')).toEqual({ name: 'unknown' });
+    expect(parseRoute('#/forms/form-000001/nothing')).toEqual({ name: 'unknown' });
+    expect(parseRoute('#/import/x')).toEqual({ name: 'unknown' });
+  });
 });

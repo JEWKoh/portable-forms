@@ -11,6 +11,7 @@ servers:
 tags:
   - name: forms
   - name: answers
+  - name: history
   - name: public
   - name: system
 paths:
@@ -57,6 +58,16 @@ paths:
       tags: [forms]
       operationId: createForm
       summary: Create a form with a client-made id. Sending the same body again returns the stored form.
+      description: '`kind` says where the form comes from and sets the first entry of its history. `copy` with `from` (the form that was copied) gives "Copied from" and that form''s title, or neutral words when it is gone. `import` gives "Opened from a file". Without `kind` the entry is a plain create. Any other value, a repeated value, or `from` without `copy` is E_BAD_REQUEST.'
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema: { type: string, enum: [copy, import] }
+        - name: from
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Id' }
       requestBody:
         required: true
         content:
@@ -194,6 +205,68 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Version' }
         default: { $ref: '#/components/responses/Problem' }
+  /api/forms/{formId}/history:
+    parameters:
+      - $ref: '#/components/parameters/FormId'
+    get:
+      tags: [history]
+      operationId: listHistory
+      summary: List the kept changes of a form, newest first, without snapshots
+      description: All publish entries and the newest 50 other entries are kept (SPEC.md). A form made before Part 2 has an empty list until its next save.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/HistorySummary' }
+                  nextCursor: { type: [string, 'null'] }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/forms/{formId}/history/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/FormId'
+      - $ref: '#/components/parameters/EntryId'
+    get:
+      tags: [history]
+      operationId: getHistoryEntry
+      summary: Read one entry with the snapshot of the form
+      responses:
+        '200':
+          description: The entry. The snapshot is read through the format steps, so an old one is converted and a newer one is refused with E_FORMAT_TOO_NEW.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryEntry' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/forms/{formId}/history/{entryId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/FormId'
+      - $ref: '#/components/parameters/EntryId'
+    post:
+      tags: [history]
+      operationId: restoreHistoryEntry
+      summary: Make the snapshot of an entry the draft of the form
+      description: >
+        Changes the draft only. The form keeps its id, status, published version, frozen names and creation time.
+        A restored question gets its frozen data name and option values. Adds a restore entry and removes none.
+        Published versions and answers are not touched.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The form after the restore.
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Form' }
+        default: { $ref: '#/components/responses/Problem' }
   /api/forms/{formId}/answers:
     parameters:
       - $ref: '#/components/parameters/FormId'
@@ -274,6 +347,11 @@ components:
       in: path
       required: true
       schema: { $ref: '#/components/schemas/Id' }
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
     AnswerId:
       name: answerId
       in: path
@@ -308,7 +386,8 @@ components:
   schemas:
     Id:
       type: string
-      pattern: '^[A-Za-z0-9_-]{8,64}$'
+      pattern: '^(?!__)[A-Za-z0-9_-]{8,64}$'
+      description: 8 to 64 letters, digits, - or _. It never starts with two underscores, so it cannot be a special key of an object.
     Problem:
       type: object
       required: [type, title, status, code]
@@ -386,6 +465,26 @@ components:
           maxItems: 50
           items: { $ref: '#/components/schemas/Option' }
         condition: { $ref: '#/components/schemas/Condition' }
+        minChoices:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Format 2. Only on checkboxes. The fewest choices an answer may hold. Not above the number of options and not above maxChoices.
+        maxChoices:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Format 2. Only on checkboxes. The most choices an answer may hold. Not above the number of options.
+        minLength:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Only on shortText (up to 500) and longText (up to 5000). The fewest characters, counted by Unicode code points, of an answer that is given. An empty optional answer is still allowed. Not above maxLength or the cap of the type. No format step, because it is optional.
+        maxLength:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: Only on shortText (up to 500) and longText (up to 5000). The most characters, counted by Unicode code points. Without it the most is the cap of the type, 500 for shortText and 5000 for longText.
       additionalProperties: false
     Container:
       type: object
@@ -393,6 +492,11 @@ components:
       properties:
         id: { $ref: '#/components/schemas/Id' }
         kind: { type: string, const: container }
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Format 2. Present on a section, absent on the top container. A section is a child of the top container and holds questions only, at most 50 sections in a form.
         children:
           type: array
           maxItems: 100
@@ -402,13 +506,22 @@ components:
       type: object
       required: [formatVersion, id, revision, title, status, root, items]
       properties:
-        formatVersion: { type: integer, minimum: 1 }
+        formatVersion: { type: integer, minimum: 1, maximum: 2, description: 'The server answers with the newest format, 2. A form of format 1 is a valid form of format 2.' }
         id: { $ref: '#/components/schemas/Id' }
         revision: { type: integer, minimum: 0 }
         title: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 2000 }
         status: { type: string, enum: [draft, published, closed] }
         publishedVersion: { type: integer, minimum: 1 }
+        closesAt:
+          type: string
+          format: date-time
+          description: Format 2. UTC time after which no answer is taken (E_FORM_CLOSED). Between 2000 and 2100. It belongs to the live form and takes effect without publishing. It is not part of a version's copy.
+        maxAnswers:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: Format 2. The most answers the form takes (E_LIMIT). Live form only, like closesAt.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         root: { $ref: '#/components/schemas/Id' }
@@ -452,11 +565,15 @@ components:
         publishedAt: { type: string, format: date-time }
         form:
           allOf: [{ $ref: '#/components/schemas/Form' }]
-          not: { required: [frozenNames] }
-          description: The frozen copy of the form. It holds no frozenNames.
+          not:
+            anyOf:
+              - { required: [frozenNames] }
+              - { required: [closesAt] }
+              - { required: [maxAnswers] }
+          description: The frozen copy of the form. It holds no frozenNames, closesAt or maxAnswers.
         answerSchema:
           type: object
-          description: JSON Schema draft 2020-12 of the answers to this version, conditions included.
+          description: JSON Schema draft 2020-12 of the answers to this version, conditions included. It carries minLength and maxLength of text questions and minItems and maxItems of multiple choice questions. Text is trimmed before it is checked, so a client trims first.
     PublicForm:
       type: object
       required: [formId, version, status, form, answerSchema]
@@ -464,10 +581,22 @@ components:
         formId: { $ref: '#/components/schemas/Id' }
         version: { type: integer, minimum: 1 }
         status: { type: string, enum: [published, closed] }
+        closedReason:
+          type: string
+          enum: [closed, date, limit]
+          description: Format 2. Present when status is closed. `closed` the designer closed it, `date` the closing date has passed, `limit` the answer limit is reached.
+        closesAt:
+          type: string
+          format: date-time
+          description: Present while the form is open and has a closing date, and after the date has closed the form (`closedReason` is `date`), so the page can say when it closed. The number of answers is never given.
         form:
           allOf: [{ $ref: '#/components/schemas/Form' }]
-          not: { required: [frozenNames] }
-          description: The frozen copy of the form. It holds no frozenNames.
+          not:
+            anyOf:
+              - { required: [frozenNames] }
+              - { required: [closesAt] }
+              - { required: [maxAnswers] }
+          description: The frozen copy of the form. It holds no frozenNames, closesAt or maxAnswers.
         answerSchema: { type: object }
     AnswerInput:
       type: object
@@ -501,3 +630,31 @@ components:
           type: object
           description: For the list only. The label of each question and the text of each chosen option, by data name.
           additionalProperties: true
+    HistorySummary:
+      type: object
+      required: [id, formId, kind, startedAt, at, summary, closed]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        formId: { $ref: '#/components/schemas/Id' }
+        kind: { type: string, enum: [create, copy, import, edit, publish, restore] }
+        startedAt: { type: string, format: date-time, description: The first change of the entry. }
+        at: { type: string, format: date-time, description: The last change of the entry. }
+        summary:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 200 }
+          description: What changed since the entry before, in words such as "2 questions added". Fixed sentences, and titles of the form only inside quotes.
+        version: { type: integer, minimum: 1, description: For a publish entry. }
+        restoredFrom: { $ref: '#/components/schemas/Id' }
+        closed:
+          type: boolean
+          description: False only for an edit entry that a change within 10 minutes of its last change still joins.
+    HistoryEntry:
+      allOf:
+        - $ref: '#/components/schemas/HistorySummary'
+        - type: object
+          required: [form]
+          properties:
+            form:
+              allOf: [{ $ref: '#/components/schemas/Form' }]
+              description: The form as it was saved, without publishedVersion and frozenNames. It holds closesAt and maxAnswers when they were set. Revision and status are those of that moment and are not used by a restore.

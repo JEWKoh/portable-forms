@@ -3,12 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { storeContract } from '@portable-forms/core/testing';
 import { assertStep, EXPECTED_STEP, StepError } from '../backend.js';
 import { call, createForm, formBody, ifMatch, makeApp, question } from '../testing/app.js';
+import { loadSteps } from '../migrations.js';
 import { createPostgresBackend } from './postgres.js';
 
 // These tests need a PostgreSQL database and run where PF_TEST_POSTGRES_URL is set (the db-tests job of CI).
 // On a developer machine without it they skip. The guard in dbEnv.test.ts fails in CI when it is missing.
 const url = process.env['PF_TEST_POSTGRES_URL'];
-const TABLES = ['pf_answers', 'pf_versions', 'pf_forms', 'pf_steps'];
+const TABLES = ['pf_answers', 'pf_versions', 'pf_forms', 'pf_history', 'pf_steps'];
 
 describe.skipIf(!url)('PostgreSQL', () => {
   const pool = new pg.Pool({ connectionString: url ?? '' });
@@ -30,13 +31,13 @@ describe.skipIf(!url)('PostgreSQL', () => {
 
   it('T-STO-007: an empty database is on step 0, migrate reaches the step, and a second run changes nothing', async () => {
     expect(await backend.step()).toBe(0);
-    expect(await backend.migrate()).toEqual([1]);
+    expect(await backend.migrate()).toEqual([1, 2]);
     expect(await backend.step()).toBe(EXPECTED_STEP);
     expect(await backend.migrate()).toEqual([]);
     expect(await backend.step()).toBe(EXPECTED_STEP);
-    expect(await tables()).toEqual(['pf_answers', 'pf_forms', 'pf_steps', 'pf_versions']);
+    expect(await tables()).toEqual(['pf_answers', 'pf_forms', 'pf_history', 'pf_steps', 'pf_versions']);
     const steps = await pool.query<{ step: number }>('SELECT step FROM pf_steps ORDER BY step');
-    expect(steps.rows.map((r) => r.step)).toEqual([1]);
+    expect(steps.rows.map((r) => r.step)).toEqual([1, 2]);
   });
 
   it('T-STO-007: two migrations at the same time end on the step once', async () => {
@@ -46,7 +47,7 @@ describe.skipIf(!url)('PostgreSQL', () => {
       await Promise.all([backend.migrate(), other.migrate()]);
       expect(await backend.step()).toBe(EXPECTED_STEP);
       const steps = await pool.query<{ step: number }>('SELECT step FROM pf_steps');
-      expect(steps.rows).toHaveLength(1);
+      expect(steps.rows).toHaveLength(2);
     } finally {
       await other.close();
     }
@@ -61,6 +62,62 @@ describe.skipIf(!url)('PostgreSQL', () => {
     await expect(assertStep(backend)).rejects.toThrow(/newer/);
     await expect(backend.migrate()).rejects.toThrow(StepError);
     await pool.query('DELETE FROM pf_steps WHERE step > $1', [EXPECTED_STEP]);
+  });
+
+  /** A database as Part 1 left it: only step 1 is applied. */
+  const onStepOne = async (): Promise<void> => {
+    await dropAll();
+    await pool.query('CREATE TABLE pf_steps (step integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+    await pool.query(loadSteps('postgres')[0]?.text ?? '');
+    await pool.query('INSERT INTO pf_steps (step) VALUES (1)');
+  };
+
+  it('T-TEC-11: a database on step 1 is refused at start, migrate brings it to step 2 and then it is accepted', async () => {
+    await onStepOne();
+    expect(await backend.step()).toBe(1);
+    await expect(assertStep(backend)).rejects.toThrow(StepError);
+    await expect(assertStep(backend)).rejects.toThrow(/step 1.*step 2.*npm run migrate/s);
+    expect(await backend.migrate()).toEqual([2]);
+    await expect(assertStep(backend)).resolves.toBe(2);
+  });
+
+  it('T-STO-007: step 2 makes pf_history like pf_answers: ids with collate "C", a creation sequence and the form index', async () => {
+    await dropAll();
+    await backend.migrate();
+    const columns = await pool.query<{ table_name: string; column_name: string; collation_name: string | null }>(
+      "SELECT table_name, column_name, collation_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name IN ('pf_history', 'pf_answers') AND column_name IN ('id', 'form_id') ORDER BY table_name, column_name",
+    );
+    expect(columns.rows.map((r) => `${r.table_name}.${r.column_name}:${r.collation_name}`)).toEqual(['pf_answers.form_id:C', 'pf_answers.id:C', 'pf_history.form_id:C', 'pf_history.id:C']);
+    const names = await pool.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'pf_history' ORDER BY column_name");
+    expect(names.rows.map((r) => r.column_name)).toEqual(['created_at', 'created_seq', 'doc', 'form_id', 'id', 'revision']);
+    const indexes = await pool.query<{ indexname: string }>("SELECT indexname FROM pg_indexes WHERE tablename = 'pf_history'");
+    expect(indexes.rows.map((r) => r.indexname)).toContain('pf_history_form_seq');
+  });
+
+  it('T-TEC-12: a form and an answer made at step 1 with format 1 open after migration 0002, with an empty history', async () => {
+    await onStepOne();
+    const before = createPostgresBackend(url ?? '');
+    try {
+      const old = { ...formBody('form-pgold-0001', [question('q-pgold-0001', { dataName: 'name', required: true })]), revision: 1 };
+      await before.store.create('forms', { id: old.id, doc: old });
+      await before.migrate();
+      const t = await makeApp({ store: before.store });
+      const read = await call(t.app, 'GET', `/api/forms/${old.id}`);
+      expect(read.status).toBe(200);
+      expect(read.as<{ formatVersion: number }>().formatVersion).toBe(2);
+      const list = await call(t.app, 'GET', `/api/forms/${old.id}/history`);
+      expect(list.as<{ items: unknown[] }>().items).toEqual([]);
+      const form = read.as<{ revision: number; title: string }>();
+      expect((await call(t.app, 'PUT', `/api/forms/${old.id}`, { body: { ...read.as<object>(), title: 'After the upgrade' }, headers: ifMatch(form.revision) })).status).toBe(200);
+      // The state before the save stays as the first entry (D-36).
+      const entries = (await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: { summary: string[] }[] }>().items;
+      expect(entries).toHaveLength(2);
+      expect(entries[1]?.summary).toEqual(['State before the history began']);
+      expect((await call(t.app, 'DELETE', `/api/forms/${old.id}`)).status).toBe(204);
+      expect((await pool.query('SELECT 1 FROM pf_history')).rowCount).toBe(0);
+    } finally {
+      await before.close();
+    }
   });
 
   it('T-STO-001: the store leaves other tables alone and keeps odd text as text', async () => {
@@ -85,7 +142,7 @@ describe.skipIf(!url)('PostgreSQL', () => {
 
   it('T-STO-001: the API works on this store, from create to delete', async () => {
     await backend.migrate();
-    await pool.query('TRUNCATE pf_forms, pf_versions, pf_answers');
+    await pool.query('TRUNCATE pf_forms, pf_versions, pf_answers, pf_history');
     const t = await makeApp({ store: backend.store });
     const form = await createForm(t.app, formBody('form-pgpg-0001', [question('q-pgpg-00001', { dataName: 'name', required: true })]));
     expect((await call(t.app, 'POST', '/api/forms/form-pgpg-0001/publish', { headers: ifMatch(form.revision) })).status).toBe(200);
@@ -101,7 +158,7 @@ describe.skipIf(!url)('PostgreSQL', () => {
   describe('the store contract', () => {
     storeContract(async () => {
       await backend.migrate();
-      await pool.query('TRUNCATE pf_forms, pf_versions, pf_answers');
+      await pool.query('TRUNCATE pf_forms, pf_versions, pf_answers, pf_history');
       return backend.store;
     }, 'PostgreSQL store');
   });

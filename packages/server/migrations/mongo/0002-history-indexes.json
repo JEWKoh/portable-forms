@@ -1,0 +1,6 @@
+{
+  "indexes": [
+    { "collection": "pf_history", "name": "pf_history_seq", "key": { "seq": -1 } },
+    { "collection": "pf_history", "name": "pf_history_form_seq", "key": { "formId": 1, "seq": -1 } }
+  ]
+}

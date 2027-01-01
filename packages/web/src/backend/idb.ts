@@ -1,10 +1,11 @@
 import { CoreError, type Collection, type CreateInput, type ListOptions, type Page, type ReplaceResult, type Store, type StoredRecord } from '@portable-forms/core';
 
 const DB_NAME = 'portable-forms';
-const DB_VERSION = 1;
+/** 2 adds the history store. An existing database keeps its three stores and gets the new one. */
+const DB_VERSION = 2;
 const MAX_LIMIT = 1000;
-/** The same three names as the server tables and collections. */
-const STORES: Record<Collection, string> = { forms: 'pf_forms', versions: 'pf_versions', answers: 'pf_answers' };
+/** The same names as the server tables and collections. */
+const STORES: Record<Collection, string> = { forms: 'pf_forms', versions: 'pf_versions', answers: 'pf_answers', history: 'pf_history' };
 
 /** What is kept: the record and a number that grows with each creation, which orders the list. */
 interface Row extends StoredRecord {
@@ -53,6 +54,7 @@ function open(factory: IDBFactory, name: string): Promise<IDBDatabase> {
     opening.onupgradeneeded = () => {
       const db = opening.result;
       for (const store of Object.values(STORES)) {
+        if (db.objectStoreNames.contains(store)) continue;
         const made = db.createObjectStore(store, { keyPath: 'id' });
         made.createIndex('seq', 'seq', { unique: true });
         // Records without a form id are not in this index, which is right: they belong to no form.

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Collection, Store } from '../store/types.js';
 
-const COLLECTIONS: Collection[] = ['forms', 'versions', 'answers'];
+const COLLECTIONS: Collection[] = ['forms', 'versions', 'answers', 'history'];
 
 /**
  * The one contract every store must pass (D-05, F-STO-03): memory, browser storage, PostgreSQL, MongoDB.
  * `makeStore` returns an empty store that nothing else uses. Each test calls it again.
- * Test names carry T-STO-003 (the contract), T-STO-009 (nested frozenNames) and T-DATA-001 (order and exactness of ids).
+ * Test names carry T-STO-003 (the contract), T-STO-009 (nested frozenNames), T-DATA-001 (order and exactness of ids) and T-HIS-010 (the history collection).
  */
 export function storeContract(makeStore: () => Store | Promise<Store>, name = 'store'): void {
   describe(`${name} follows the store contract`, () => {
@@ -73,7 +73,7 @@ export function storeContract(makeStore: () => Store | Promise<Store>, name = 's
       expect(await store.delete('forms', 'form-000001')).toBe(false);
     });
 
-    it('T-STO-003: the three collections are apart', async () => {
+    it('T-STO-003: the collections are apart', async () => {
       const store = await makeStore();
       for (const c of COLLECTIONS) await store.create(c, { id: 'same-id-0001', doc: { in: c } });
       for (const c of COLLECTIONS) expect((await store.get(c, 'same-id-0001'))?.doc).toEqual({ in: c });
@@ -81,6 +81,8 @@ export function storeContract(makeStore: () => Store | Promise<Store>, name = 's
       expect(await store.get('forms', 'same-id-0001')).toBeDefined();
       expect(await store.get('answers', 'same-id-0001')).toBeDefined();
       expect((await store.list('versions', { limit: 10 })).items).toEqual([]);
+      await store.delete('history', 'same-id-0001');
+      expect(await store.get('answers', 'same-id-0001')).toBeDefined();
     });
 
     it('T-STO-003: documents come back as they went in, with any JSON value and any text', async () => {
@@ -204,6 +206,27 @@ export function storeContract(makeStore: () => Store | Promise<Store>, name = 's
       expect(seen).toEqual([...ids].reverse());
       expect(await store.get('forms', 'b')).toBeUndefined();
       expect(await store.get('forms', 'e')).toBeUndefined();
+    });
+
+    it('T-HIS-010: history records keep the form id, come newest first per form, and a replaced one keeps its place', async () => {
+      const store = await makeStore();
+      await store.create('history', { id: 'entry-000001', formId: 'form-00000A', doc: { n: 1 } });
+      await store.create('history', { id: 'entry-000002', formId: 'form-00000B', doc: { n: 2 } });
+      await store.create('history', { id: 'entry-000003', formId: 'form-00000A', doc: { n: 3 } });
+      expect((await store.get('history', 'entry-000002'))?.formId).toBe('form-00000B');
+      await store.replace('history', 'entry-000001', 1, { n: 10 });
+      const page = await store.list('history', { limit: 10, formId: 'form-00000A' });
+      expect(page.items.map((r) => [r.id, r.revision])).toEqual([['entry-000003', 1], ['entry-000001', 2]]);
+      expect((await store.list('history', { limit: 10 })).items).toHaveLength(3);
+    });
+
+    it('T-HIS-010: a history record holds a whole form snapshot as it went in, and can be deleted by id', async () => {
+      const store = await makeStore();
+      const doc = { kind: 'edit', summary: ['2 questions added'], form: { items: { 'q-000001': { label: 'é 日本語 "quoted"' } }, frozenNamesAbsent: true } };
+      await store.create('history', { id: 'entry-000001', formId: 'form-00000A', doc });
+      expect((await store.get('history', 'entry-000001'))?.doc).toEqual(doc);
+      expect(await store.delete('history', 'entry-000001')).toBe(true);
+      expect(await store.delete('history', 'entry-000001')).toBe(false);
     });
   });
 }

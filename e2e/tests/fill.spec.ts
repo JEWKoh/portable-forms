@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addQuestion, createForm, expectNoAxeViolations, publish, unique } from './support';
+import { limitOfOne } from './journeys';
+import { addQuestion, createForm, expectNoAxeViolations, publish, settled, unique } from './support';
 
 interface Published {
   link: string;
@@ -11,7 +12,7 @@ async function contactForm(page: Page): Promise<Published> {
   await createForm(page, unique('Event feedback'));
   await addQuestion(page, 'Short text', 'Your name', { required: true });
   await addQuestion(page, 'Email', 'Your email', { required: true });
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { required: true, options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { required: true, options: ['Soup', 'Salad'] });
   const editor = page.url();
   return { link: await publish(page), editor };
 }
@@ -161,4 +162,37 @@ test('T-E2E-05: deleting a form removes it and its link stops working', async ({
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'This form is not available.' })).toBeVisible();
   await expectNoAxeViolations(page);
+});
+
+test('T-CLS-005: a form with a limit of 1 takes one answer and then says it is full, and a deleted answer frees the place', async ({ page }) => {
+  await limitOfOne(page);
+});
+
+test('T-CLS-007: a closing date in the future is said on the page, a date in the past closes the form, and clearing it opens it again', async ({ page }) => {
+  const { link, editor } = await contactForm(page);
+
+  await page.getByRole('button', { name: 'Closing and limit' }).click();
+  await page.getByLabel('Closing date and time').fill('2099-03-03T12:00');
+  await settled(page);
+  await page.goto(link);
+  await expect(page.locator('p.fill-note')).toHaveText('This form closes on 3 March 2099.');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+
+  await page.goto(editor);
+  await page.getByRole('button', { name: 'Closing and limit' }).click();
+  await page.getByLabel('Closing date and time').fill('2020-01-01T12:00');
+  await expect(page.getByText('This date has passed, so the form takes no more answers.')).toBeVisible();
+  await settled(page);
+  await page.goto(link);
+  await expect(page.getByRole('heading', { level: 1, name: 'This form closed on 1 January 2020.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  await page.goto(editor);
+  await page.getByRole('button', { name: 'Closing and limit' }).click();
+  await page.getByRole('button', { name: 'Clear the closing date' }).click();
+  await expect(page.getByText('Closing date: Not set')).toBeVisible();
+  await settled(page);
+  await page.goto(link);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
 });

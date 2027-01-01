@@ -487,15 +487,274 @@ dd {
 }
 
 .kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.kinds ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kind-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.kind-icon {
+  width: 40px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+}
+
+.kind-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.kind-name {
+  font-weight: 600;
+}
+
+.kind-help {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.kind-row:disabled .kind-help {
+  color: inherit;
+}
+
+.limits-toggle {
+  min-height: 44px;
 }
 
 .count {
   margin: 0;
   font-weight: 600;
+}
+
+/* Sections in the list */
+.section {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.4rem 0;
+  padding: 0.25rem;
+  background: var(--paper);
+}
+
+.section.picked,
+.row.picked {
+  border-color: var(--accent);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.section-head {
+  display: flex;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+
+.section-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.section-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.section-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.section-edit {
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+
+ol.questions.in-section {
+  background: transparent;
+  padding-left: 0.5rem;
+}
+
+/* Moving: the handle, the lit places, the short rows */
+.row-drag {
+  flex: none;
+  align-self: stretch;
+  width: 1.5rem;
+  min-height: 44px;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 2px, transparent 2px 6px);
+  background-clip: content-box;
+  padding: 0.6rem 0.4rem;
+}
+
+.place {
+  list-style: none;
+  margin: 0.2rem 0;
+}
+
+.place-button {
+  width: 100%;
+  min-height: 44px;
+  border: 2px dashed var(--accent);
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.move-bar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+.move-bar p {
+  margin: 0;
+}
+
+.moved {
+  background: var(--wash);
+  border-left: 4px solid var(--ok);
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+/* While a question is held, the list is short rows: the number and the label, nothing else. */
+.list-side.shrunk .row {
+  margin: 0.15rem 0;
+  padding: 0;
+}
+
+.list-side.shrunk .row-tag,
+.list-side.shrunk .row-req,
+.list-side.shrunk .tie,
+.list-side.shrunk .row-move,
+.list-side.shrunk .section-count,
+.list-side.shrunk .section-edit,
+.list-side.shrunk .add {
+  display: none;
+}
+
+.list-side.shrunk .row-head {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-side .row,
+.list-side .place {
+  transition: margin 0.12s ease-out;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Change type and the limits on the number of choices */
+.type-dialog {
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin-top: 0.75rem;
+  background: var(--paper);
+}
+
+.limits {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.75rem 0;
+}
+
+/* History, compare, settings, QR code, open a file */
+ol.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ol.history > li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+}
+
+ol.history p {
+  margin: 0.15rem 0;
+}
+
+.compare {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.compare h3 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.settings {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.settings input {
+  max-width: 100%;
+}
+
+.qr {
+  display: block;
+  width: 11rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+}
+
+ul.file-problems {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.fill-note {
+  max-width: 40rem;
+  margin: 0.75rem auto 0;
 }
 
 /* Phone: a tap on a row opens the question over the whole screen, with a Back button. */
@@ -532,9 +791,38 @@ dd {
   }
 }
 
+/* The hidden attribute must win over display rules set by classes. */
+[hidden] {
+  display: none !important;
+}
+
+.fill-section {
+  margin: 1.25rem 0;
+}
+
+.fill-section > h2,
+.fill-section > h3 {
+  margin: 0 0 0.5rem;
+}
+
+.preview {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem;
+  margin: 0.75rem 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Limit hint and counter on the fill page */
+.hint,
+.counter {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }

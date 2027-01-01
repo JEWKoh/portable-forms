@@ -6,6 +6,9 @@ export type Route =
   | { name: 'list' }
   | { name: 'editor'; id: string }
   | { name: 'answers'; id: string }
+  | { name: 'history'; id: string }
+  | { name: 'historyEntry'; id: string; entryId: string }
+  | { name: 'import' }
   | { name: 'fill'; id: string }
   | { name: 'unknown' };
 
@@ -13,8 +16,11 @@ export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '');
   if (path === '' || path === '/') return { name: 'list' };
   const parts = path.replace(/^\//, '').split('/');
-  const [first, id, third] = parts;
+  const [first, id, third, fourth] = parts;
   const good = id !== undefined && ID_PATTERN.test(id);
+  if (first === 'import' && parts.length === 1) return { name: 'import' };
+  if (first === 'forms' && good && third === 'history' && parts.length === 3) return { name: 'history', id };
+  if (first === 'forms' && good && third === 'history' && parts.length === 4 && fourth !== undefined && ID_PATTERN.test(fourth)) return { name: 'historyEntry', id, entryId: fourth };
   if (first === 'forms' && good && parts.length === 2) return { name: 'editor', id };
   if (first === 'forms' && good && parts.length === 3 && third === 'answers') return { name: 'answers', id };
   if (first === 'f' && good && parts.length === 2) return { name: 'fill', id };
@@ -29,6 +35,12 @@ export function hrefFor(route: Route): string {
       return `#/forms/${route.id}`;
     case 'answers':
       return `#/forms/${route.id}/answers`;
+    case 'history':
+      return `#/forms/${route.id}/history`;
+    case 'historyEntry':
+      return `#/forms/${route.id}/history/${route.entryId}`;
+    case 'import':
+      return '#/import';
     case 'fill':
       return `#/f/${route.id}`;
     case 'unknown':

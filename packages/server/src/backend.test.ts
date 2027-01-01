@@ -18,7 +18,7 @@ describe('database steps', () => {
 
   it('T-STO-006: a database on step 0 is refused with a plain message that names the command', async () => {
     await expect(assertStep(fake(0))).rejects.toThrow(StepError);
-    await expect(assertStep(fake(0))).rejects.toThrow(/step 0.*step 1.*npm run migrate/s);
+    await expect(assertStep(fake(0))).rejects.toThrow(/step 0.*step 2.*npm run migrate/s);
   });
 
   it('T-STO-006: a database on a newer step is refused too, and the right step passes', async () => {

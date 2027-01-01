@@ -3,8 +3,9 @@ import { findUncleanText } from './text.js';
 import { visibleItems, type Answers } from './conditions.js';
 import { failWith, ok, type Problem, type Result } from './errors.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
+import { TEXT_CAPS } from './format/limits.js';
 import type { Form, Question, Version } from './format/types.js';
-import { handlerFor, type AnswerValue, type JsonSchema } from './inputs/index.js';
+import { handlerFor, lengthMessage, lengthProblem, type AnswerValue, type JsonSchema } from './inputs/index.js';
 
 const DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -86,7 +87,7 @@ const MESSAGES: Record<string, string> = {
   required: 'Answer this question.',
   minLength: 'Answer this question.',
   maxLength: 'This answer is too long.',
-  enum: 'Choose one of the options.',
+  enum: 'Pick one of the options.',
   type: 'This answer has the wrong form.',
   pattern: 'This answer does not have the right form. For an email, use name@example.com.',
   minItems: 'Choose at least one.',
@@ -144,21 +145,33 @@ export function validateAnswer(version: Pick<Version, 'form' | 'answerSchema'>, 
   }
   if (hidden.length > 0 && options.hidden !== 'strip') return failWith('E_HIDDEN_ANSWER', hidden);
 
+  const problems = lengthProblems(byName, values);
   const result = validatorFor(version.answerSchema).validate(values);
-  if (result.valid) return ok(values);
-  const problems: Problem[] = [];
-  const seen = new Set<string>();
-  for (const e of result.errors) {
+  if (result.valid && problems.length === 0) return ok(values);
+  const seen = new Set<string>(problems.map((p) => `${p.path}|length`));
+  for (const e of result.valid ? [] : result.errors) {
     if (WRAPPERS.has(e.keyword)) continue;
     const named = e.keyword === 'required' ? /"([^"]+)"/.exec(e.error)?.[1] : e.instanceLocation.split('/')[1];
     const q = named === undefined ? undefined : byName.get(named);
     const path = q?.id ?? named ?? '';
     const key = `${path}|${e.keyword}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key) || ((e.keyword === 'maxLength' || e.keyword === 'minLength') && seen.has(`${path}|length`))) continue;
     seen.add(key);
     problems.push({ path, rule: e.keyword, message: MESSAGES[e.keyword] ?? e.error });
   }
   return failWith('E_VALIDATION', problems);
+}
+
+/** Text answers outside the limits of the designer or the cap of the type, with the sentence that says by how much (D-38). Same code in the browser. */
+function lengthProblems(byName: Map<string, Question>, values: Answers): Problem[] {
+  const out: Problem[] = [];
+  for (const [name, value] of Object.entries(values)) {
+    const q = byName.get(name);
+    if (!q || (q.type !== 'shortText' && q.type !== 'longText') || typeof value !== 'string') continue;
+    const problem = lengthProblem(value, { min: q.minLength, max: q.maxLength ?? TEXT_CAPS[q.type] });
+    if (problem) out.push({ path: q.id, rule: 'length', message: lengthMessage(problem) });
+  }
+  return out;
 }
 
 /** The label of each answered question and the text of the answer, by data name (for the list of answers). */

@@ -20,7 +20,7 @@ describe('starting the server', () => {
       const port = typeof address === 'object' && address ? address.port : 0;
       const res = await fetch(`http://127.0.0.1:${port}/api/health`);
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ status: 'ok', step: 1 });
+      expect(await res.json()).toEqual({ status: 'ok', step: 2 });
       // fetch does not let a program set Host, so this request is made with node:http.
       const foreign = await new Promise<number>((resolve, reject) => {
         const req = request({ host: '127.0.0.1', port, path: '/api/health', headers: { host: 'evil.example' } }, (res) => {

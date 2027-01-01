@@ -21,7 +21,7 @@ export function checkId(id: unknown): string {
   return id;
 }
 
-export const COLLECTIONS: readonly Collection[] = ['forms', 'versions', 'answers'];
+export const COLLECTIONS: readonly Collection[] = ['forms', 'versions', 'answers', 'history'];
 
 export function checkCollection(collection: unknown): Collection {
   if (!COLLECTIONS.includes(collection as Collection)) throw new Error('Unknown collection.');
