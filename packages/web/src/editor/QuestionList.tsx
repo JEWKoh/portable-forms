@@ -53,7 +53,7 @@ export function QuestionList(props: QuestionListProps): ReactNode {
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const countText = countLabel(form);
   return (
-    <section className={mode ? 'list-side shrunk' : 'list-side'} aria-label="Questions" inert={props.inert} onKeyDown={keysOf(props)}>
+    <section className={mode ? `list-side shrunk${mode.via === 'drag' ? ' dragging' : ''}` : 'list-side'} aria-label="Questions" inert={props.inert} onKeyDown={keysOf(props)}>
       <div className="list-head">
         <h2>Questions</h2>
         {countText ? <p className="count">{countText}</p> : null}

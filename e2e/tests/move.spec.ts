@@ -120,3 +120,40 @@ test('T-MOV-010: Down on the last question of a section leaves the section, and 
   await expect(section.locator('li[data-row] .row-label')).toHaveText(['B']);
   await settled(page);
 });
+
+test.describe('with a finger', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can send real touch events to a page');
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test('T-MOV-011: a question is pulled at once to the end of a form that is longer than the screen', async ({ page }) => {
+    await createForm(page, unique('Long form'));
+    const names = Array.from({ length: 12 }, (_, i) => `Q${i + 1}`);
+    for (const name of names) await addQuestion(page, 'Short text', name);
+    await settled(page);
+    const handle = page.locator('li[data-row] .row-drag').first();
+    await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = await handle.boundingBox();
+    if (!box) throw new Error('The drag handle has no box.');
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const x = box.x + 20;
+    const y = box.y + 20;
+    // The touch is refused, so that an iPhone does not select text instead.
+    await page.evaluate(() => document.addEventListener('touchstart', (e) => document.body.setAttribute('data-refused', String(e.defaultPrevented))));
+    await finger('touchStart', x, y);
+    await expect(page.locator('body')).toHaveAttribute('data-refused', 'true');
+    for (let i = 1; i <= 10; i += 1) await finger('touchMove', x + i * 4, y + ((620 - y) * i) / 10);
+    await expect(page.locator('.drag-tag')).toHaveText('Q1');
+    // Near the lower edge the page scrolls by itself until the last place is on the screen.
+    const last = page.locator('button.place-button').last();
+    await expect.poll(async () => (await last.boundingBox())?.y ?? 9999, { timeout: 10_000 }).toBeLessThan(640);
+    const to = await last.boundingBox();
+    if (!to) throw new Error('The last place has no box.');
+    await finger('touchMove', x + 60, to.y + to.height / 2);
+    await expect(last).toHaveClass(/aimed/);
+    await finger('touchEnd');
+    await expect(rowLabels(page)).toHaveText([...names.slice(1), 'Q1']);
+    await expect(page.locator('.drag-tag')).toHaveCount(0);
+  });
+});
