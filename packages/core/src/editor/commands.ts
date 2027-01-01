@@ -1,0 +1,175 @@
+import { deriveDataName } from '../dataName.js';
+import { fail, ok, type Result } from '../errors.js';
+import { findParent, getContainer, getQuestion } from '../format/access.js';
+import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
+import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
+import { newId } from '../ids.js';
+
+/**
+ * Editing commands. Each is a pure function: it gets a form and returns a new one, or a problem.
+ * Items that did not change are the same objects as before. The revision is never touched (the store owns it).
+ * `ids` makes ids for new questions and options. The default is newId, tests give a counter.
+ */
+export type IdFn = () => string;
+
+const MAX_LABEL = 200;
+const MAX_HELP = 500;
+const MAX_OPTIONS = 50;
+const DEFAULT_LABEL = 'Untitled question';
+
+function isChoice(type: InputType): boolean {
+  return type === 'radio' || type === 'checkboxes';
+}
+
+function usedNames(form: Form, except?: string): Set<string> {
+  const names = new Set<string>();
+  for (const item of Object.values(form.items)) if (item.kind === 'question' && item.id !== except) names.add(item.dataName);
+  return names;
+}
+
+function withItems(form: Form, changes: Record<string, Item>, removed: string[] = []): Form {
+  const items = { ...form.items, ...changes };
+  for (const id of removed) delete items[id];
+  return { ...form, items };
+}
+
+function insertAfter(form: Form, question: Question, afterId: string | undefined): Result<Form> {
+  let parent = getContainer(form, form.root);
+  if (afterId !== undefined) {
+    parent = findParent(form, afterId);
+    if (!parent || !getQuestion(form, afterId)) return fail('E_NOT_FOUND', afterId, 'exists', 'The question to add after does not exist.');
+  }
+  if (!parent) return fail('E_VALIDATION', 'root', 'exists', 'The form has no top container.');
+  const at = afterId === undefined ? parent.children.length : parent.children.indexOf(afterId) + 1;
+  const children = [...parent.children.slice(0, at), question.id, ...parent.children.slice(at)];
+  return ok(withItems(form, { [question.id]: question, [parent.id]: { ...parent, children } }));
+}
+
+function limitReached(form: Form): Result<never> | undefined {
+  if (questionCount(form) >= MAX_QUESTIONS) return fail('E_LIMIT', '', 'max-questions', `A form has at most ${MAX_QUESTIONS} questions.`);
+  return undefined;
+}
+
+export interface AddQuestionInput {
+  type: string;
+  id?: string;
+  label?: string;
+  afterId?: string;
+}
+
+export function addQuestion(form: Form, input: AddQuestionInput, ids: IdFn = newId): Result<{ form: Form; id: string }> {
+  if (!isInputType(input.type)) return fail('E_VALIDATION', 'type', 'enum', 'This kind of question does not exist.');
+  const limit = limitReached(form);
+  if (limit) return limit;
+  const id = input.id ?? ids();
+  if (Object.hasOwn(form.items, id)) return fail('E_VALIDATION', id, 'unique', 'This id is already used.');
+  const label = input.label?.trim() || DEFAULT_LABEL;
+  const question: Question = { id, kind: 'question', type: input.type, label, required: false, dataName: deriveDataName(label, usedNames(form)) };
+  if (isChoice(input.type)) question.options = [1, 2].map((n) => ({ id: ids(), label: `Option ${n}` }));
+  const inserted = insertAfter(form, question, input.afterId);
+  return inserted.ok ? ok({ form: inserted.value, id }) : inserted;
+}
+
+export interface QuestionPatch {
+  label?: string;
+  /** null or an empty text removes the help. */
+  help?: string | null;
+  required?: boolean;
+  options?: { id?: string; label: string }[];
+  /** null removes the condition. */
+  condition?: Condition | null;
+}
+
+export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: IdFn = newId): Result<Form> {
+  const current = getQuestion(form, id);
+  if (!current) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  const next: Question = { ...current };
+  if (patch.label !== undefined) {
+    const label = patch.label.trim();
+    if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'label', `The label needs 1 to ${MAX_LABEL} characters.`);
+    next.label = label;
+    // The data name follows the label until the first publish. After that it is frozen (D-04).
+    if (form.publishedVersion === undefined) next.dataName = deriveDataName(label, usedNames(form, id));
+  }
+  if (patch.help !== undefined) {
+    if (patch.help === null || patch.help === '') delete next.help;
+    else if (patch.help.length > MAX_HELP) return fail('E_VALIDATION', id, 'help', `The help text has at most ${MAX_HELP} characters.`);
+    else next.help = patch.help;
+  }
+  if (patch.required !== undefined) next.required = patch.required;
+  if (patch.options !== undefined) {
+    if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
+    if (patch.options.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
+    const seen = new Set<string>();
+    const options: Option[] = [];
+    for (const o of patch.options) {
+      const label = o.label.trim();
+      const optionId = o.id ?? ids();
+      if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
+      if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
+      seen.add(optionId);
+      options.push({ id: optionId, label });
+    }
+    next.options = options;
+  }
+  if (patch.condition !== undefined) {
+    if (patch.condition === null) delete next.condition;
+    else next.condition = patch.condition;
+  }
+  return ok(withItems(form, { [id]: next }));
+}
+
+export function copyQuestion(form: Form, id: string, ids: IdFn = newId): Result<{ form: Form; id: string }> {
+  const original = getQuestion(form, id);
+  if (!original) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  const limit = limitReached(form);
+  if (limit) return limit;
+  const copyId = ids();
+  const copy: Question = { ...original, id: copyId, dataName: deriveDataName(original.label, usedNames(form)) };
+  if (original.options) copy.options = original.options.map((o) => ({ id: ids(), label: o.label }));
+  const inserted = insertAfter(form, copy, id);
+  return inserted.ok ? ok({ form: inserted.value, id: copyId }) : inserted;
+}
+
+/** Deletes the question. Questions that depended on it stay, and findProblems reports them. */
+export function deleteQuestion(form: Form, id: string): Result<Form> {
+  const parent = findParent(form, id);
+  if (!getQuestion(form, id) || !parent) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  const children = parent.children.filter((c) => c !== id);
+  return ok(withItems(form, { [parent.id]: { ...parent, children } }, [id]));
+}
+
+/** One id moves to position `toIndex` of its list. Nothing else changes. Up and down buttons use this. */
+export function moveQuestion(form: Form, id: string, toIndex: number): Result<Form> {
+  const parent = findParent(form, id);
+  if (!getQuestion(form, id) || !parent) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  if (!Number.isInteger(toIndex) || toIndex < 0 || toIndex >= parent.children.length) {
+    return fail('E_VALIDATION', id, 'index', 'The question cannot move there.');
+  }
+  const from = parent.children.indexOf(id);
+  if (from === toIndex) return ok(form);
+  const children = parent.children.filter((c) => c !== id);
+  children.splice(toIndex, 0, id);
+  return ok(withItems(form, { [parent.id]: { ...parent, children } }));
+}
+
+export interface FormPatch {
+  title?: string;
+  /** null or an empty text removes the description. */
+  description?: string | null;
+}
+
+export function editForm(form: Form, patch: FormPatch): Result<Form> {
+  const next: Form = { ...form };
+  if (patch.title !== undefined) {
+    const title = patch.title.trim();
+    if (title === '' || title.length > MAX_LABEL) return fail('E_VALIDATION', 'title', 'title', `The title needs 1 to ${MAX_LABEL} characters.`);
+    next.title = title;
+  }
+  if (patch.description !== undefined) {
+    if (patch.description === null || patch.description === '') delete next.description;
+    else if (patch.description.length > 2000) return fail('E_VALIDATION', 'description', 'max', 'The description has at most 2000 characters.');
+    else next.description = patch.description;
+  }
+  return ok(next);
+}

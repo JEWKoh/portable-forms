@@ -1,0 +1,19 @@
+import type { Container, Form, Question } from './types.js';
+
+export function getQuestion(form: Form, id: string): Question | undefined {
+  const item = Object.hasOwn(form.items, id) ? form.items[id] : undefined;
+  return item?.kind === 'question' ? item : undefined;
+}
+
+export function getContainer(form: Form, id: string): Container | undefined {
+  const item = Object.hasOwn(form.items, id) ? form.items[id] : undefined;
+  return item?.kind === 'container' ? item : undefined;
+}
+
+/** The container whose list holds this id. */
+export function findParent(form: Form, id: string): Container | undefined {
+  for (const item of Object.values(form.items)) {
+    if (item.kind === 'container' && item.children.includes(id)) return item;
+  }
+  return undefined;
+}
