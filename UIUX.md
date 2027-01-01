@@ -1,6 +1,6 @@
 # UIUX.md
 
-Journeys, states, layout and texts of Parts 1 to 3. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md` and `.kiro/specs/part-3-inputs/requirements.md`. Screens of later steps (the scan review of Part 4, the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder".
+Journeys, states, layout and texts of Parts 1 to 3. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md` and `.kiro/specs/part-3-inputs/requirements.md`. Screens of later steps (the scan review of Part 4, the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder". From Part 4 on the screens follow the section 'Form guidance from Part 4' below and forms.md of framework 3.1.0 (D-57). Parts 1 to 3 keep the texts above.
 
 ## Screens
 
@@ -101,6 +101,12 @@ On a phone a row keeps the number and the label on one line of their own, and a 
 - The Limits section of a slider and a range slider has "Smallest number", "Largest number" and "Step" (placeholders 0, 100 and 1). A date, date range, time and date and time have "Earliest day" and "Latest day", "Earliest time" and "Latest time", or "Earliest moment" and "Latest moment". A type change that drops a step reads `Going from "Slider" to "Number" removes the step (5).`, and one from date to date and time `removes the earliest day (2024-01-01) and the latest day (2024-12-31).`
 - The overview above the responses: a heading "Overview", then one item per question with its label, the number of answers ("3 answers", "1 answer"), a count per option with a bar for choices, yes/no, dropdown, rating and "I agree", and "Smallest 1.5, Largest 10, Mean 5" for a number or a slider.
 - Example content in tests and screenshots is made up and neutral: "Lunch order", "Event feedback".
+
+## Form guidance from Part 4
+
+Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
+
+- Required or optional (D-58): a required question shows the word `(required)` beside its label, as the fill page does today. It is never only a star or a colour, and it is the same in the whole form. A part of a group that is optional says `optional` in its label, as the address does.
 
 ## Colour and type
 
