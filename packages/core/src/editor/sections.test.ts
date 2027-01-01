@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { questionCount } from '../format/limits.js';
 import type { Container, Form, Question } from '../format/types.js';
+import { findProblems } from '../conditions.js';
 import { counter, emptyForm, question, ROOT_ID, withQuestions, withSection } from '../testing/fixtures.js';
 import { addQuestion, editForm, editQuestion } from './commands.js';
-import { addSection } from './sections.js';
+import { addSection, deleteSection, renameSection } from './sections.js';
 
 function must<T>(r: { ok: true; value: T } | { ok: false; code: string }): T {
   if (!r.ok) throw new Error(`expected ok, got ${r.code}`);
@@ -116,5 +117,56 @@ describe('choice limits and form settings', () => {
 
   it('T-SCT-001: questionCount counts questions in sections', () => {
     expect(questionCount(withSection(emptyForm(), 'sect-000001', 'A', question('q-000001'), question('q-000002')))).toBe(2);
+  });
+});
+
+describe('rename and delete a section', () => {
+  const sectioned = (): Form => withQuestions(withSection(withQuestions(emptyForm(), question('q-000001')), 'sect-000001', 'About', question('q-000002'), question('q-000003')), question('q-000004'));
+
+  it('T-SCT-003: a new title is stored, trimmed, and an empty one removes the title', () => {
+    const renamed = must(renameSection(sectioned(), 'sect-000001', '  Who you are  '));
+    expect((renamed.items['sect-000001'] as Container).title).toBe('Who you are');
+    const cleared = must(renameSection(renamed, 'sect-000001', ''));
+    expect('title' in (cleared.items['sect-000001'] as Container)).toBe(false);
+  });
+
+  it('T-SCT-003: rename refuses a long title, a question and an unknown id', () => {
+    expect(renameSection(sectioned(), 'sect-000001', 'x'.repeat(201))).toMatchObject({ ok: false, code: 'E_VALIDATION' });
+    expect(renameSection(sectioned(), 'q-000001', 'Name')).toMatchObject({ ok: false, code: 'E_NOT_FOUND' });
+    expect(renameSection(sectioned(), ROOT_ID, 'Name')).toMatchObject({ ok: false, code: 'E_NOT_FOUND' });
+    expect(renameSection(sectioned(), 'nope-000001', 'Name')).toMatchObject({ ok: false, code: 'E_NOT_FOUND' });
+  });
+
+  it('T-SCT-003: deleting without its questions puts them into the top container in the place of the section, in order', () => {
+    const base = sectioned();
+    const done = must(deleteSection(base, 'sect-000001', { withQuestions: false }));
+    expect(rootList(done)).toEqual(['q-000001', 'q-000002', 'q-000003', 'q-000004']);
+    expect('sect-000001' in done.items).toBe(false);
+    expect(done.items['q-000002']).toBe(base.items['q-000002']);
+  });
+
+  it('T-SCT-003: deleting with its questions removes them too', () => {
+    const done = must(deleteSection(sectioned(), 'sect-000001', { withQuestions: true }));
+    expect(rootList(done)).toEqual(['q-000001', 'q-000004']);
+    expect(Object.keys(done.items).sort()).toEqual([ROOT_ID, 'q-000001', 'q-000004'].sort());
+  });
+
+  it('T-SCT-003: a question that depended on a deleted question stays, and findProblems reports it', () => {
+    const base = withQuestions(sectioned(), question('q-000005', { condition: { questionId: 'q-000002', op: 'given' } }));
+    const done = must(deleteSection(base, 'sect-000001', { withQuestions: true }));
+    expect(done.items['q-000005']).toBeDefined();
+    expect(findProblems(done).map((p) => p.rule)).toEqual(['condition-deleted']);
+  });
+
+  it('T-SCT-003: an empty section goes either way, and unknown ids are not found', () => {
+    const empty = must(addSection(emptyForm(), { id: 'sect-000001' })).form;
+    expect(rootList(must(deleteSection(empty, 'sect-000001', { withQuestions: false })))).toEqual([]);
+    expect(deleteSection(empty, 'q-000001', { withQuestions: true })).toMatchObject({ ok: false, code: 'E_NOT_FOUND' });
+    expect(deleteSection(empty, ROOT_ID, { withQuestions: true })).toMatchObject({ ok: false, code: 'E_NOT_FOUND' });
+  });
+
+  it('T-SCT-003: the frozen names of deleted questions stay in the form', () => {
+    const base = { ...sectioned(), frozenNames: { 'q-000002': { dataName: 'kept' } } };
+    expect(must(deleteSection(base, 'sect-000001', { withQuestions: true })).frozenNames).toEqual(base.frozenNames);
   });
 });
