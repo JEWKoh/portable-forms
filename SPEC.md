@@ -48,8 +48,8 @@ The details, F-IDs and tests are in `.kiro/specs/part-2-full-editor/`.
 - Drag and drop. Holding a question lights the places between the rows, and nothing else on the page moves: the rows keep their size, no section opens, and the bars "Moved" and "Choose a place" lie over the lower edge of the screen. A finger pulls the handle (44 px wide) at once or rests on it for 250 ms, a label follows it, the nearest place is marked, and the page scrolls near its edges. A drop up to 64 px above or below a place, or 30 px beside it, counts for it. The question lands with a short movement, and an Undo button appears.
 - Pick up and place without dragging: tap Move, the list shrinks to short rows, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command. A move is never refused because of a condition: the editor says which questions now depend on a later one.
 - The Add question menu is a list. Each row shows a small picture of the control, the name of the input and one help line: "Short text", "One line, such as a name"; "Message box", "Several lines of text"; "Email", "Checks that it looks like an email address"; "Single choice", "People pick one answer" (round buttons); "Multiple choice", "People pick one or more answers" (tick boxes). The whole row is one tap of 44 px or more. The picture and the help line are columns of the table of inputs in the editor, so an input of a later Part cannot be added without them.
-- Limits of a question, all optional, in a section "Limits" that is closed at first. Short text and message box have a fewest and a most characters (`minLength`, `maxLength`). Without `maxLength` the most is 500 for short text and 5000 for a message box, the editor shows that number, and a setting cannot go above it. A multiple choice question has a fewest and a most choices (`minChoices`, `maxChoices`, F-TYP-03). The fill page says the limit before anything is typed ("At most 100 characters", "Choose at most 3."), counts while typing, and never cuts what was typed or pasted. A mistake says by how much: "2 characters too many", "3 more characters needed". A fewest counts only when something was answered: an optional question may stay empty. Characters are counted by Unicode code points, so an emoji is one, in the browser and on the server, by one function of core. The limits are part of the form JSON and of each published version. A form made with Part 1 has none and opens as before, without a format step. The editor refuses limits that nobody could meet, with a sentence: a fewest above the most, a number above the cap, a fewest above the number of options, a most below 1.
-- Change the input type, only between types that fit. In Part 2 these are: single choice and multiple choice into each other, short text and message box into each other, email into short text. Part 3 adds its types as rows of the same table (dropdown, radio and yes/no, with yes/no needing exactly two options, number, slider and rating, date and date and time, phone into short text). A change that loses a setting or a rule says so first and waits for a confirmation: the limits on the number of choices (multiple choice into single choice), the limit of 5000 characters (message box into short text, 500 remain), the email check (email into short text). A limit that the new type does not have is dropped after that notice, and Undo brings it back. A limit that both types have stays: short text and message box keep their fewest and most characters, but a most above 500 is dropped on the way to short text, as the limit of 5000 is. Multiple choice may have a smallest and a largest number of choices.
+- Limits of a question, all optional, in a section "Limits" that is closed at first. Short text and message box have a fewest and a most characters (`minLength`, `maxLength`). Without `maxLength` the most is 500 for short text and 5000 for a message box, the editor shows that number, and a setting cannot go above it. A multiple choice question has a fewest and a most choices (`minChoices`, `maxChoices`, F-TYP-03). The fill page says the limit before anything is typed ("At most 100 characters", "Choose at most 3."), counts while typing (the number on the screen changes at once, and only the text for a screen reader waits 800 ms, Part 3), and never cuts what was typed or pasted. A mistake says by how much: "2 characters too many", "3 more characters needed". A fewest counts only when something was answered: an optional question may stay empty. Characters are counted by Unicode code points, so an emoji is one, in the browser and on the server, by one function of core. The limits are part of the form JSON and of each published version. A form made with Part 1 has none and opens as before, without a format step. The editor refuses limits that nobody could meet, with a sentence: a fewest above the most, a number above the cap, a fewest above the number of options, a most below 1.
+- Change the input type, only between types that fit. In Part 2 these are: single choice and multiple choice into each other, short text and message box into each other, email into short text. Part 3 adds its types as rows of the same table (see Part 3). A change that loses a setting or a rule says so first and waits for a confirmation: the limits on the number of choices (multiple choice into single choice), the limit of 5000 characters (message box into short text, 500 remain), the email check (email into short text). A limit that the new type does not have is dropped after that notice, and Undo brings it back. A limit that both types have stays: short text and message box keep their fewest and most characters, but a most above 500 is dropped on the way to short text, as the limit of 5000 is. Multiple choice may have a smallest and a largest number of choices.
 - History of edits for every form. Every saved change is kept with when it happened and, in words, what changed, such as "2 questions added, 1 moved". Changes without a pause of 10 minutes become one entry, and publishing always closes an entry. Published versions stand in the same list with their number.
 - From the history: look at an older state as a working form, compare it with the current one (added, removed, changed, moved), and restore it. Restoring adds a new entry and never removes one. It changes only the draft, until the form is published again. Published versions, their answers and the frozen names stay as they are: a restored question gets its frozen data name, and a name that is frozen for another question is not taken. Undo stays separate from history.
 - Limits of the history: all published versions and the last 50 other entries of a form are kept, and the screen says so. Deleting a form deletes its history. There is no login, so the history does not say who made a change. If the write of an entry fails, the save of the form stands and that change has no entry of its own until the next save.
@@ -66,11 +66,51 @@ Done when: every F-ID of Part 2 has a scenario and a passing test, the checks na
 
 ### Part 3: All other inputs without files
 
-- Phone, web address, number (with a unit such as SGD or %), slider, range slider, star rating, date with calendar, date range with calendar, time, date and time, dropdown with search, yes/no, ranking, "I agree" tick box. With Part 1 that makes 19 inputs.
-- Every new input has its picture and help line in the Add question list, and its limits in the "Limits" section, with the same rules as Part 2 (said on the fill page before typing, refused in the editor when nobody could meet them, dropped with a notice on a type change). Not built in Part 2. The limits are: number, the smallest, the largest and the decimals; slider and range slider, the smallest, the largest and the step; star rating, from 3 to 10 stars; date, date range, and date and time, the earliest and the latest; time, the earliest and the latest; phone and web address, a fixed most that the editor shows.
-- Slider and range slider also have a number box and start empty, so "not answered" never looks like an answer. Dates can always be typed beside the calendar. Ranking works by dragging and with buttons. "I agree" is never ticked in advance.
-- The editor suggests a control and the designer decides: two options suggest radio or yes/no, few options radio, many options dropdown.
-- An overview of the answers per question.
+One Part, one branch and one pull request. It is built in two steps, simple inputs first and the rest after them, but it has one set of documents, in `.kiro/specs/part-3-inputs/`. The requirements are F-INP-01 to F-INP-14, F-SUG-01, F-TYP-04, F-LIM-07, F-ADD-03, F-OVW-01, F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 and F-ATK-01.
+
+**Inputs.** There are 14 new inputs: phone, web address, number (with a unit such as SGD or %), yes/no, dropdown with search, star rating, "I agree" tick box, slider, range slider, date with calendar, date range with calendar, time, date and time, and ranking. With the 5 inputs of Parts 1 and 2 (short text, message box, email, single choice, multiple choice) that makes 19 inputs.
+
+**The counter, carried over from Part 2.** The character counter on the fill page changes at once while typing. Only what a screen reader hears waits for a pause of 800 ms, so the visible number and the spoken one are two elements: the visible one is not a live region, and the spoken one is a polite live region that is hidden from the eye. T-LIM-003 and its rule in Part 2 say this. A question without a limit of its own keeps showing no hint.
+
+**Limits, as in Part 2** (said on the fill page before typing, refused in the editor when nobody could meet them, dropped with a notice on a type change).
+
+- Number: the smallest, the largest and the number of decimals.
+- Star rating: from 3 to 10 stars.
+- Phone and web address: a fixed most, shown in the editor.
+- Slider and range slider: the smallest, the largest and the step.
+- Date, date range, and date and time: the earliest and the latest.
+- Time: the earliest and the latest.
+- "I agree" is never ticked in advance.
+- Slider and range slider also have a number box and start empty, so "not answered" never looks like an answer.
+- Dates can always be typed beside the calendar.
+- Ranking works by dragging and with buttons.
+
+**Checks.** The rules are the same in the browser, on the server and in the JSON Schema. The message is in red under the field.
+
+- Phone: an optional + and 7 to 15 digits (E.164). Spaces, hyphens, dots and brackets may be typed.
+- Web address: only http and https, with a domain. Never `javascript:`, `data:` or `file:`. It is shown as text and never as a link.
+- Number: a plain decimal, no letters, no "1e5". A comma or a dot, as typed in the language of the browser, is understood. A doubtful one such as 1,234 is asked about.
+- Yes/no, dropdown and rating: only a value that exists.
+- "I agree", when required, must be ticked.
+- Dropdown and ranking need at least two options with a text, like the choices.
+- Date: a real calendar day, also 29 February, stored as YYYY-MM-DD.
+- Time: 00:00 to 23:59.
+- Date and time: with its time zone.
+- Date range: the end is not before the start.
+- Slider and range slider: inside the limits and on a step, and the lower value is not above the upper.
+- Ranking: every option exactly once.
+
+**Text and attacks.** For every new input text stays text. The new inputs are added to the attack tests T-SEC-010 and T-SEC-011. What people write is stored unchanged.
+
+**The editor.** It suggests a control and the designer decides: two options suggest single choice or yes/no, few options single choice, many options dropdown.
+
+**Type changes** (D-24, rows added to the table of Part 2). Dropdown, single choice and yes/no change into each other, and yes/no needs exactly two options. Email and phone can become short text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first and waits for a confirmation, as in Part 2.
+
+**Everywhere else.** The new inputs join the conditions, the words of the history, the JSON file, the CSV file and the Add question list, each with a picture and a help line.
+
+**Overview.** An overview of the answers per question.
+
+Done when: every F-ID of Part 3 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
 ### Part 4: Scan a paper form
 
@@ -156,6 +196,22 @@ The text of each requirement is in `.kiro/specs/part-2-full-editor/requirements.
 
 Non-functional: NF-SEC-07 to NF-SEC-10, NF-PERF-02, NF-A11Y-02, NF-DATA-02, NF-API-02, NF-SUP-02.
 
+## Requirement IDs of Part 3
+
+The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| INP | F-INP-01 to F-INP-07 | Phone, web address, number, yes/no, dropdown, star rating, "I agree" |
+| INP | F-INP-08 to F-INP-14 | Slider, range slider, date, date range, time, date and time, ranking |
+| SUG | F-SUG-01 | The editor suggests a control |
+| TYP | F-TYP-04 | New rows of the type change table |
+| LIM | F-LIM-07 | Visible counter at once, spoken counter after 800 ms |
+| ADD | F-ADD-03 | Picture and line of each new input in the Add question list |
+| OVW | F-OVW-01 | Overview of the answers per question |
+| CND, HIS, IMP, CSV | F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 | Conditions, history words, JSON file and CSV for the new inputs |
+| ATK | F-ATK-01 | Attack tests T-SEC-010 and T-SEC-011 for every new input |
+
 ## Error codes
 
 Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `code`. The screen shows a plain sentence and no technical detail. The log holds no answers.
@@ -184,7 +240,7 @@ The order of checks on a request: host and origin, size, content type, rate, JSO
 
 - No login. The server answers this computer only, unless opened on purpose (D-14). Anyone who can reach it can use it, and the history does not say who changed a form.
 - Device mode keeps data in one browser. Clearing site data deletes it. A form can be saved as a JSON file and opened again. Answers can be saved as a CSV file. A file does not hold answers.
-- Only the five inputs of Part 1 exist. Part 3 adds the others and rows of the type change table.
+- Only five inputs exist in Part 2. Part 3 adds the others and rows of the type change table.
 - No queue of answers while offline: a lost connection keeps the typed answer and Send is pressed again.
 - The history keeps all published versions and the last 50 other entries. Older edits are gone.
 - The response limit is checked by count after the write, so under very many simultaneous answers the last places are decided by the order of the count, and one answer may be refused although it arrived first.
