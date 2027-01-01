@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { formWithCount, emptyForm, question, surveyForm, withQuestions } from '../testing/fixtures.js';
-import type { Form } from './types.js';
 import { parseForm, validateForm } from './validate.js';
 
 function problems(form: unknown): string[] {
-  return validateForm(form as Form).map((p) => `${p.path}:${p.rule}`);
+  return validateForm(form).map((p) => `${p.path}:${p.rule}`);
 }
 
 describe('form check', () => {

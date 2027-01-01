@@ -11,3 +11,8 @@ export * from './editor/commands.js';
 export * from './editor/history.js';
 export * from './editor/autosave.js';
 export * from './conditions.js';
+export * from './text.js';
+export * from './inputs/index.js';
+export * from './format/validate.js';
+export * from './answer.js';
+export * from './publish.js';

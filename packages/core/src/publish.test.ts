@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
-import type { Form, Question } from './format/types.js';
+import type { Form, Question, Version } from './format/types.js';
 import { closeForm, publishForm } from './publish.js';
 import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
 
 const NOW = '2027-01-01T10:00:00.000Z';
 
-function published(form: Form, at = NOW): { form: Form; version: ReturnType<typeof publishedVersion> } {
+function published(form: Form, at = NOW): { form: Form; version: Version } {
   const r = publishForm(form, at);
   if (!r.ok) throw new Error(`publish refused: ${r.code} ${JSON.stringify(r.problems)}`);
-  return r.value as never;
-}
-function publishedVersion(): never {
-  throw new Error('type helper');
+  return r.value;
 }
 
 describe('publish', () => {

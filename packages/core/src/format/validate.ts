@@ -1,0 +1,137 @@
+import { failWith, ok, type Problem, type Result } from '../errors.js';
+import { ID_PATTERN } from '../ids.js';
+import { findUncleanText } from '../text.js';
+import { MAX_QUESTIONS } from './limits.js';
+import { migrateForm } from './migrate.js';
+import { isInputType, type Form } from './types.js';
+
+const DATA_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+const STATUSES = ['draft', 'published', 'closed'];
+const OPS = ['oneOf', 'noneOf', 'given'];
+
+type Doc = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Doc {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function text(value: unknown, min: number, max: number): boolean {
+  return typeof value === 'string' && value.trim().length >= min && value.length <= max;
+}
+
+function validOptions(options: unknown): boolean {
+  if (!Array.isArray(options) || options.length > 50) return false;
+  const ids = new Set<string>();
+  for (const o of options as unknown[]) {
+    if (!isRecord(o) || typeof o['id'] !== 'string' || !ID_PATTERN.test(o['id']) || ids.has(o['id']) || !text(o['label'], 1, 200)) return false;
+    ids.add(o['id']);
+  }
+  return true;
+}
+
+function validCondition(c: unknown): boolean {
+  if (!isRecord(c) || typeof c['questionId'] !== 'string' || typeof c['op'] !== 'string' || !OPS.includes(c['op'])) return false;
+  const values = c['values'];
+  if (values === undefined) return true;
+  return Array.isArray(values) && values.length <= 50 && values.every((v) => typeof v === 'string' && v.length <= 200);
+}
+
+/** Every broken rule of the form structure, all at once. Conditions are checked by findProblems. */
+export function validateForm(form: unknown): Problem[] {
+  const out: Problem[] = [];
+  const add = (path: string, rule: string, message: string): void => void out.push({ path, rule, message });
+  if (!isRecord(form)) return [{ path: 'form', rule: 'type', message: 'The form must be an object.' }];
+
+  if (typeof form['id'] !== 'string' || !ID_PATTERN.test(form['id'])) add('id', 'pattern', 'The form id must be 8 to 64 letters, digits, - or _.');
+  if (!text(form['title'], 1, 200)) add('title', 'length', 'The title needs 1 to 200 characters.');
+  if (form['description'] !== undefined && !text(form['description'], 0, 2000)) add('description', 'length', 'The description has at most 2000 characters.');
+  if (typeof form['status'] !== 'string' || !STATUSES.includes(form['status'])) add('status', 'enum', 'The status must be draft, published or closed.');
+  if (typeof form['revision'] !== 'number' || !Number.isInteger(form['revision']) || form['revision'] < 0) add('revision', 'integer', 'The revision must be a whole number.');
+  const items = form['items'];
+  if (!isRecord(items)) {
+    add('items', 'type', 'The items must be an object.');
+    return out;
+  }
+
+  const owners = new Map<string, number>();
+  const names = new Set<string>();
+  for (const [key, item] of Object.entries(items)) {
+    if (!isRecord(item)) {
+      add(key, 'type', 'An item must be an object.');
+      continue;
+    }
+    if (item['id'] !== key) add(key, 'id', 'The id of an item must equal its key.');
+    if (item['kind'] === 'container') {
+      const children = item['children'];
+      if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
+        add(key, 'children', 'The children must be a list of ids.');
+        continue;
+      }
+      for (const child of children) {
+        owners.set(child, (owners.get(child) ?? 0) + 1);
+        if (!Object.hasOwn(items, child)) add(child, 'exists', 'A list holds an id that is not an item.');
+      }
+    } else if (item['kind'] === 'question') {
+      validateQuestion(item, key, names, add);
+    } else {
+      add(key, 'kind', 'The kind must be question or container.');
+    }
+  }
+  for (const [id, n] of owners) if (n > 1) add(id, 'duplicate', 'An item stands in a list more than once.');
+
+  const root = typeof form['root'] === 'string' && Object.hasOwn(items, form['root']) ? items[form['root']] : undefined;
+  if (!isRecord(root) || root['kind'] !== 'container') {
+    add('root', 'exists', 'The root must be a container.');
+  } else {
+    const reached = new Set<string>();
+    const walk = (id: string): void => {
+      if (reached.has(id)) return;
+      reached.add(id);
+      const c = Object.hasOwn(items, id) ? items[id] : undefined;
+      if (isRecord(c) && c['kind'] === 'container' && Array.isArray(c['children'])) for (const child of c['children'] as unknown[]) if (typeof child === 'string') walk(child);
+    };
+    walk(root['id'] as string);
+    for (const [key, item] of Object.entries(items)) {
+      if (isRecord(item) && item['kind'] === 'question' && !reached.has(key)) add(key, 'orphan', 'A question is in no list.');
+    }
+  }
+  return out;
+}
+
+function validateQuestion(q: Doc, id: string, names: Set<string>, add: (path: string, rule: string, message: string) => void): void {
+  const type = q['type'];
+  if (!isInputType(type)) add(id, 'type', 'This kind of question does not exist.');
+  if (!text(q['label'], 1, 200)) add(id, 'label', 'The label needs 1 to 200 characters.');
+  if (q['help'] !== undefined && !text(q['help'], 0, 500)) add(id, 'help', 'The help text has at most 500 characters.');
+  if (typeof q['required'] !== 'boolean') add(id, 'required', 'Required must be true or false.');
+  const name = q['dataName'];
+  if (typeof name !== 'string' || !DATA_NAME.test(name)) add(id, 'dataName', 'The data name must be lower case letters, digits and _, starting with a letter.');
+  else if (names.has(name)) add(id, 'dataName-unique', 'Two questions have the same data name.');
+  else names.add(name);
+  const options = q['options'];
+  const choice = type === 'radio' || type === 'checkboxes';
+  if (options !== undefined && !validOptions(options)) add(id, 'options', 'The options must have ids and labels of 1 to 200 characters.');
+  else if (choice && (!Array.isArray(options) || options.length === 0)) add(id, 'options', 'A choice question needs at least one option.');
+  else if (!choice && options !== undefined) add(id, 'options', 'Only choice questions have options.');
+  if (q['condition'] !== undefined && !validCondition(q['condition'])) add(id, 'condition', 'The condition is not well formed.');
+}
+
+/** The count limit first (E_LIMIT), then the structure (E_VALIDATION). Does not convert or look at characters. */
+export function checkForm(form: unknown): Result<Form> {
+  if (isRecord(form) && isRecord(form['items'])) {
+    const count = Object.values(form['items']).filter((i) => isRecord(i) && i['kind'] === 'question').length;
+    if (count > MAX_QUESTIONS) {
+      return failWith('E_LIMIT', [{ path: 'items', rule: 'max-questions', message: `A form has at most ${MAX_QUESTIONS} questions.` }]);
+    }
+  }
+  const problems = validateForm(form);
+  return problems.length > 0 ? failWith('E_VALIDATION', problems) : ok(form as Form);
+}
+
+/** A form received from outside or read from a store: characters, then conversion, then the rules. */
+export function parseForm(json: unknown): Result<Form> {
+  const unclean = findUncleanText(json);
+  if (unclean !== undefined) return failWith('E_BAD_REQUEST', [{ path: unclean, rule: 'characters', message: 'The text holds characters that cannot be stored.' }]);
+  const migrated = migrateForm(json);
+  return migrated.ok ? checkForm(migrated.value) : migrated;
+}
