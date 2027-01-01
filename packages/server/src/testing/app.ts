@@ -98,12 +98,14 @@ export async function publish(app: FastifyInstance, id: string, revision: number
 }
 
 /** A store that counts every call and can be told to fail, to show what reached the database. */
-export function spyStore(inner: Store, fail?: () => Error): { store: Store; calls: string[] } {
+export function spyStore(inner: Store, fail?: () => Error): { store: Store; calls: string[]; collections: Set<string> } {
   const calls: string[] = [];
+  const collections = new Set<string>();
   const wrap =
     <A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>) =>
     (...args: A): Promise<R> => {
       calls.push(name);
+      collections.add(String(args[0]));
       return fail ? Promise.reject(fail()) : fn(...args);
     };
   const store: Store = {
@@ -113,5 +115,5 @@ export function spyStore(inner: Store, fail?: () => Error): { store: Store; call
     delete: wrap('delete', inner.delete.bind(inner)),
     list: wrap('list', inner.list.bind(inner)),
   };
-  return { store, calls };
+  return { store, calls, collections };
 }
