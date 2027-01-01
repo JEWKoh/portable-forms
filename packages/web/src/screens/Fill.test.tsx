@@ -278,6 +278,68 @@ describe('fill page: nothing typed is lost', () => {
     expect((await store.list('answers', { limit: 10 })).items).toHaveLength(1);
   });
 
+  it('T-FIL-004: a reload between a send that reached the server and its acknowledgement keeps the answer id, so one answer is stored', async () => {
+    vi.useFakeTimers();
+    const { form } = buildForm('Lunch order', [{ label: 'Name', required: true }]);
+    const { backend, store } = await publish(form);
+    let lost = true;
+    const ids: string[] = [];
+    const flaky = wrap(backend, {
+      sendAnswer: async (formId, input) => {
+        ids.push(input.id);
+        const stored = await backend.sendAnswer(formId, input);
+        if (lost) throw new BackendError('E_NETWORK', 'The server did not answer.');
+        return stored;
+      },
+    });
+    const first = await fill(flaky, form.id);
+    await typeInto(control(first, 'Name'), 'Sam');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    await click(getButton(first, 'Send'));
+    await settle();
+    expect(text(first)).toContain('Your answer was not sent.');
+    await cleanup();
+    lost = false;
+    const second = await fill(flaky, form.id);
+    expect((control(second, 'Name') as HTMLInputElement).value).toBe('Sam');
+    await click(getButton(second, 'Send'));
+    await settle();
+    expect(text(second)).toContain('Thank you');
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    expect((await store.list('answers', { limit: 10 })).items).toHaveLength(1);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('T-FIL-004: other values after a reload get a new answer id', async () => {
+    vi.useFakeTimers();
+    const { form } = buildForm('Lunch order', [{ label: 'Name', required: true }]);
+    const { backend } = await publish(form);
+    const ids: string[] = [];
+    const lost = wrap(backend, {
+      sendAnswer: (_formId, input) => {
+        ids.push(input.id);
+        return Promise.reject(new BackendError('E_NETWORK', 'The server did not answer.'));
+      },
+    });
+    const first = await fill(lost, form.id);
+    await typeInto(control(first, 'Name'), 'Sam');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    await click(getButton(first, 'Send'));
+    await settle();
+    await cleanup();
+    const second = await fill(lost, form.id);
+    await typeInto(control(second, 'Name'), 'Samuel');
+    await click(getButton(second, 'Send'));
+    await settle();
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it('T-FIL-004: Send is off while an answer is on its way, so a double click sends once', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Name' }]);
     const { backend } = await publish(form);
