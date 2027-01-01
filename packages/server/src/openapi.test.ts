@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryStore, type Form } from '@portable-forms/core';
 import { call, createForm, formBody, ifMatch, makeApp, question, spyStore, type CallOptions, type Reply, type TestApp } from './testing/app.js';
-import { checkAgainstSpec, operations, seen } from './testing/openapi.js';
+import { checkAgainstSpec, operations, planned, seen } from './testing/openapi.js';
 
 const FORM = 'form-aaaa-0001';
 const id = (n: number): string => `answer-${String(n).padStart(8, '0')}`;
@@ -91,6 +91,15 @@ describe('responses match openapi.yaml', () => {
     expect(checkAgainstSpec('GET', `/api/forms/${FORM}/versions/1`, leaky({ ...v, form: { ...v.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
     const p = pub.as<{ form: Form }>();
     expect(checkAgainstSpec('GET', `/api/public/forms/${FORM}`, leaky({ ...p, form: { ...p.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
+  });
+
+  it('T-API-001: an operation marked x-planned is not served yet, so the mark cannot hide a route that exists', async () => {
+    const t = await makeApp({ step: 1 });
+    for (const op of planned) {
+      const r = await call(t.app, op.method as 'GET' | 'POST', op.path, { headers: op.method === 'POST' ? ifMatch(1) : {} });
+      expect(r.status, `${op.id} is answered, so remove x-planned from it in openapi.yaml`).toBe(404);
+      expect(r.as<{ code: string }>().code, op.id).toBe('E_NOT_FOUND');
+    }
   });
 
   it('T-API-001: an internal error and a refused host also keep the contract', async () => {

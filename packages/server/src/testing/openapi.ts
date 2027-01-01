@@ -18,12 +18,19 @@ interface Operation {
 
 const METHODS = ['get', 'put', 'post', 'delete'];
 
+/** Operations of the contract that are marked `x-planned`: written first, not served yet. They are listed apart, never skipped silently. */
+export const planned: { id: string; method: string; path: string }[] = [];
+
 function toOperations(): Operation[] {
   const out: Operation[] = [];
   for (const [template, item] of Object.entries(spec['paths'] as Json)) {
     for (const method of METHODS) {
       const op = (item as Json)[method] as Json | undefined;
       if (!op) continue;
+      if (op['x-planned'] !== undefined) {
+        planned.push({ id: String(op['operationId']), method: method.toUpperCase(), path: template.replace(/\{[^}]+\}/g, 'aaaaaaaa') });
+        continue;
+      }
       const pattern = new RegExp(`^${template.replace(/\{[^}]+\}/g, '[^/?]+')}$`);
       out.push({ id: String(op['operationId']), method: method.toUpperCase(), pattern, template, responses: op['responses'] as Json });
     }
