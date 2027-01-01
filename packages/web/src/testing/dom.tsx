@@ -113,3 +113,25 @@ export async function wait(ms: number, advance: (ms: number) => Promise<unknown>
     await advance(ms);
   });
 }
+
+/** Chooses the option with this text in a select, the way a person would. */
+export async function select(el: HTMLElement, optionText: string): Promise<void> {
+  if (!(el instanceof HTMLSelectElement)) throw new Error('not a select');
+  const option = [...el.options].find((o) => text(o) === optionText);
+  if (!option) throw new Error(`No option "${optionText}". Options: ${[...el.options].map(text).join(' | ')}`);
+  await inAct(() => {
+    el.value = option.value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+/** Lets pending promises finish, for example a load from the backend. */
+export async function settle(): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+  });
+}
+
+export function optionTexts(el: HTMLElement): string[] {
+  return el instanceof HTMLSelectElement ? [...el.options].map(text) : [];
+}
