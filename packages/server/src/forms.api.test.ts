@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Form, Store, Version } from '@portable-forms/core';
-import { call, createForm, formBody, ifMatch, makeApp, publish, question, ROOT } from './testing/app.js';
+import { addQuestion, createMemoryStore, deleteQuestion, type Form, type Store, type Version } from '@portable-forms/core';
+import { call, createForm, formBody, ifMatch, makeApp, publish, question, ROOT, spyStore } from './testing/app.js';
 
 interface Problem {
   type: string;
@@ -19,6 +19,18 @@ interface Summary {
   status: string;
   revision: number;
   answerCount: number;
+}
+
+/** The form as a client sends it back: the frozenNames are the store's and a client may leave them out. */
+function bare(form: Form): Form {
+  const rest: Form = { ...form };
+  delete rest.frozenNames;
+  return rest;
+}
+
+function must<T>(result: { ok: true; value: T } | { ok: false; code: string }): T {
+  if (!result.ok) throw new Error(`refused: ${result.code}`);
+  return result.value;
 }
 
 const A = 'form-aaaa-0001';
@@ -129,6 +141,94 @@ describe('forms API on the memory store', () => {
     expect(r.as<Problem>().problems?.[0]?.path).toBe(`items.${gone.id}.dataName`);
     const same = { ...back, items: { ...back.items, [gone.id]: gone } };
     expect((await call(app, 'PUT', `/api/forms/${A}`, { body: same, headers: ifMatch(two.revision) })).status).toBe(200);
+  });
+
+  it('T-FRM-004: the store owns frozenNames: what a client sends on create and on save is ignored, also a bad shape', async () => {
+    const { app } = await makeApp();
+    const q = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const forged = { 'q-aaaa-0001': { dataName: 'other_name' } };
+    const made = await call(app, 'POST', '/api/forms', { body: { ...formBody(A, [q]), frozenNames: forged } });
+    expect(made.status).toBe(201);
+    expect(made.as<Form>().frozenNames).toBeUndefined();
+    const bad = await call(app, 'PUT', `/api/forms/${A}`, { body: { ...formBody(A, [q]), frozenNames: 'nonsense' }, headers: ifMatch(1) });
+    expect(bad.status).toBe(200);
+    const live = await publish(app, A, bad.as<Form>().revision);
+    expect(live.frozenNames).toEqual({ [q.id]: { dataName: 'your_email' } });
+    const wider = { ...live, frozenNames: { [q.id]: { dataName: 'other_name' }, 'q-aaaa-0002': { dataName: 'extra' } } };
+    const r = await call(app, 'PUT', `/api/forms/${A}`, { body: wider, headers: ifMatch(live.revision) });
+    expect(r.status).toBe(200);
+    expect(r.as<Form>().frozenNames).toEqual({ [q.id]: { dataName: 'your_email' } });
+    const gone = await call(app, 'PUT', `/api/forms/${A}`, { body: { ...r.as<Form>(), frozenNames: {} }, headers: ifMatch(r.as<Form>().revision) });
+    expect(gone.as<Form>().frozenNames).toEqual({ [q.id]: { dataName: 'your_email' } });
+  });
+
+  it('T-FRM-004: publish writes frozenNames into the form and not into the version, and a later publish keeps the names of deleted questions', async () => {
+    const { app } = await makeApp();
+    const keep = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const gone = question('q-aaaa-0002', { label: 'Phone', dataName: 'phone' });
+    const made = await createForm(app, formBody(A, [keep, gone]));
+    const one = await publish(app, A, made.revision);
+    expect(one.frozenNames).toEqual({ [keep.id]: { dataName: 'your_email' }, [gone.id]: { dataName: 'phone' } });
+    expect((await call(app, 'GET', `/api/forms/${A}`)).as<Form>().frozenNames).toEqual(one.frozenNames);
+    const version = (await call(app, 'GET', `/api/forms/${A}/versions/1`)).as<Version>();
+    expect(version.form.frozenNames).toBeUndefined();
+    const without = must(deleteQuestion(one, gone.id));
+    const saved = await call(app, 'PUT', `/api/forms/${A}`, { body: without, headers: ifMatch(one.revision) });
+    const two = await publish(app, A, saved.as<Form>().revision);
+    expect(two.frozenNames).toEqual(one.frozenNames);
+    expect((await call(app, 'GET', `/api/forms/${A}/versions/2`)).as<Version>().form.frozenNames).toBeUndefined();
+  });
+
+  it('T-FRM-004: a save of a published form does not read the versions, it checks the stored frozenNames', async () => {
+    const spy = spyStore(createMemoryStore());
+    const { app } = await makeApp({ store: spy.store });
+    const q = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const made = await createForm(app, formBody(A, [q]));
+    const live = await publish(app, A, made.revision);
+    spy.collections.clear();
+    const saved = await call(app, 'PUT', `/api/forms/${A}`, { body: { ...live, title: 'Other title' }, headers: ifMatch(live.revision) });
+    expect(saved.status).toBe(200);
+    const renamed = { ...live, items: { ...live.items, [q.id]: { ...q, dataName: 'contact_address' } } };
+    expect((await call(app, 'PUT', `/api/forms/${A}`, { body: renamed, headers: ifMatch(saved.as<Form>().revision) })).status).toBe(422);
+    expect([...spy.collections]).toEqual(['forms']);
+  });
+
+  it('T-FRM-004: a deleted question that returns with another name is refused from frozenNames alone, also when no version is left to read', async () => {
+    const { app, store } = await makeApp();
+    const keep = question('q-aaaa-0001', { label: 'Your email', dataName: 'your_email' });
+    const gone = question('q-aaaa-0002', { label: 'Phone', dataName: 'phone' });
+    const made = await createForm(app, formBody(A, [keep, gone]));
+    const one = await publish(app, A, made.revision);
+    const saved = await call(app, 'PUT', `/api/forms/${A}`, { body: must(deleteQuestion(one, gone.id)), headers: ifMatch(one.revision) });
+    const two = await publish(app, A, saved.as<Form>().revision);
+    for (const n of [1, 2]) await store.delete('versions', `${A}:${n}`);
+    const back = { ...bare(two), items: { ...two.items, [ROOT]: { id: ROOT, kind: 'container' as const, children: [keep.id, gone.id] }, [gone.id]: { ...gone, dataName: 'phone_number' } } };
+    const r = await call(app, 'PUT', `/api/forms/${A}`, { body: back, headers: ifMatch(two.revision) });
+    expect(r.status).toBe(422);
+    expect(r.as<Problem>().code).toBe('E_VALIDATION');
+    expect(r.as<Problem>().problems?.[0]).toMatchObject({ path: `items.${gone.id}.dataName`, rule: 'frozen' });
+    const same = { ...back, items: { ...back.items, [gone.id]: gone } };
+    expect((await call(app, 'PUT', `/api/forms/${A}`, { body: same, headers: ifMatch(two.revision) })).status).toBe(200);
+  });
+
+  it('T-FRM-004: a new question with the label of a deleted one gets the next free name, and another id cannot take the frozen name', async () => {
+    const { app } = await makeApp();
+    const mail = question('q-aaaa-0001', { label: 'Mail', dataName: 'mail' });
+    const made = await createForm(app, formBody(A, [mail]));
+    const one = await publish(app, A, made.revision);
+    const emptied = await call(app, 'PUT', `/api/forms/${A}`, { body: must(deleteQuestion(one, mail.id)), headers: ifMatch(one.revision) });
+    const two = await publish(app, A, emptied.as<Form>().revision);
+    const added = must(addQuestion(two, { type: 'shortText', label: 'Mail' }));
+    expect(added.form.items[added.id]).toMatchObject({ dataName: 'mail_2' });
+    const ok = await call(app, 'PUT', `/api/forms/${A}`, { body: added.form, headers: ifMatch(two.revision) });
+    expect(ok.status).toBe(200);
+    const steal = { ...bare(added.form), items: { ...added.form.items, [added.id]: { ...(added.form.items[added.id] as object), dataName: 'mail' } } };
+    const r = await call(app, 'PUT', `/api/forms/${A}`, { body: steal, headers: ifMatch(ok.as<Form>().revision) });
+    expect(r.status).toBe(422);
+    expect(r.as<Problem>().problems?.[0]?.rule).toBe('frozen');
+    const stored = await call(app, 'GET', `/api/forms/${A}`);
+    expect(stored.status).toBe(200);
+    expect(stored.as<Form>()).toMatchObject({ revision: ok.as<Form>().revision, items: { [added.id]: { dataName: 'mail_2' } } });
   });
 
   it('T-FRM-005: a stale revision gives 409 E_CONFLICT and a missing one gives 428, the stored form stays', async () => {

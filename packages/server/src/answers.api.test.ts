@@ -94,6 +94,32 @@ describe('public form and answers API on the memory store', () => {
     expect((await t.store.get('answers', id(1)))?.formId).toBe(FORM);
   });
 
+  it('T-FIL-002: an answer holds the option values, an option id or a label is refused, and the list shows the labels', async () => {
+    const t = await makeApp();
+    const age = question('q-age-000001', {
+      type: 'checkboxes',
+      label: 'Which apply?',
+      dataName: 'apply',
+      options: [
+        { id: 'opt-adult-01', label: '18 or over', value: '18_or_over' },
+        { id: 'opt-minor-01', label: 'Under 18', value: 'under_18' },
+      ],
+    });
+    const form = await createForm(t.app, formBody(FORM, [age]));
+    await publish(t.app, FORM, form.revision);
+    for (const bad of [['opt-adult-01'], ['18 or over'], ['Under 18']]) {
+      const r = await send(t, id(1), { apply: bad });
+      expect(r.status, JSON.stringify(bad)).toBe(422);
+      expect(r.as<Problem>().code).toBe('E_VALIDATION');
+    }
+    expect((await t.store.list('answers', { limit: 10 })).items).toEqual([]);
+    expect((await send(t, id(2), { apply: ['18_or_over', 'under_18'] })).status).toBe(201);
+    expect((await t.store.get('answers', id(2)))?.doc).toMatchObject({ values: { apply: ['18_or_over', 'under_18'] } });
+    const listed = (await call(t.app, 'GET', `/api/forms/${FORM}/answers`)).as<Page<Answer>>().items[0];
+    expect(listed?.values).toEqual({ apply: ['18_or_over', 'under_18'] });
+    expect(listed?.labels).toEqual({ apply: { question: 'Which apply?', answer: '18 or over, Under 18' } });
+  });
+
   it('T-FIL-005: the same answer id sent twice stores one answer and returns the same body', async () => {
     const t = await makeApp();
     await published(t);

@@ -33,6 +33,21 @@ describe('answers page', () => {
     expect(text(view)).toContain('Lunch order');
   });
 
+  it('T-ANS-001: a stored option value is shown as its label, for one choice and for several', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Age', type: 'radio', options: ['18 or over', 'Under 18'] }, { label: 'Topics', type: 'checkboxes', options: ['Front end', 'Back end'] }]);
+    const { backend } = await seeded(form);
+    const made = await backend.getForm(form.id);
+    await backend.publishForm(form.id, made.revision);
+    await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { age: '18_or_over', topics: ['front_end', 'back_end'] } });
+    const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
+    await settle();
+    const shown = items(view)[0]?.textContent ?? '';
+    expect(shown).toContain('18 or over');
+    expect(shown).toContain('Front end, Back end');
+    expect(shown).not.toContain('18_or_over');
+    expect(shown).not.toContain('front_end');
+  });
+
   it('T-ANS-002: Show more loads the next page with the cursor and adds to the list, without repeats', async () => {
     const { backend, form } = await withAnswers(30);
     const view = await mount(<AnswersPage backend={backend} formId={form.id} pageSize={10} />);

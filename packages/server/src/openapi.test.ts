@@ -74,6 +74,25 @@ describe('responses match openapi.yaml', () => {
     await checked(t, 'POST', '/api/forms', { raw: '{' });
   });
 
+  it('T-API-001: frozenNames belong to the form reply, a client value on save is ignored, and a version or public copy must not hold them (D-21)', async () => {
+    const t = await makeApp({ step: 1 });
+    const q = question('q-mail-00001', { label: 'Mail', dataName: 'mail' });
+    await checked(t, 'POST', '/api/forms', { body: { ...formBody(FORM, [q]), frozenNames: { [q.id]: { dataName: 'forged' } } } });
+    const live = (await checked(t, 'POST', `/api/forms/${FORM}/publish`, { headers: ifMatch(1) })).as<Form>();
+    expect(live.frozenNames).toEqual({ [q.id]: { dataName: 'mail' } });
+    const put = await checked(t, 'PUT', `/api/forms/${FORM}`, { body: { ...live, frozenNames: { [q.id]: { dataName: 'forged' } } }, headers: ifMatch(live.revision) });
+    expect(put.as<Form>().frozenNames).toEqual({ [q.id]: { dataName: 'mail' } });
+    const version = await checked(t, 'GET', `/api/forms/${FORM}/versions/1`);
+    expect((version.as<{ form: Form }>()).form.frozenNames).toBeUndefined();
+    const pub = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect((pub.as<{ form: Form }>()).form.frozenNames).toBeUndefined();
+    const leaky = (body: unknown): Reply => ({ status: 200, type: 'application/json', headers: {}, text: JSON.stringify(body), body, as: <T>() => body as T });
+    const v = version.as<{ form: Form }>();
+    expect(checkAgainstSpec('GET', `/api/forms/${FORM}/versions/1`, leaky({ ...v, form: { ...v.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
+    const p = pub.as<{ form: Form }>();
+    expect(checkAgainstSpec('GET', `/api/public/forms/${FORM}`, leaky({ ...p, form: { ...p.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
+  });
+
   it('T-API-001: an internal error and a refused host also keep the contract', async () => {
     const failing = spyStore(createMemoryStore(), () => new Error('boom'));
     const t = await makeApp({ store: failing.store });

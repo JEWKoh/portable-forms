@@ -90,6 +90,17 @@ export function storeContract(makeStore: () => Store | Promise<Store>, name = 's
       expect((await store.get('forms', 'form-000001'))?.doc).toEqual(doc);
     });
 
+    it('T-STO-003: a form with frozenNames keeps the nested maps of ids and option values through create and replace (D-21)', async () => {
+      const store = await makeStore();
+      const frozen = { 'q-000001': { dataName: 'age', options: { 'o-000001': '18_or_over', 'o-000002': 'under_18' } }, 'q-000002': { dataName: 'mail' } };
+      await store.create('forms', { id: 'form-000001', doc: { title: 'One', frozenNames: frozen } });
+      expect((await store.get('forms', 'form-000001'))?.doc).toEqual({ title: 'One', frozenNames: frozen });
+      const more = { ...frozen, 'q-000003': { dataName: 'mail_2' } };
+      const done = await store.replace('forms', 'form-000001', 1, { title: 'Two', frozenNames: more });
+      expect(done.ok).toBe(true);
+      expect((await store.get('forms', 'form-000001'))?.doc).toEqual({ title: 'Two', frozenNames: more });
+    });
+
     it('T-STO-003: changing what was returned or given does not change the stored record', async () => {
       const store = await makeStore();
       const doc = { list: ['a'] };

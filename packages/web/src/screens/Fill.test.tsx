@@ -82,6 +82,23 @@ describe('fill page: one long page', () => {
     expect(window.localStorage.length).toBe(0);
   });
 
+  it('T-FIL-001: the page shows option labels and the stored answer holds option values, also for a label that starts with a digit', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Age', type: 'radio', required: true, options: ['18 or over', 'Under 18'] }, { label: 'Topics', type: 'checkboxes', options: ['Front end', 'Back end'] }]);
+    const { backend, store } = await publish(form);
+    const view = await fill(backend, form.id);
+    const shown = [...view.querySelectorAll('.field label')].map((l) => text(l));
+    expect(shown).toEqual(expect.arrayContaining(['18 or over', 'Under 18', 'Front end', 'Back end']));
+    expect(view.textContent).not.toContain('18_or_over');
+    await choose(view, 'Age', '18 or over');
+    await choose(view, 'Topics', 'Back end');
+    await choose(view, 'Topics', 'Front end');
+    await click(getButton(view, 'Send'));
+    await settle();
+    expect(text(view)).toContain('Thank you');
+    const stored = (await store.list('answers', { limit: 10 })).items[0]?.doc as { values: Record<string, unknown> };
+    expect(stored.values).toEqual({ age: '18_or_over', topics: ['front_end', 'back_end'] });
+  });
+
   it('F-FIL-05: a closed form says it takes no more answers, an unknown one and a draft say it is not available', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Name' }]);
     const { backend } = await publish(form);

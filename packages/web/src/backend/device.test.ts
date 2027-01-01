@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createMemoryStore, newId, type Form, type Store } from '@portable-forms/core';
+import { addQuestion, createMemoryStore, deleteQuestion, newId, type Form, type Store, type Version } from '@portable-forms/core';
 import { createDeviceBackend } from './device';
 import { openIdbStore } from './idb';
 import { BackendError, type FormsBackend } from './types';
-import { buildForm, survey } from '../testing/fixtures';
+import { buildForm, must, survey } from '../testing/fixtures';
 
 async function failure(promise: Promise<unknown>): Promise<BackendError> {
   try {
@@ -161,6 +161,92 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     const back = { ...two, items: { ...two.items, [phone]: { ...item, dataName: 'phone_number' }, [one.root]: root } };
     expect((await failure(backend.saveForm(back, two.revision))).code).toBe('E_VALIDATION');
     expect((await backend.saveForm({ ...back, items: { ...back.items, [phone]: item } }, two.revision)).revision).toBe(two.revision + 1);
+  });
+
+  it('T-FRM-004: the store owns frozenNames: what the editor sends on create and on save is ignored, also a bad shape', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }]);
+    const id = ids['Your email'] ?? '';
+    const made = await backend.createForm({ ...form, frozenNames: { [id]: { dataName: 'other_name' } } });
+    expect(made.frozenNames).toBeUndefined();
+    const saved = await backend.saveForm({ ...made, frozenNames: 'nonsense' } as unknown as Form, made.revision);
+    const live = await backend.publishForm(form.id, saved.revision);
+    expect(live.frozenNames).toEqual({ [id]: { dataName: 'your_email' } });
+    const wider = await backend.saveForm({ ...live, frozenNames: { [id]: { dataName: 'other_name' }, 'q-other-0001': { dataName: 'extra' } } }, live.revision);
+    expect(wider.frozenNames).toEqual({ [id]: { dataName: 'your_email' } });
+    const emptied = await backend.saveForm({ ...wider, frozenNames: {} }, wider.revision);
+    expect(emptied.frozenNames).toEqual({ [id]: { dataName: 'your_email' } });
+  });
+
+  it('T-FRM-004: publish writes frozenNames into the form and not into the version, and a later publish keeps the names of deleted questions', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }, { label: 'Phone' }]);
+    const made = await backend.createForm(form);
+    const one = await backend.publishForm(form.id, made.revision);
+    const frozen = { [ids['Your email'] ?? '']: { dataName: 'your_email' }, [ids['Phone'] ?? '']: { dataName: 'phone' } };
+    expect(one.frozenNames).toEqual(frozen);
+    expect((await store.get('versions', `${form.id}:1`))?.doc as Version).not.toHaveProperty('form.frozenNames');
+    const saved = await backend.saveForm(must(deleteQuestion(one, ids['Phone'] ?? '')), one.revision);
+    const two = await backend.publishForm(form.id, saved.revision);
+    expect(two.frozenNames).toEqual(frozen);
+    expect((await store.get('versions', `${form.id}:2`))?.doc as Version).not.toHaveProperty('form.frozenNames');
+  });
+
+  it('T-FRM-004: a save of a published form does not read the versions, it checks the stored frozenNames', async () => {
+    const collections = new Set<string>();
+    const spy: Store = {
+      get: (c, id) => (collections.add(c), store.get(c, id)),
+      create: (c, r) => (collections.add(c), store.create(c, r)),
+      replace: (c, id, rev, doc) => (collections.add(c), store.replace(c, id, rev, doc)),
+      delete: (c, id) => (collections.add(c), store.delete(c, id)),
+      list: (c, q) => (collections.add(c), store.list(c, q)),
+    };
+    const watched = createDeviceBackend(spy, () => new Date((clock += 1000)));
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }]);
+    const made = await watched.createForm(form);
+    const live = await watched.publishForm(form.id, made.revision);
+    collections.clear();
+    const saved = await watched.saveForm({ ...live, title: 'Other title' }, live.revision);
+    const item = live.items[ids['Your email'] ?? ''];
+    if (item?.kind !== 'question') throw new Error('question expected');
+    const renamed = { ...live, items: { ...live.items, [item.id]: { ...item, dataName: 'contact_address' } } };
+    expect((await failure(watched.saveForm(renamed, saved.revision))).code).toBe('E_VALIDATION');
+    expect([...collections]).toEqual(['forms']);
+  });
+
+  it('T-FRM-004: a deleted question that returns with another name is refused from frozenNames alone, also when no version is left to read', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Your email', type: 'email' }, { label: 'Phone' }]);
+    const made = await backend.createForm(form);
+    const one = await backend.publishForm(form.id, made.revision);
+    const phone = ids['Phone'] ?? '';
+    const item = one.items[phone];
+    const root = one.items[one.root];
+    if (item?.kind !== 'question' || root?.kind !== 'container') throw new Error('question expected');
+    const saved = await backend.saveForm(must(deleteQuestion(one, phone)), one.revision);
+    const two = await backend.publishForm(form.id, saved.revision);
+    for (const n of [1, 2]) await store.delete('versions', `${form.id}:${n}`);
+    const bare: Form = { ...two };
+    delete bare.frozenNames;
+    const back = { ...bare, items: { ...two.items, [phone]: { ...item, dataName: 'phone_number' }, [one.root]: root } };
+    const refused = await failure(backend.saveForm(back, two.revision));
+    expect(refused.code).toBe('E_VALIDATION');
+    expect(refused.problems?.[0]).toMatchObject({ path: `items.${phone}.dataName`, rule: 'frozen' });
+    expect((await backend.saveForm({ ...back, items: { ...back.items, [phone]: item } }, two.revision)).revision).toBe(two.revision + 1);
+  });
+
+  it('T-FRM-004: a new question with the label of a deleted one gets the next free name, and another id cannot take the frozen name', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Mail' }]);
+    const made = await backend.createForm(form);
+    const one = await backend.publishForm(form.id, made.revision);
+    const emptied = await backend.saveForm(must(deleteQuestion(one, ids['Mail'] ?? '')), one.revision);
+    const two = await backend.publishForm(form.id, emptied.revision);
+    const added = must(addQuestion(two, { type: 'shortText', label: 'Mail' }));
+    expect(added.form.items[added.id]).toMatchObject({ dataName: 'mail_2' });
+    const ok = await backend.saveForm(added.form, two.revision);
+    const bare: Form = { ...added.form };
+    delete bare.frozenNames;
+    const steal = { ...bare, items: { ...bare.items, [added.id]: { ...(bare.items[added.id] as object), dataName: 'mail' } } } as Form;
+    expect((await failure(backend.saveForm(steal, ok.revision))).code).toBe('E_VALIDATION');
+    const stored = await backend.getForm(form.id);
+    expect(stored).toMatchObject({ revision: ok.revision, items: { [added.id]: { dataName: 'mail_2' } } });
   });
 
   it('T-FIL-006: a draft has no fill page and a missing form is not found', async () => {
