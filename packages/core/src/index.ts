@@ -10,3 +10,4 @@ export * from './format/migrate.js';
 export * from './editor/commands.js';
 export * from './editor/history.js';
 export * from './editor/autosave.js';
+export * from './conditions.js';

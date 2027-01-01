@@ -17,3 +17,21 @@ export function findParent(form: Form, id: string): Container | undefined {
   }
   return undefined;
 }
+
+/** Question ids in the order of the form, walking containers from the root. "Earlier" means earlier here. */
+export function orderedQuestionIds(form: Form): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (containerId: string): void => {
+    if (seen.has(containerId)) return;
+    seen.add(containerId);
+    const container = getContainer(form, containerId);
+    if (!container) return;
+    for (const id of container.children) {
+      if (getQuestion(form, id)) out.push(id);
+      else walk(id);
+    }
+  };
+  walk(form.root);
+  return out;
+}
