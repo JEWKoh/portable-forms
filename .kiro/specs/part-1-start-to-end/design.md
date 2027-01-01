@@ -131,7 +131,9 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-QST-010 | F-QST-02 | unit | a form published once, a question added after | rename it, publish, rename again | the name follows the label until that publish, then stays |
 | T-QST-011 | F-QST-02 | unit | a published question "Mail", then deleted | add a question "Mail" | its data name is `mail_2` |
 | T-QST-012 | F-QST-02 | unit | options "18 or over", "Under 18" and a clash | derive values, publish, edit labels, delete and add | digit start allowed, unique, frozen, never reused |
-| T-QST-013 | F-QST-02, F-FRM-04 | e2e | a new question and a new choice question | look at the fields, type, clear, press Publish | empty fields with the placeholders "Untitled question" and "Option 1", clearing brings the placeholder back, Publish names "Question 2 has no text yet.", the button "Responses" shows only after publishing |
+| T-FRM-014 | F-FRM-04 | unit, API | a choice with no option, one option with a text, or an option without a text | publish | E_VALIDATION "Question 1 needs at least 2 options." or "Question 1 has an option without a text.", nothing is published, the same on the server and the device |
+| T-INP-010 | F-FIL-02 | unit | addresses such as `a..b@x.com`, `.a@x.com`, `a@x`, `a@x.c`, `a@-x.com` and valid ones such as `o'neil@x.org` | check | the wrong ones are refused, the valid ones pass, a long wrong address is refused at once |
+| T-QST-013 | F-QST-02, F-FRM-04 | e2e | a new question and a new choice question | look at the fields, type, clear, press Publish | empty fields with the placeholders "Untitled question" and "Option 1", clearing brings the placeholder back, Publish names "Question 2 has no text yet.", shows "This field is required." under each empty field (question text, options), focuses the first, and the messages go when the fields are filled, the button "Responses" shows only after publishing |
 | T-QST-004 | F-QST-03 | unit | a question with options | copy | new ids, copy right after, no link from others |
 | T-QST-005 | F-QST-04 | unit | a question in a chain | delete | removed from children, dependants flagged |
 | T-QST-006 | F-QST-05 | unit | three questions | move one down, and the last one down | one id moved, second is refused |
@@ -156,7 +158,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-CND-009 | F-CND-07 | unit | a form with conditions | generate the schema and check answers | schema is draft 2020-12, valid and invalid answers are told apart |
 | T-CND-010 | F-CND-07 | unit | an answer with an object for text | check | E_VALIDATION, no throw |
 | T-FIL-001 | F-FIL-01 | e2e | published form | open the link, answer, send | thank-you text, one answer stored |
-| T-FIL-002 | F-FIL-02 | e2e | three mistakes | press Send | all three show beside their questions, focus on the first |
+| T-FIL-002 | F-FIL-02 | e2e | three mistakes | press Send | all three show under their fields with a red edge and "This field is required." for the empty one, no box lists them, a spoken count, the page scrolls to the first and focus is on it |
 | T-FIL-003 | F-FIL-03 | e2e | half-filled page | reload | values are back |
 | T-FIL-004 | F-FIL-03 | e2e | network cut while sending | send, restore, send | kept, one answer stored |
 | T-FIL-005 | F-FIL-04 | API | stored answer | send the same id again, then with other values | 200 one answer, E_CONFLICT |
@@ -189,7 +191,9 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-SEC-006 | NF-SEC-04 | API | body of 300 KiB, and 61 answers in a minute | E_BODY_TOO_LARGE, E_RATE_LIMITED |
 | T-SEC-007 | NF-SEC-05 | API | a store that throws, and a request with a known answer text | E_INTERNAL with no detail, the log does not hold the text |
 | T-SEC-008 | NF-SEC-06 | unit | default settings, and the network setting | host 127.0.0.1, then a warning line |
-| T-A11Y-001 | NF-A11Y-01 | e2e | each screen, 2 browsers, 2 sizes | no axe violation, reachable by keyboard |
+| T-SEC-010 | NF-SEC-11 | e2e | text such as `<script>`, `<img onerror>`, `javascript:`, `'); DROP TABLE`, `{"$gt":""}` in a title, a question, a help text, options, a section title and an answer | type it in the editor, preview, save as file, publish, fill and send, then open the responses, the history, the list and the saved file | it shows as the same text on every screen, nothing runs, no element is made from it, and the stored answer is the same text, with the server and on a device |
+| T-SEC-011 | NF-SEC-11 | API | an object, a list or a number in place of a text, keys such as `$where` and `__proto__`, and a text that looks like a command | send answers and ids | refused with a 4xx, nothing stored; the command text is stored letter by letter |
+| T-A11Y-001 | NF-A11Y-01 | e2e | each screen, 2 browsers, 2 sizes | no axe violation, reachable by keyboard. The walk has 120 seconds |
 | T-PERF-001 | NF-PERF-01 | component | 100 questions | a key press renders one field |
 | T-DATA-001 | NF-DATA-01 | contract | ids `a`, `B`, `_`, `é`, `10`, `9` | same order in PostgreSQL, MongoDB and memory |
 | T-API-001 | NF-API-01 | API | every endpoint, success and error | response matches `openapi.yaml` |

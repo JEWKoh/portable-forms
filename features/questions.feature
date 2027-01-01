@@ -29,6 +29,13 @@ Feature: Questions and the editor
     Then the question shows "Main course" and is required
 
   @F-QST-02
+  Scenario: Text with a sign that looks like markup is kept as it is
+    Given a question labelled "Is 5 < 7 & O'Neil right?"
+    When the designer saves and opens the form again
+    Then the label is "Is 5 < 7 & O'Neil right?" with no change
+    And the fill page shows the same text
+
+  @F-QST-02
   Scenario: A question added after the first publish follows its label
     Given a published form
     And the designer adds a question labelled "Phone"

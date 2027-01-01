@@ -89,6 +89,27 @@ Feature: Forms
     Then version 1 exists
 
   @F-FRM-04
+  Scenario: Publish refuses unfinished
+    Given a draft with a single choice that has one option with a text and one option without
+    When the designer publishes it
+    Then the request is refused with code "E_VALIDATION"
+    And the problem says "Question 1 needs at least 2 options."
+    And no version is made
+    When the designer gives a text to the second option and publishes again
+    Then version 1 exists
+    And the server and the device refuse in the same way
+
+  @F-FRM-04
+  Scenario: Publish shows what is missing under the fields
+    Given a draft with an empty question text and a choice with one empty option
+    When the designer presses Publish
+    Then the first unfinished question opens and the focus is on its first empty field
+    And each empty field has a red edge and the words "This field is required." under it
+    And a question in the list that is unfinished has the same words under its row
+    When the designer types in the field
+    Then the words under that field are gone and the others stay
+
+  @F-FRM-04
   Scenario: Publish is refused for a broken condition
     Given a draft with a condition that points to a question that is deleted
     When the designer publishes it

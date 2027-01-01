@@ -327,9 +327,11 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 | NF-SEC-08 | A CSV cell never starts a formula in a spreadsheet (F-CSV-01 R6). |
 | NF-SEC-09 | History growth is bounded: all publish entries and 50 others per form, each entry no larger than a form (256 KiB). |
 | NF-SEC-10 | Every id of an item of a form matches the id pattern and does not start with two underscores. |
+| NF-SEC-11 | Text that looks like code is checked when it comes in, stored unchanged, and shown only as text. It never goes into HTML, SQL, a database operator, a link or a spreadsheet formula. An object, a list or a number in the place of a text is refused before any store is called (T-SEC-010, T-SEC-011, D-43). |
+| NF-SUP-03 | Every package in `package-lock.json` has a licence from the list of `scripts/check-licences.mjs`, and CI fails when one does not. A licence of the list MPL-2.0 is allowed only for tools that are not shipped. CI scans the whole history of the repository for secrets (D-43). |
 | NF-PERF-01 | (Part 1) Only the changed field redraws. It holds for the form page and with sections. |
 | NF-PERF-02 | Recording history for a form of 100 questions takes under 50 ms in core. The CSV of 10,000 answers is made in under 2 s in core. Numbers are measured in the technical tests. |
-| NF-A11Y-02 | Move, type change, history, import and export work with the keyboard and pass axe in chromium and webkit at phone and desktop size. |
+| NF-A11Y-02 | Move, type change, history, import and export work with the keyboard and pass axe in chromium and webkit at phone and desktop size. The walk through every screen (T-A11Y-001, T-A11Y-002) has a time of 120 seconds, because axe runs on each of about 40 states. |
 | NF-DATA-02 | The history has the same order and retention in PostgreSQL, MongoDB, memory and IndexedDB (shared contract suite, collection `history`). |
 | NF-API-02 | The responses of the history endpoints match `openapi.yaml` (openapi.test.ts). |
 | NF-SUP-02 | A new package has an exact version, a licence read with `npm view` and a row in DECISIONS.md. |

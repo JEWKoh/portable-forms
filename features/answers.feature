@@ -47,3 +47,17 @@ Feature: Responses
   Scenario: Delete a response that is gone
     When the designer deletes a response that does not exist
     Then the request is refused with code "E_NOT_FOUND"
+
+  @NF-SEC-11
+  Scenario: Text that looks like code stays text
+    Given a person answers a short text with "Robert'); DROP TABLE pf_answers;-- <script>alert(1)</script> {"$gt":""} 5 < 7"
+    When the answer is sent
+    Then the response is stored with exactly that text
+    And the page of responses shows it as text and no script runs
+    And the same text in the form title, a question, a help text, an option and a section title also shows as text on every screen
+
+  @NF-SEC-11
+  Scenario: An object, a list or a number in the place of a text is refused
+    When an answer arrives whose value is {"$gt": ""}, a list, a number or true
+    Then the request is refused with a code in the 4xx range
+    And nothing is stored

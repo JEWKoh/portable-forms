@@ -15,14 +15,33 @@ Feature: Filling a form
   @F-FIL-02
   Scenario: All mistakes at once
     When the person presses Send with an empty required text, a wrong email and nothing chosen
-    Then three mistakes are shown, each beside its question
-    And the focus is on the first mistake
+    Then three mistakes are shown, each under its own field with a red edge
+    And the empty required text says "This field is required."
+    And a screen reader hears "Please check 3 answers before sending."
+    And the page shows the first mistake and the focus is on it
 
   @F-FIL-02
   Scenario: A mistake goes when the value is valid
     Given a mistake is shown beside the email
     When the person types a valid email
     Then that mistake is gone and the others stay
+
+  @F-FIL-02
+  Scenario Outline: The email rule
+    Given a published form with an email question
+    When the person sends the address "<address>"
+    Then the answer is <result>
+
+    Examples:
+      | address            | result   |
+      | name@example.com   | stored   |
+      | o'neil@example.org | stored   |
+      | a..b@example.com   | refused  |
+      | .a@example.com     | refused  |
+      | a.@example.com     | refused  |
+      | a@example          | refused  |
+      | a@example.c        | refused  |
+      | a@-example.com     | refused  |
 
   @F-FIL-03
   Scenario: A reload keeps what was typed
