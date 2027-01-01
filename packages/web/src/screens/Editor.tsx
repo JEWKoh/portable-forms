@@ -241,6 +241,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   return (
     <div className="editor">
       <header className="editor-head">
+        <h1>Edit form</h1>
         <p>
           <a href={hrefFor({ name: 'list' })}>All forms</a>
         </p>
