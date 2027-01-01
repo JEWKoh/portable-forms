@@ -1,6 +1,8 @@
 # UIUX.md
 
-Journeys, states, layout and texts of Parts 1 to 3. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md` and `.kiro/specs/part-3-inputs/requirements.md`. Screens of later steps (the scan review of Part 4, the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder". From Part 4 on the screens follow the section 'Form guidance from Part 4' below and forms.md of framework 3.1.0 (D-57). Parts 1 to 3 keep the texts above.
+Journeys, states, layout and texts of Parts 1 to 3. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md` and `.kiro/specs/part-3-inputs/requirements.md`. Screens of later steps (the scan review of Part 4, the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder".
+
+From Part 4 on the screens follow the section 'Form guidance from Part 4' below and forms.md of framework 3.1.0 (D-57). Parts 1 to 3 keep the texts above.
 
 ## Screens
 
