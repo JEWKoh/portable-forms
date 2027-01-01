@@ -59,7 +59,7 @@ describe('format versions', () => {
 
   it('T-STO-004: a newer format is refused with E_FORMAT_TOO_NEW and is not changed', () => {
     const doc = { formatVersion: 99, items: { x: 1 }, future: { deep: [1, 2] } };
-    const copy = structuredClone(doc);
+    const copy = JSON.parse(JSON.stringify(doc)) as unknown;
     const result = migrateForm(doc);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe('E_FORMAT_TOO_NEW');
