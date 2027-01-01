@@ -8,7 +8,7 @@ import { createMongoBackend } from './mongo.js';
 // These tests need a MongoDB database and run where PF_TEST_MONGO_URL is set (the db-tests job of CI).
 // On a developer machine without it they skip. The guard in dbEnv.test.ts fails in CI when it is missing.
 const url = process.env['PF_TEST_MONGO_URL'];
-const COLLECTIONS = ['pf_answers', 'pf_versions', 'pf_forms', 'pf_steps'];
+const COLLECTIONS = ['pf_answers', 'pf_versions', 'pf_forms', 'pf_history', 'pf_steps'];
 
 describe.skipIf(!url)('MongoDB', () => {
   const client = new MongoClient(url ?? 'mongodb://localhost:27017/pf_test');
@@ -32,15 +32,17 @@ describe.skipIf(!url)('MongoDB', () => {
 
   it('T-STO-007: an empty database is on step 0, migrate reaches the step, and a second run changes nothing', async () => {
     expect(await backend.step()).toBe(0);
-    expect(await backend.migrate()).toEqual([1]);
+    expect(await backend.migrate()).toEqual([1, 2]);
     expect(await backend.step()).toBe(EXPECTED_STEP);
     expect(await backend.migrate()).toEqual([]);
     expect(await backend.step()).toBe(EXPECTED_STEP);
-    expect(await names()).toEqual(['pf_answers', 'pf_forms', 'pf_steps', 'pf_versions']);
+    expect(await names()).toEqual(['pf_answers', 'pf_forms', 'pf_history', 'pf_steps', 'pf_versions']);
     const steps = await client.db().collection<{ _id: number }>('pf_steps').find().toArray();
-    expect(steps.map((s) => s._id)).toEqual([1]);
+    expect(steps.map((s) => s._id)).toEqual([1, 2]);
     const indexes = await client.db().collection('pf_answers').indexes();
     expect(indexes.some((i) => i.name === 'pf_answers_form_seq')).toBe(true);
+    const kept = await client.db().collection('pf_history').indexes();
+    expect(kept.map((i) => i.name)).toEqual(expect.arrayContaining(['pf_history_seq', 'pf_history_form_seq']));
   });
 
   it('T-STO-006: a database on step 0 or on a newer step is refused, the right step passes', async () => {
@@ -52,6 +54,41 @@ describe.skipIf(!url)('MongoDB', () => {
     await expect(assertStep(backend)).rejects.toThrow(/newer/);
     await expect(backend.migrate()).rejects.toThrow(StepError);
     await client.db().collection<{ _id: number }>('pf_steps').deleteOne({ _id: EXPECTED_STEP + 1 });
+  });
+
+  /** A database as Part 1 left it: the three collections and step 1. */
+  const onStepOne = async (): Promise<void> => {
+    await dropAll();
+    const db = client.db();
+    for (const name of ['pf_forms', 'pf_versions', 'pf_answers']) await db.createCollection(name);
+    await db.collection<{ _id: number }>('pf_steps').insertOne({ _id: 1 });
+  };
+
+  it('T-TEC-11: a database on step 1 is refused at start, migrate brings it to step 2 and then it is accepted', async () => {
+    await onStepOne();
+    expect(await backend.step()).toBe(1);
+    await expect(assertStep(backend)).rejects.toThrow(StepError);
+    await expect(assertStep(backend)).rejects.toThrow(/step 1.*step 2.*npm run migrate/s);
+    expect(await backend.migrate()).toEqual([2]);
+    await expect(assertStep(backend)).resolves.toBe(2);
+    expect(await names()).toContain('pf_history');
+  });
+
+  it('T-TEC-12: a form made at step 1 with format 1 opens after migration 0002, with an empty history', async () => {
+    await onStepOne();
+    const old = { ...formBody('form-mgold-0001', [question('q-mgold-0001', { dataName: 'name', required: true })]), revision: 1 };
+    await backend.store.create('forms', { id: old.id, doc: old });
+    await backend.migrate();
+    const t = await makeApp({ store: backend.store });
+    const read = await call(t.app, 'GET', `/api/forms/${old.id}`);
+    expect(read.status).toBe(200);
+    expect(read.as<{ formatVersion: number }>().formatVersion).toBe(2);
+    expect((await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: unknown[] }>().items).toEqual([]);
+    const form = read.as<{ revision: number }>();
+    expect((await call(t.app, 'PUT', `/api/forms/${old.id}`, { body: { ...read.as<object>(), title: 'After the upgrade' }, headers: ifMatch(form.revision) })).status).toBe(200);
+    expect((await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: unknown[] }>().items).toHaveLength(1);
+    expect((await call(t.app, 'DELETE', `/api/forms/${old.id}`)).status).toBe(204);
+    expect(await client.db().collection('pf_history').countDocuments()).toBe(0);
   });
 
   it('T-STO-001: the store leaves other collections alone and keeps odd text as text', async () => {

@@ -68,6 +68,21 @@ describe('responses match openapi.yaml', () => {
     await checked(t, 'GET', `/api/public/forms/${FORM}`);
     await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { ...answer, id: id(3) } });
     await checked(t, 'GET', '/api/public/forms/form-zzzz-0009');
+    const kept = await checked(t, 'GET', `/api/forms/${FORM}/history`);
+    const entries = kept.as<{ items: { id: string }[] }>().items;
+    expect(entries.length).toBeGreaterThan(1);
+    await checked(t, 'GET', `/api/forms/${FORM}/history?limit=1`);
+    await checked(t, 'GET', `/api/forms/${FORM}/history?limit=0`);
+    await checked(t, 'GET', '/api/forms/form-zzzz-0009/history');
+    const oldest = entries[entries.length - 1]?.id ?? '';
+    expect((await checked(t, 'GET', `/api/forms/${FORM}/history/${oldest}`)).status).toBe(200);
+    await checked(t, 'GET', `/api/forms/${FORM}/history/entry-nothing-01`);
+    await checked(t, 'POST', `/api/forms/${FORM}/history/${oldest}/restore`);
+    await checked(t, 'POST', `/api/forms/${FORM}/history/${oldest}/restore`, { headers: ifMatch(1) });
+    await checked(t, 'POST', `/api/forms/${FORM}/history/entry-nothing-01/restore`, { headers: ifMatch(4) });
+    const restored = await checked(t, 'POST', `/api/forms/${FORM}/history/${oldest}/restore`, { headers: ifMatch(4) });
+    expect(restored.status).toBe(200);
+    expect(restored.as<Form>().revision).toBe(5);
     await checked(t, 'DELETE', `/api/forms/${FORM}`);
     await checked(t, 'DELETE', `/api/forms/${FORM}`);
     await checked(t, 'GET', '/api/nothing');
@@ -91,6 +106,25 @@ describe('responses match openapi.yaml', () => {
     expect(checkAgainstSpec('GET', `/api/forms/${FORM}/versions/1`, leaky({ ...v, form: { ...v.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
     const p = pub.as<{ form: Form }>();
     expect(checkAgainstSpec('GET', `/api/public/forms/${FORM}`, leaky({ ...p, form: { ...p.form, frozenNames: live.frozenNames } })).length).toBeGreaterThan(0);
+  });
+
+  it('T-API-001: a form with a closing date and a limit keeps the contract, open, closed by date and full', async () => {
+    let time = Date.parse('2030-01-01T10:00:00Z');
+    const t = await makeApp({ step: 1, now: () => new Date(time) });
+    const q = question('q-aaaa-0001', { label: 'Name', dataName: 'name' });
+    await checked(t, 'POST', '/api/forms', { body: formBody(FORM, [q], { closesAt: '2030-01-01T12:00:00.000Z', maxAnswers: 1 }) });
+    await checked(t, 'POST', `/api/forms/${FORM}/publish`, { headers: ifMatch(1) });
+    const open = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect(open.as<{ closesAt: string }>().closesAt).toBe('2030-01-01T12:00:00.000Z');
+    await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(1), version: 1, values: { name: 'Ann' } } });
+    const full = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect(full.as<{ closedReason: string }>().closedReason).toBe('limit');
+    expect((await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(2), version: 1, values: { name: 'Bo' } } })).status).toBe(422);
+    await checked(t, 'DELETE', `/api/forms/${FORM}/answers/${id(1)}`);
+    time = Date.parse('2030-01-01T12:00:00Z');
+    const late = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect(late.as<{ closedReason: string }>().closedReason).toBe('date');
+    expect((await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(3), version: 1, values: { name: 'Cy' } } })).status).toBe(409);
   });
 
   it('T-API-001: an operation marked x-planned is not served yet, so the mark cannot hide a route that exists', async () => {
@@ -163,7 +197,7 @@ describe('format versions through the API', () => {
 });
 
 describe('server mode as a whole', () => {
-  it('T-STO-001: a whole journey through HTTP works and touches only the three collections', async () => {
+  it('T-STO-001: a whole journey through HTTP works and touches only the four collections', async () => {
     const spy = spyStore(createMemoryStore());
     const t = await makeApp({ store: spy.store });
     const created = await createForm(t.app, formBody(FORM, [question('q-aaaa-0001', { label: 'Name', dataName: 'name', required: true })]));
@@ -173,6 +207,6 @@ describe('server mode as a whole', () => {
     const list = await checked(t, 'GET', `/api/forms/${FORM}/answers`);
     expect(list.as<{ items: { labels: unknown }[] }>().items[0]?.labels).toEqual({ name: { question: 'Name', answer: 'Ann' } });
     await checked(t, 'DELETE', `/api/forms/${FORM}`);
-    expect([...spy.collections].sort()).toEqual(['answers', 'forms', 'versions']);
+    expect([...spy.collections].sort()).toEqual(['answers', 'forms', 'history', 'versions']);
   });
 });
