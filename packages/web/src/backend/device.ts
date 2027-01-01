@@ -2,6 +2,7 @@ import {
   answerLabels,
   closeForm,
   CoreError,
+  frozenNameProblems,
   ID_PATTERN,
   parseForm,
   publishForm,
@@ -188,6 +189,11 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const sent = checkedForm(form);
         const record = await require_(store, sent.id);
         const stored = readForm(record);
+        if (stored.publishedVersion !== undefined) {
+          const published = await store.get('versions', versionId(sent.id, stored.publishedVersion));
+          const problems = published ? frozenNameProblems((published.doc as Version).form, sent) : [];
+          if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
+        }
         const next: Form = { ...sent, status: stored.status };
         if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
         else delete next.publishedVersion;

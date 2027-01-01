@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { closeForm, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
+import { closeForm, frozenNameProblems, publishForm, parseForm, type Form, type Store, type StoredRecord, type Version } from '@portable-forms/core';
 import { fromCore, HttpProblem } from '../problem.js';
 import { clientContent, countAnswers, deleteAllOfForm, expectedRevision, idParam, isRecord, pageQuery, readForm, requireForm, sameContent, versionId, type Doc } from '../records.js';
 
@@ -77,6 +77,11 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
     const stored = readForm(record);
     if (record.revision !== revision) throw new HttpProblem('E_CONFLICT', 'The form was saved by someone else since you opened it.');
     if (sent.id !== id) throw new HttpProblem('E_VALIDATION', 'The id in the form is not the id in the address.', [{ path: 'id', rule: 'match', message: 'The id in the form is not the id in the address.' }]);
+    if (stored.publishedVersion !== undefined) {
+      const published = await store.get('versions', versionId(id, stored.publishedVersion));
+      const problems = published ? frozenNameProblems((published.doc as Version).form, sent) : [];
+      if (problems.length > 0) throw fromCore('E_VALIDATION', problems);
+    }
     const next: Form = { ...sent, status: stored.status };
     if (stored.publishedVersion !== undefined) next.publishedVersion = stored.publishedVersion;
     else delete next.publishedVersion;

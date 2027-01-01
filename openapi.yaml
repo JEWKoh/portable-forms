@@ -94,7 +94,7 @@ paths:
     put:
       tags: [forms]
       operationId: replaceForm
-      summary: Replace the working copy when the revision matches
+      summary: Replace the working copy when the revision matches. The data name of a question of the published version cannot change (E_VALIDATION).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:

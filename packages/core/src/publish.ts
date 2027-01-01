@@ -1,4 +1,4 @@
-import { fail, failWith, ok, type Result } from './errors.js';
+import { fail, failWith, ok, type Problem, type Result } from './errors.js';
 import { findProblems } from './conditions.js';
 import { checkForm } from './format/validate.js';
 import type { Form, Version } from './format/types.js';
@@ -31,4 +31,18 @@ export function publishForm(form: Form, now: string): Result<{ form: Form; versi
 export function closeForm(form: Form): Result<Form> {
   if (form.status !== 'published') return fail('E_FORM_NOT_PUBLISHED', '', 'status', 'Only a published form can be closed.');
   return ok({ ...form, status: 'closed' });
+}
+
+/**
+ * The data name of a question of a published version never changes (D-08). Lists every question that is in both forms
+ * with a different data name. A question that is gone, or new, is not a problem.
+ */
+export function frozenNameProblems(published: Form, sent: Form): Problem[] {
+  const problems: Problem[] = [];
+  for (const [id, item] of Object.entries(published.items)) {
+    const next = sent.items[id];
+    if (item.kind !== 'question' || next?.kind !== 'question' || next.dataName === item.dataName) continue;
+    problems.push({ path: `items.${id}.dataName`, rule: 'frozen', message: 'The data name of a published question cannot change.' });
+  }
+  return problems;
 }

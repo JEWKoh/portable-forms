@@ -90,7 +90,7 @@ describe('publish', () => {
     const items = { ...first.form.items, 'q-000001': question('q-000001', { label: 'Your name', dataName: 'full_name' }) };
     expect(frozenNameProblems(first.form, first.form)).toEqual([]);
     expect(frozenNameProblems(first.form, { ...first.form, items })).toEqual([expect.objectContaining({ path: 'items.q-000001.dataName', rule: 'frozen' })]);
-    const { 'q-000002': _gone, ...rest } = first.form.items;
+    const rest = Object.fromEntries(Object.entries(first.form.items).filter(([id]) => id !== 'q-000002'));
     expect(frozenNameProblems(first.form, { ...first.form, items: rest })).toEqual([]);
   });
 });
