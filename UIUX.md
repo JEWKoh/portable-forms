@@ -56,6 +56,8 @@ Save state in the editor, always visible next to the title, as text and not only
 
 Touch targets are at least 44 by 44 px. Text scales to 200 percent without loss. Tab order follows reading order. Up and down buttons on each row move a question. Focus stays on the moved row.
 
+On a phone a row keeps the number and the label on one line of their own, and a long label wraps inside its own column. The tag of the input never wraps. The up and down buttons are 44 px high, not as high as the row. "Copy link" stays on one line. The Delete button on the answers page and on the forms list has space above it.
+
 ## Texts
 
 - Buttons use verbs: "New form", "Add question", "Publish", "Close form", "Delete", "Undo", "Send".

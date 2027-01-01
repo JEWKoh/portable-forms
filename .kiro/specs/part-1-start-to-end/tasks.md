@@ -90,3 +90,7 @@ Depends on: Batch 1.5
 | K-1.6.3 | fix | Core: frozenNames, option values, "none of" waits for an answer | same | same |
 | K-1.6.4 | test | Failing tests for store-owned frozenNames on the server and the device, option values in answers and screens | F-FRM-04, F-QST-02 | T-FRM-004, T-ANS-001, T-FIL-001, T-API-001 |
 | K-1.6.5 | fix | Server and device: the store owns frozenNames, a save checks them and reads no version, frozenNameProblemsOf removed | same | same |
+| K-1.6.6 | docs | Phone layout rules in UIUX, tasks for this batch | F-FRM-01 | none |
+| K-1.6.7 | test | Failing style and row tests for the phone layout, e2e tests that press Cancel, undo in two steps and use option values | F-FRM-01 | T-A11Y-001, T-E2E-07 |
+| K-1.6.8 | fix | Phone layout: number and label on one line, tag never wraps, 44 px move buttons, one-line Copy link, space above Delete | same | same |
+| K-1.6.9 | docs | PROGRESS.md: real date, PR #1, fixed findings removed | none | none |
