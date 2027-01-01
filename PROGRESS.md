@@ -4,11 +4,11 @@
 |---|---|
 | Updated | 2027-01-01 |
 | Done | Part 3 complete, 20 inputs in core, server, web and device. Phone with a searchable country and the address came in 3.6. Slider on one line with thumbs (D-67). F-QST-09 (D-53): a mistake shows when a field is left, Back waits for a complete question |
-| Now | Fix of Part 3 on this branch: the address is built around its country (D-52, documents and failing tests written, code follows), the slider is one line with thumbs (D-67). Waiting for review and CI |
+| Now | Fix of Part 3 on this branch: the address is built around its country (D-52, documents, tests and code done), the slider is one line with thumbs (D-67). Waiting for review and CI |
 | Branch | fix-part-3-phone-check |
 | Next | Part 4. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | F-QST-09: `npm run check` green (1956 passed, 60 skipped). e2e Chromium phone and desktop all passed, T-QST-015 to 020 included. Ghost block made static on purpose, T-QST-020 failed. Earlier at 8f7cf38: e2e 173 passed, 1 skipped |
-| Not run | CI on the new commits, PostgreSQL and MongoDB tests (no container runtime), WebKit, restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
+| Verified | At 8884249: typecheck, lint, build, device build, npm test (1993 passed, 60 skipped), check-lifecycle, check-progress, check-licences, npm audit (0 found). e2e Chromium phone and desktop: 199 passed, 7 skipped |
+| Not run | CI on the new commits, PostgreSQL and MongoDB tests (no container runtime), WebKit, the iPhone check, gitleaks (not installed). Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
 ## Open findings
