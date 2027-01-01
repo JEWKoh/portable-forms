@@ -1,4 +1,4 @@
-import { getContainer } from '../format/access.js';
+import { getContainer, orderedItemIds } from '../format/access.js';
 import type { Form, Item } from '../format/types.js';
 
 export interface ItemRef {
@@ -26,20 +26,6 @@ const SECTION_WORD = 'Untitled section';
 function refOf(item: Item): ItemRef {
   if (item.kind === 'question') return { id: item.id, kind: 'question', label: item.label };
   return { id: item.id, kind: 'section', label: item.title ?? SECTION_WORD };
-}
-
-/** Every item id except the root, in the order of reading: a section, then its questions. */
-function readingOrder(form: Form): string[] {
-  const out: string[] = [];
-  const walk = (containerId: string): void => {
-    for (const id of getContainer(form, containerId)?.children ?? []) {
-      if (!Object.hasOwn(form.items, id)) continue;
-      out.push(id);
-      if (getContainer(form, id)) walk(id);
-    }
-  };
-  walk(form.root);
-  return out;
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -101,7 +87,7 @@ function movedIds(before: Form, after: Form): string[] {
     const outside = outsideLongestRun(stayed.map((id) => earlier.indexOf(id)));
     stayed.forEach((id, i) => outside.has(i) && out.add(id));
   }
-  return readingOrder(after).filter((id) => out.has(id));
+  return orderedItemIds(after).filter((id) => out.has(id));
 }
 
 function settingsChanged(before: Form | undefined, after: Form): string[] {
@@ -119,7 +105,7 @@ export function diffForms(before: Form | undefined, after: Form): FormDiff {
   const prior: Form = before ?? { ...after, items: {} };
   const had = (id: string): boolean => Object.hasOwn(prior.items, id);
   const old = (id: string): Item => prior.items[id] as Item;
-  const itemsNow = readingOrder(after);
+  const itemsNow = orderedItemIds(after);
   const changed: ItemChange[] = [];
   for (const id of itemsNow) {
     const fields = had(id) ? fieldsChanged(old(id), after.items[id] as Item) : [];
@@ -127,7 +113,7 @@ export function diffForms(before: Form | undefined, after: Form): FormDiff {
   }
   return {
     added: itemsNow.filter((id) => !had(id)).map((id) => refOf(after.items[id] as Item)),
-    removed: readingOrder(prior).filter((id) => !Object.hasOwn(after.items, id)).map((id) => refOf(old(id))),
+    removed: orderedItemIds(prior).filter((id) => !Object.hasOwn(after.items, id)).map((id) => refOf(old(id))),
     changed,
     moved: movedIds(prior, after).map((id) => refOf(after.items[id] as Item)),
     settings: settingsChanged(before, after),

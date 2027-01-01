@@ -32,7 +32,7 @@ describe('the answer gate', () => {
     const all = { status: 'closed' as const, closesAt: '2020-01-01T00:00:00.000Z', maxAnswers: 1 };
     expect(answerGate(all, { now: NOW, storedCount: 5 })).toMatchObject({ reason: 'closed' });
     expect(answerGate({ ...all, status: 'published' }, { now: NOW, storedCount: 5 })).toMatchObject({ reason: 'date' });
-    const { closesAt: _dropped, ...noDate } = { ...all, status: 'draft' as const };
+    const noDate = { status: 'draft' as const, maxAnswers: 1 };
     expect(answerGate(noDate, { now: NOW, storedCount: 5 })).toEqual({ open: false, code: 'E_FORM_NOT_PUBLISHED', reason: 'draft' });
     expect(answerGate({ ...noDate, status: 'published' }, { now: NOW, storedCount: 5 })).toMatchObject({ reason: 'limit' });
   });

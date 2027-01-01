@@ -193,7 +193,8 @@ describe('import', () => {
 });
 
 describe('sizes', () => {
-  const pad = (text: string, bytes: number): string => text + ' '.repeat(bytes - new TextEncoder().encode(text).length);
+  /** Spaces added to an ASCII text until it has this many bytes. */
+  const pad = (text: string, bytes: number): string => text + ' '.repeat(bytes - text.length);
 
   it('T-TEC-13: 256 KiB is read, one byte more is refused before the text is parsed', () => {
     const text = exportForm(surveyForm());
@@ -204,7 +205,9 @@ describe('sizes', () => {
 
   it('T-TEC-13: the size is counted in bytes, not in characters', () => {
     expect(bad(parseImport('é'.repeat(131073), { ids: ids() })).code).toBe('E_LIMIT');
-    expect(parseImport(pad(exportForm(surveyForm()), 1000), { ids: ids(), maxBytes: 999 }).ok).toBe(false);
+    const text = exportForm(surveyForm());
+    expect(parseImport(text, { ids: ids(), maxBytes: text.length - 1 }).ok).toBe(false);
+    expect(parseImport(text, { ids: ids(), maxBytes: text.length }).ok).toBe(true);
   });
 
   it('T-TEC-13: 100 questions and 50 sections pass, 101 and 51 are refused', () => {

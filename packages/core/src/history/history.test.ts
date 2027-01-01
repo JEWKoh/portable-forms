@@ -343,8 +343,8 @@ describe('volume', () => {
     const ids = counter('entry');
     const big = formWithCount(100);
     await recordHistory(store, big.id, big, 'edit', { now: at(0), ids });
-    const started = performance.now();
+    const started = Date.now();
     for (let n = 1; n <= 20; n++) await recordHistory(store, big.id, { ...big, title: `Title ${n}` }, 'edit', { now: at(0, n), ids });
-    expect((performance.now() - started) / 20).toBeLessThan(50);
+    expect((Date.now() - started) / 20).toBeLessThan(50);
   });
 });

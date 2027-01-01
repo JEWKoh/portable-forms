@@ -40,3 +40,20 @@ export function orderedQuestionIds(form: Form): string[] {
 export function optionValues(question: Question, ids: readonly string[] | undefined): string[] {
   return (question.options ?? []).filter((o) => ids?.includes(o.id) === true).map((o) => o.value);
 }
+
+/** Every item id except the root, in the order of reading: a section, then its questions. */
+export function orderedItemIds(form: Form): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (containerId: string): void => {
+    if (seen.has(containerId)) return;
+    seen.add(containerId);
+    for (const id of getContainer(form, containerId)?.children ?? []) {
+      if (!Object.hasOwn(form.items, id)) continue;
+      out.push(id);
+      walk(id);
+    }
+  };
+  walk(form.root);
+  return out;
+}

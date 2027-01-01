@@ -51,7 +51,7 @@ describe('answers as CSV', () => {
 
   it.each([['=SUM(1+1)'], ['+1'], ['-1'], ['@SUM(A1)'], ['\tcell'], ['\rcell']])('T-CSV-003: %j gets a quote in front', (text) => {
     const csv = answersToCsv([entry('a-000001', { wrong: text })]);
-    const cell = csv.split(',')[4] ?? '';
+    const cell = lines(csv)[1]?.split(',')[4] ?? '';
     expect(cell.replace(/^"/, '').startsWith("'")).toBe(true);
     expect(csv).toContain(`'${text.replaceAll('"', '""')}`);
   });
@@ -63,7 +63,7 @@ describe('answers as CSV', () => {
 
   it('T-CSV-003: a cell that starts with a quote or a letter, or has the trigger later, is left alone', () => {
     const csv = answersToCsv([entry('a-000001', { wrong: "'=1", more: 'a=1', mail: ' =1' })]);
-    expect(csv).toContain(",'=1,a=1, =1");
+    expect(csv).toContain(",,'=1,a=1,, =1");
   });
 
   it('T-CSV-003: the guard also covers a label of an option, the header is not touched', () => {
@@ -108,9 +108,9 @@ describe('answers as CSV', () => {
     const entries: CsvEntry[] = [];
     const form = surveyForm();
     for (let i = 0; i < 10000; i++) entries.push({ answer: { id: `answer-${i}`, submittedAt: '2027-01-01T10:00:00.000Z', version: 1, values: { enjoy: YES_VALUE, toppings: [TOP_A_VALUE], mail: `u${i}@example.org` } }, form });
-    const started = performance.now();
+    const started = Date.now();
     const csv = answersToCsv(entries);
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(Date.now() - started).toBeLessThan(2000);
     expect(csv.split('\r\n')).toHaveLength(10002);
   });
 });
