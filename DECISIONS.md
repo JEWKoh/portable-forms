@@ -347,7 +347,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 
 ### D-63: A form filled once shows mistakes on Next and Send; the edit screens check on leaving a visited field
 - Decided: the moment depends on the kind of screen, as in forms.md ("ours"). A form that people fill in once shows mistakes on sending or on Next. An edit screen that is used often checks on leaving a field, only fields that were visited (D-53 stays). For both: a mistake goes away as soon as its answer is right, everything is checked again on sending and on the server, and a long page shows the count and a way to the first mistake. The fill page of Parts 1 to 3 is unchanged: it shows every mistake on Send already, and a screen reader hears how many there are.
-- Options: check while typing (blames people who are not finished; advised against); check on leaving for the fill page (two studies with 77 and 90 people, measured, found the most mistakes left this way, and GOV.UK advises against it); only on sending for the editor (rejected by D-53).
+- Options: check while typing (blames people who are not finished; tests and GOV.UK speak against it); check on leaving for the fill page (two studies with 77 and 90 people, measured, found the most mistakes left this way, and GOV.UK advises against it); only on sending for the editor (rejected by D-53).
 - Why: correctness. The sources disagree, so the split follows how often the screen is used. Cost: two behaviours to explain. The fill page of Parts 1 to 3 has no visible count yet, and Part 5 adds it (F-MSG-01).
 
 ### D-64: After sending the person gets no reference number
@@ -361,6 +361,6 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Why: security and smaller change. Cost: a wrong phone number stays until the designer deletes it, and a form with personal data should say how to ask the designer. SECURITY.md is not changed here. Part 8 reviews it.
 
 ### D-66: Differences of the built Parts 1 to 3 from forms.md are kept until the UI and UX step
-- Decided: the differences listed as candidates in the UI and UX step of SPEC.md stay as built (the date typed as YYYY-MM-DD, the slider without a notice, no "I do not know" hint, no visible count of mistakes on the fill page, and the warnings about weak questions that publishing does not check yet). The rule of forms.md for each is advised or ours, not measured. The owner decides each in the UI and UX step.
+- Decided: the differences listed as candidates in the UI and UX step of SPEC.md stay as built (the date typed as YYYY-MM-DD, the slider without a notice, no "I do not know" hint, no visible count of mistakes on the fill page, and the warnings about weak questions that publishing does not check yet). forms.md gives no label (measured, advised or ours) to these rows, only a source for some. The owner decides each in the UI and UX step.
 - Options: change them in Part 4 (mixes new work with reopened Parts); change them now on their own (a new piece of work outside the asked scope); keep them and list them (chosen).
 - Why: smaller change, because Parts 1 to 3 have tests and reviews. Cost: until then the date is typed in the ISO form, and a slider is offered where a number box may fit better.
