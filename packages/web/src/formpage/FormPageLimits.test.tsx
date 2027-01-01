@@ -20,6 +20,7 @@ const field = (view: HTMLElement): HTMLElement => view.querySelector('.field') a
 const control = (view: HTMLElement): HTMLInputElement => field(view).querySelector('input, textarea') as HTMLInputElement;
 const hint = (view: HTMLElement): HTMLElement | null => field(view).querySelector('.hint');
 const counter = (view: HTMLElement): HTMLElement | null => field(view).querySelector('.counter');
+const spoken = (view: HTMLElement): HTMLElement | null => field(view).querySelector('.counter-live');
 const mistake = (view: HTMLElement): string => field(view).querySelector('.error')?.textContent ?? '';
 const ok = () => ({ ok: true as const });
 
@@ -61,13 +62,13 @@ describe('the fill page says the limit before typing (F-LIM-02)', () => {
 });
 
 describe('the counter (F-LIM-02)', () => {
-  it('T-LIM-003: it reads "12 of 100 characters" after a pause, in a polite live region', async () => {
+  it('T-LIM-003: the spoken counter reads "12 of 100 characters" after a pause, in a polite live region', async () => {
     vi.useFakeTimers();
     const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
-    expect(counter(view)?.getAttribute('aria-live')).toBe('polite');
+    expect(spoken(view)?.getAttribute('aria-live')).toBe('polite');
     await typeInto(control(view), 'abcdefghijkl');
     await wait(800, (ms) => vi.advanceTimersByTimeAsync(ms));
-    expect(counter(view)?.textContent).toBe('12 of 100 characters');
+    expect(spoken(view)?.textContent).toBe('12 of 100 characters');
   });
 
   it('T-LIM-003: the live region does not speak on every key, it follows the text after 800 ms without typing', async () => {
@@ -77,9 +78,49 @@ describe('the counter (F-LIM-02)', () => {
     await wait(300, (ms) => vi.advanceTimersByTimeAsync(ms));
     await typeInto(control(view), 'abcd');
     await wait(500, (ms) => vi.advanceTimersByTimeAsync(ms));
-    expect(counter(view)?.textContent).not.toBe('4 of 100 characters');
+    expect(spoken(view)?.textContent).not.toBe('4 of 100 characters');
     await wait(400, (ms) => vi.advanceTimersByTimeAsync(ms));
-    expect(counter(view)?.textContent).toBe('4 of 100 characters');
+    expect(spoken(view)?.textContent).toBe('4 of 100 characters');
+  });
+
+  it('T-LIM-009: the visible counter changes at once on every key, and it is not a live region', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    expect(counter(view)?.textContent).toBe('0 of 100 characters');
+    await typeInto(control(view), 'abc');
+    expect(counter(view)?.textContent).toBe('3 of 100 characters');
+    await typeInto(control(view), 'abcdefghijkl');
+    expect(counter(view)?.textContent).toBe('12 of 100 characters');
+    expect(counter(view)?.hasAttribute('aria-live')).toBe(false);
+    expect(counter(view)?.closest('[aria-live]')).toBeNull();
+    expect(counter(view)?.tagName).toBe('P');
+  });
+
+  it('T-LIM-009: the spoken counter still holds the old text right after a key, and takes the new one 800 ms later', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    await typeInto(control(view), 'abcdefghijkl');
+    expect(counter(view)?.textContent).toBe('12 of 100 characters');
+    expect(spoken(view)?.textContent).toBe('0 of 100 characters');
+    await wait(799, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(spoken(view)?.textContent).toBe('0 of 100 characters');
+    await wait(1, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(spoken(view)?.textContent).toBe('12 of 100 characters');
+  });
+
+  it('T-LIM-009: the spoken counter is hidden from the eye and is a separate element from the visible one', async () => {
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    expect(spoken(view)?.classList.contains('sr-only')).toBe(true);
+    expect(spoken(view)).not.toBe(counter(view));
+    expect(spoken(view)?.contains(counter(view))).toBe(false);
+    expect(counter(view)?.classList.contains('sr-only')).toBe(false);
+  });
+
+  it('T-LIM-009: a question without a limit of its own shows no hint and no counter, visible or spoken', async () => {
+    const view = await mount(<FormPage form={limited({})} onSubmit={ok} />);
+    expect(hint(view)).toBeNull();
+    expect(counter(view)).toBeNull();
+    expect(spoken(view)).toBeNull();
   });
 
   it('T-LIM-003: the count is by code points, so three emoji are 3', async () => {

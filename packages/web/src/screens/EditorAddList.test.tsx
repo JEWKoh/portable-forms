@@ -24,6 +24,13 @@ const WORDS = [
   ['Email', 'Checks that it looks like an email address'],
   ['Single choice', 'People pick one answer'],
   ['Multiple choice', 'People pick one or more answers'],
+  ['Phone number', 'Checks that it looks like a phone number'],
+  ['Web address', 'Only links that start with http or https'],
+  ['Number', 'A number, with an optional unit and limits'],
+  ['Yes or no', 'Two buttons, Yes and No'],
+  ['Dropdown', 'A list with a search box, for many options'],
+  ['Star rating', 'People give a number of stars'],
+  ['I agree', 'A box to tick, such as for the terms'],
 ] as const;
 
 describe('the Add question list (F-ADD-01)', () => {
@@ -35,11 +42,11 @@ describe('the Add question list (F-ADD-01)', () => {
     expect(getButton(view, 'Add question').getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('T-ADD-001: it is a list of five rows and each row is one button with a picture, a name and a help line', async () => {
+  it('T-ADD-001: it is a list of twelve rows and each row is one button with a picture, a name and a help line', async () => {
     const view = await open();
     await click(getButton(view, 'Add question'));
     const rows = items(view);
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(12);
     for (const [i, [name, help]] of WORDS.entries()) {
       const row = rows[i] as HTMLElement;
       const button = row.querySelector(':scope > button') as HTMLButtonElement;
