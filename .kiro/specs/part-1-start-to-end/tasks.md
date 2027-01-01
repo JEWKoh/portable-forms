@@ -77,3 +77,14 @@ Depends on: Batch 1.4
 | K-1.5.2 | fix | Fix what the e2e tests find | same | same |
 | K-1.5.3 | docs | README to the house standard, LIFECYCLE.md and PROGRESS.md | none | none |
 | K-1.5.4 | docs | Senior review of the Part, with three rules broken on purpose | all | none |
+
+## Batch 1.6: Fixes after review v3      Modules: core, server, web, docs
+
+Covers: F-FRM-04 R4..R5, F-QST-02 R2..R4, F-CND-01 R4
+Depends on: Batch 1.5
+
+| Task | Commit type | Description | F-IDs | T-IDs |
+|---|---|---|---|---|
+| K-1.6.1 | docs | Frozen names, option values and "none of" in SPEC, DECISIONS (D-21), openapi, specs and features | F-FRM-04, F-QST-02, F-CND-01 | none |
+| K-1.6.2 | test | Failing tests in the core for the four findings | F-FRM-04, F-QST-02, F-CND-01 | T-QST-010..012, T-CND-011 |
+| K-1.6.3 | fix | Core: frozenNames, option values, "none of" waits for an answer | same | same |

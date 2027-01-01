@@ -9,7 +9,7 @@ Feature: Answers
     Given the answers "first" and then "second" were sent
     When the designer opens the answers
     Then "second" is above "first"
-    And each value shows the question label and the text of the chosen option
+    And each value shows the question label and the label of the chosen option (answers hold its value)
 
   @F-ANS-01
   Scenario: Labels of an older version

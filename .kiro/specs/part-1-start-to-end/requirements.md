@@ -29,7 +29,8 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 - R1. WHEN the designer publishes a valid form THE system SHALL freeze it as version n+1, with the schema of its answers, and set the status to published.
 - R2. WHEN a later publish happens THE system SHALL keep every older version unchanged.
 - R3. IF any condition points to a missing question or to a question that does not come before it, or a question has no label, or a choice question has fewer than two options THEN THE system SHALL refuse and list each problem, returning E_VALIDATION.
-- R4. WHEN a question is published for the first time THE system SHALL fix its data name for ever.
+- R4. WHEN a question is published for the first time THE system SHALL fix its data name and its option values for ever, and record them in `frozenNames` of the form. The record is not part of the version's copy of the form.
+- R5. THE system SHALL give a name that was ever published to that question id only. IF a saved form uses a frozen name for another question, or a frozen question has another name, THEN THE system SHALL refuse it, returning E_VALIDATION.
 
 ### F-FRM-05: Close a form   (Part 1)
 
@@ -52,8 +53,9 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 ### F-QST-02: Edit a question   (Part 1)
 
 - R1. WHEN the designer changes the label, help text, required flag or options THE system SHALL store them and show them at once.
-- R2. WHILE a question has been published before THE system SHALL keep its data name.
-- R3. WHEN two questions make the same data name THE system SHALL add a number to the later one.
+- R2. WHILE a question has been published before THE system SHALL keep its data name. WHILE it has not been published, also when it was added after the form was published, THE system SHALL make its data name from the label again on each change.
+- R3. WHEN two questions make the same data name, or a name is frozen for another question (also a deleted one), THE system SHALL add a number to the later one.
+- R4. THE system SHALL give each option a value made from its label, unique in its question, that may start with a digit. It follows the label until the question is published, then it is frozen and never used again in that question, also after the option is deleted. Answers hold option values, conditions keep option ids.
 
 ### F-QST-03: Copy a question   (Part 1)
 
@@ -99,9 +101,10 @@ Refers to `SPEC.md` for scope, error codes and the order of checks. Screens are 
 
 ### F-CND-01: Show a question by condition   (Part 1)
 
-- R1. THE system SHALL let a question be shown always, or only when an earlier question is one of some values, none of some values, or given.
+- R1. THE system SHALL let a question be shown always, or only when an earlier question is one of some values, none of some values, or given. "None of some values" stays hidden until the earlier question has an answer.
 - R2. WHEN a condition is based on a text question THE system SHALL offer only "is given". WHEN based on a choice question THE system SHALL offer all three.
 - R3. IF a condition points to a question that is not earlier in the order THEN THE system SHALL count it as a problem (F-FRM-04 R3).
+- R4. WHILE the earlier question of a "none of" condition has no answer THE system SHALL keep the question hidden, in the fill page and in the answer schema.
 
 ### F-CND-02: Chains   (Part 1)
 

@@ -16,6 +16,7 @@ Feature: Questions that depend on earlier answers
       | is one of No        | Yes     | hidden |
       | is none of Yes      | No      | shown  |
       | is none of Yes      | Yes     | hidden |
+      | is none of Yes      | nothing | hidden |
       | is given            | Yes     | shown  |
       | is given            | nothing | hidden |
 

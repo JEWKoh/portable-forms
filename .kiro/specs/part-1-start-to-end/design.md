@@ -15,12 +15,13 @@ Dependencies point one way: web and server use core. Core uses only `@cfworker/j
 
 ## 2. Data
 
-Form document (`pf_forms`, see `openapi.yaml` schema `Form`): `formatVersion` (now 1), `id`, `revision`, `title`, `description`, `status`, `publishedVersion`, `root` (id of the top container), `items` (map by id: questions and containers).
+Form document (`pf_forms`, see `openapi.yaml` schema `Form`): `formatVersion` (now 1), `id`, `revision`, `title`, `description`, `status`, `publishedVersion`, `root` (id of the top container), `frozenNames` (owned by the store, see D-21), `items` (map by id: questions and containers).
 
-- A question: `id`, `kind: question`, `type`, `label`, `help`, `required`, `dataName`, `options` (each with a fixed id and a label), `condition` (`questionId`, `op`, `values`).
+- A question: `id`, `kind: question`, `type`, `label`, `help`, `required`, `dataName`, `options` (each with a fixed id, a label and a value made from the label), `condition` (`questionId`, `op`, `values`).
 - A container: `id`, `kind: container`, `children` (ordered ids). Part 1 has one container, the root.
 - "Earlier" means earlier in the order of the root container. A move changes only the list of ids.
-- Option values are option ids, not labels, so a label can change without breaking a condition.
+- Conditions keep option ids, so a label can change without breaking a condition. Answers hold option values (made from the label, frozen at publish, D-21), so they stay readable outside the program.
+- `frozenNames`: `{ [questionId]: { dataName, options?: { [optionId]: value } } }`, written by publishing and never inside a version's copy of the form.
 
 Version document (`pf_versions`): `formId`, `version`, `publishedAt`, a copy of the form, and the generated `answerSchema`. Answer document (`pf_answers`): `id`, `formId`, `version`, `submittedAt`, `values` keyed by data name.
 
@@ -125,6 +126,9 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-QST-001 | F-QST-01 | unit | empty form | add each of the five types | each added with a data name, and a sixth type is refused |
 | T-QST-002 | F-QST-02 | unit | a question | change label, help, required, options | stored, ids of options stay |
 | T-QST-003 | F-QST-02 | unit | two questions with the same label | add both | data names differ by a number |
+| T-QST-010 | F-QST-02 | unit | a form published once, a question added after | rename it, publish, rename again | the name follows the label until that publish, then stays |
+| T-QST-011 | F-QST-02 | unit | a published question "Mail", then deleted | add a question "Mail" | its data name is `mail_2` |
+| T-QST-012 | F-QST-02 | unit | options "18 or over", "Under 18" and a clash | derive values, publish, edit labels, delete and add | digit start allowed, unique, frozen, never reused |
 | T-QST-004 | F-QST-03 | unit | a question with options | copy | new ids, copy right after, no link from others |
 | T-QST-005 | F-QST-04 | unit | a question in a chain | delete | removed from children, dependants flagged |
 | T-QST-006 | F-QST-05 | unit | three questions | move one down, and the last one down | one id moved, second is refused |
@@ -144,6 +148,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-CND-006 | F-CND-05 | component | chain of three | open the editor | indents by level and the line words read as in UIUX.md |
 | T-CND-007 | F-CND-06 | unit | question with dependants | delete or move it | allowed, dependants listed |
 | T-CND-008 | F-CND-06 | e2e | broken condition | look at Publish, fix, look again | disabled with a problem list, then enabled |
+| T-CND-011 | F-CND-01 | unit | "is none of" on radio and checkboxes | no answer, then an answer | hidden, then by the rule; the schema agrees |
 | T-CND-009 | F-CND-07 | unit | a form with conditions | generate the schema and check answers | schema is draft 2020-12, valid and invalid answers are told apart |
 | T-CND-010 | F-CND-07 | unit | an answer with an object for text | check | E_VALIDATION, no throw |
 | T-FIL-001 | F-FIL-01 | e2e | published form | open the link, answer, send | thank-you text, one answer stored |

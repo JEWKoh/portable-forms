@@ -94,7 +94,7 @@ paths:
     put:
       tags: [forms]
       operationId: replaceForm
-      summary: Replace the working copy when the revision matches. The data name of a question of any published version cannot change, also after the question was removed and added again (E_VALIDATION).
+      summary: Replace the working copy when the revision matches. A name in `frozenNames` cannot change, also after the question was removed and added again (E_VALIDATION).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -361,10 +361,14 @@ components:
       additionalProperties: false
     Option:
       type: object
-      required: [id, label]
+      required: [id, label, value]
       properties:
         id: { $ref: '#/components/schemas/Id' }
         label: { type: string, minLength: 1, maxLength: 200 }
+        value:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9_]{0,63}$'
+          description: Made from the label, may start with a digit, unique in its question. Follows the label until the question is published, then frozen. Answers hold values.
       additionalProperties: false
     Question:
       type: object
@@ -408,6 +412,19 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         root: { $ref: '#/components/schemas/Id' }
+        frozenNames:
+          type: object
+          description: Owned by the store, written when the form is published, ignored when sent by a client, and not part of a version's copy of the form. A name that was ever published belongs to that question id for good.
+          additionalProperties:
+            type: object
+            required: [dataName]
+            properties:
+              dataName: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              options:
+                type: object
+                description: Option id to the frozen option value. Includes options that were deleted later.
+                additionalProperties: { type: string, pattern: '^[a-z0-9][a-z0-9_]{0,63}$' }
+            additionalProperties: false
         items:
           type: object
           description: All containers and questions by id. The item named by root is the top container.
@@ -456,7 +473,7 @@ components:
       additionalProperties: false
     AnswerValues:
       type: object
-      description: Keyed by the data name of each visible question. Text for text, email and radio. A list of option ids for checkboxes. Radio holds one option id.
+      description: Keyed by the data name of each visible question. Text for text, email and radio. A list of option values for checkboxes. Radio holds one option value, for example `18_or_over`.
       maxProperties: 100
       additionalProperties:
         oneOf:

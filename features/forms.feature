@@ -98,6 +98,18 @@ Feature: Forms
     Then the request is refused with code "E_VALIDATION"
     And the stored form keeps the data name "your_email"
 
+  @F-FRM-04
+  Scenario: A deleted question cannot return with another data name
+    Given a published question labelled "Your email" that was deleted
+    When a client saves a form where that question id is back with the data name "contact_address"
+    Then the request is refused with code "E_VALIDATION"
+
+  @F-FRM-04
+  Scenario: The frozen names are not part of a version
+    Given a published form
+    Then the stored form lists the frozen names
+    And the version holds a copy of the form without them
+
   @F-FRM-05
   Scenario: Close a published form
     Given a published form

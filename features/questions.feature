@@ -29,6 +29,29 @@ Feature: Questions and the editor
     Then the question shows "Main course" and is required
 
   @F-QST-02
+  Scenario: A question added after the first publish follows its label
+    Given a published form
+    And the designer adds a question labelled "Phone"
+    When the designer renames it to "Mobile phone"
+    Then its data name is "mobile_phone"
+    When the form is published
+    And the designer renames it to "Cell"
+    Then its data name is still "mobile_phone"
+
+  @F-QST-02
+  Scenario: A published name is not given again
+    Given a published question labelled "Mail" that is then deleted
+    When the designer adds a question labelled "Mail"
+    Then its data name is "mail_2"
+
+  @F-QST-02
+  Scenario: Options get values from their labels
+    Given a choice question with the options "18 or over" and "Under 18"
+    Then their values are "18_or_over" and "under_18"
+    When the question is published and the option "Under 18" is deleted and a new option "Under 18" is added
+    Then the new value is "under_18_2"
+
+  @F-QST-02
   Scenario: Equal labels get different data names
     When the designer adds two questions both labelled "Name"
     Then their data names are "name" and "name_2"
