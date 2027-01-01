@@ -34,6 +34,13 @@ describe('the table of inputs carries the words and the picture (F-ADD-02, D-39)
       ['dropdown', 'Dropdown', 'A list with a search box, for many options'],
       ['rating', 'Star rating', 'People give a number of stars'],
       ['agree', 'I agree', 'A box to tick, such as for the terms'],
+      ['slider', 'Slider', 'Drag along a scale, with a number box'],
+      ['rangeSlider', 'Range slider', 'Two values on one scale, a low and a high'],
+      ['date', 'Date', 'A day from a calendar, or typed'],
+      ['dateRange', 'Date range', 'A first day and a last day'],
+      ['time', 'Time', 'A time of day, such as 09:30'],
+      ['datetime', 'Date and time', 'A day and a time with its time zone'],
+      ['ranking', 'Ranking', 'People put the options in order'],
     ]);
     expect(kindName('radio')).toBe('Single choice');
     expect(kindName('checkboxes')).toBe('Multiple choice');
@@ -62,5 +69,18 @@ describe('the new rows of Part 3 (T-ADD-004)', () => {
     expect(rows.map((r) => r.type)).toEqual(simple);
     expect(new Set(KINDS.map((k) => k.name)).size).toBe(KINDS.length);
     for (const row of rows) expect(row.help.length, row.type).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('the other rows of Part 3 (T-ADD-004)', () => {
+  it('T-ADD-004: each of the other inputs has a picture, a name and one line of at most 60 characters', () => {
+    const more = ['slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking'];
+    const rows = KINDS.filter((k) => more.includes(k.type));
+    expect(rows.map((r) => r.type)).toEqual(more);
+    expect(KINDS).toHaveLength(19);
+    for (const row of rows) {
+      expect(row.help.length, row.type).toBeLessThanOrEqual(60);
+      expect(renderToStaticMarkup(<row.Icon />), row.type).toContain('<svg');
+    }
   });
 });

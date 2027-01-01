@@ -195,8 +195,8 @@ describe('T-TYP-007: the new type changes', () => {
     ['yesNo', undefined, ['Single choice', 'Dropdown']],
     ['phone', undefined, ['Short text']],
     ['email', undefined, ['Short text']],
-    ['number', undefined, ['Star rating']],
-    ['rating', undefined, ['Number']],
+    ['number', undefined, ['Star rating', 'Slider']],
+    ['rating', undefined, ['Number', 'Slider']],
   ] as const)('%s with %j can change to %j', async (type, options, expected) => {
     expect(await targets(build(type, options ? [...options] : undefined).form)).toEqual(expected);
     await cleanup();
