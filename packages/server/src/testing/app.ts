@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Form, Question, Store } from '@portable-forms/core';
 import { createMemoryStore } from '@portable-forms/core';
 import { createApp } from '../app.js';
+import type { StaticFiles } from '../files.js';
 import { defaultConfig, type ServerConfig } from '../config.js';
 
 export const ROOT = 'root-00001';
@@ -17,7 +18,7 @@ export interface TestApp {
   logs: string[];
 }
 
-export async function makeApp(over: { store?: Store; config?: Partial<ServerConfig>; now?: () => Date; step?: number } = {}): Promise<TestApp> {
+export async function makeApp(over: { store?: Store; config?: Partial<ServerConfig>; now?: () => Date; step?: number; files?: StaticFiles } = {}): Promise<TestApp> {
   const store = over.store ?? createMemoryStore();
   const logs: string[] = [];
   const app = createApp({
@@ -26,6 +27,7 @@ export async function makeApp(over: { store?: Store; config?: Partial<ServerConf
     logStream: { write: (line: string) => void logs.push(line) },
     ...(over.now ? { now: over.now } : {}),
     ...(over.step !== undefined ? { step: over.step } : {}),
+    ...(over.files ? { files: over.files } : {}),
   });
   await app.ready();
   return { app, store, logs };
@@ -93,4 +95,23 @@ export async function publish(app: FastifyInstance, id: string, revision: number
   const r = await call(app, 'POST', `/api/forms/${id}/publish`, { headers: ifMatch(revision) });
   if (r.status !== 200) throw new Error(`publish failed: ${r.status} ${r.text}`);
   return r.as<Form>();
+}
+
+/** A store that counts every call and can be told to fail, to show what reached the database. */
+export function spyStore(inner: Store, fail?: () => Error): { store: Store; calls: string[] } {
+  const calls: string[] = [];
+  const wrap =
+    <A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>) =>
+    (...args: A): Promise<R> => {
+      calls.push(name);
+      return fail ? Promise.reject(fail()) : fn(...args);
+    };
+  const store: Store = {
+    get: wrap('get', inner.get.bind(inner)),
+    create: wrap('create', inner.create.bind(inner)),
+    replace: wrap('replace', inner.replace.bind(inner)),
+    delete: wrap('delete', inner.delete.bind(inner)),
+    list: wrap('list', inner.list.bind(inner)),
+  };
+  return { store, calls };
 }
