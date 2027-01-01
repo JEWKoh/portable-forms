@@ -137,9 +137,9 @@ Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; num
 - F-SCN-03: WHEN a table is found THE review SHALL say "This table became 6 questions. Each cell is its own question." and the table heading becomes a Section title (D-59).
 - F-SCN-04: WHEN two neighbouring fields are labelled like a given name and a family name THE review SHALL suggest "Merge into one question: Name" as a "Please check" hint, because forms.md says one field for the whole name unless the parts are really needed. The designer decides, with the existing merge action.
 - F-SCN-05: Before publishing, the review page asks "Which question can go?". Every scanned question has Remove, and the page says that a question that is not needed is better removed than copied.
-- F-SUG-02 (extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor SHALL offer "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
+- F-SUG-02 (proposed, the owner may drop it, D-62; extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor offers "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
 
-Done when: every F-ID of Part 4 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
+Done when: every F-ID of Part 4 that the owner keeps (F-SUG-02 may be dropped) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
 
 ### Part 5: Long forms and wizards
 
@@ -349,7 +349,7 @@ Only the IDs from the forms guidance are listed now. The other IDs of Part 4 are
 | Area | F-IDs | Topic |
 |---|---|---|
 | SCN | F-SCN-01 to F-SCN-05 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go |
-| SUG | F-SUG-02 | The editor suggests "Let the browser fill this in" from the label |
+| SUG | F-SUG-02 (proposed) | The editor suggests "Let the browser fill this in" from the label |
 
 ## Requirement IDs of Part 5
 
