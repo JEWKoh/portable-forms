@@ -124,7 +124,7 @@ describe('editor: structure for screen readers', () => {
 describe('editor: editing after Publish', () => {
   const dataNameOf = async (backend: { getForm: (id: string) => Promise<Form> }, id: string, label: string): Promise<string | undefined> => {
     const stored = await backend.getForm(id);
-    return Object.values(stored.items).find((i) => i.kind === 'question' && i.label === label)?.dataName;
+    return Object.values(stored.items).flatMap((i) => (i.kind === 'question' && i.label === label ? [i.dataName] : []))[0];
   };
 
   it('T-DATA-001: after Publish, renaming a published question keeps its data name and the autosave is accepted', async () => {

@@ -114,6 +114,12 @@ describe('editor commands', () => {
     expect((again.items['q-000001'] as Question).dataName).toBe('full_name');
   });
 
+  it('T-QST-003: adding a question with an id that is already frozen gives it back its own frozen name', () => {
+    const form: Form = { ...emptyForm(), publishedVersion: 1, frozenNames: { 'q-000001': { dataName: 'mail' } } };
+    const added = must(addQuestion(form, { type: 'email', label: 'Mail', id: 'q-000001' }));
+    expect((added.form.items['q-000001'] as Question).dataName).toBe('mail');
+  });
+
   it('T-QST-004: a copy stands right after the original with new ids and no link from others', () => {
     const ids = counter('new');
     const base0 = must(addQuestion(emptyForm(), { type: 'checkboxes', id: 'q-000001', label: 'Toppings' }, ids)).form;

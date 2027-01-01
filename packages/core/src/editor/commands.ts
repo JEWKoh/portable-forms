@@ -81,7 +81,7 @@ export function addQuestion(form: Form, input: AddQuestionInput, ids: IdFn = new
   const id = input.id ?? ids();
   if (Object.hasOwn(form.items, id)) return fail('E_VALIDATION', id, 'unique', 'This id is already used.');
   const label = input.label?.trim() || DEFAULT_LABEL;
-  const question: Question = { id, kind: 'question', type: input.type, label, required: false, dataName: deriveDataName(label, usedNames(form)) };
+  const question: Question = { id, kind: 'question', type: input.type, label, required: false, dataName: deriveDataName(label, usedNames(form, id)) };
   if (isChoice(input.type)) question.options = withValues([1, 2].map((n) => ({ id: ids(), label: `Option ${n}` })), form.frozenNames?.[id]?.options);
   const inserted = insertAfter(form, question, input.afterId);
   return inserted.ok ? ok({ form: inserted.value, id }) : inserted;

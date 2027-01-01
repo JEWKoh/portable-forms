@@ -10,8 +10,8 @@ export interface EditorState {
   autosave: Autosave;
   /** Makes `next` the form. `key` names a field, so typing in it forms one step of Undo. */
   commit: (next: Form, key?: string) => void;
-  /** Takes a form from outside, for example the result of Publish, without a step of Undo. */
-  adopt: (next: Form) => void;
+  /** Takes a form from outside, for example the result of Publish, without a step of Undo. `resetHistory` drops the steps of Undo, because they hold names from before the form changed outside. */
+  adopt: (next: Form, resetHistory?: boolean) => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -70,7 +70,12 @@ export function useEditor(initial: Form, save: (form: Form, revision: number) =>
     [endRun, set],
   );
 
-  const adopt = useCallback((next: Form): void => {
+  const adopt = useCallback((next: Form, resetHistory = false): void => {
+    if (resetHistory) {
+      clearTimeout(timer.current);
+      run.current = undefined;
+      history.current = new History();
+    }
     formRef.current = next;
     setForm(next);
   }, []);

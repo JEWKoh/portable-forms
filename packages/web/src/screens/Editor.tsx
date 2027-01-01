@@ -204,7 +204,9 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
       const local = formRef.current;
       const next: Form = { ...local, status: done.status };
       if (done.publishedVersion !== undefined) next.publishedVersion = done.publishedVersion;
-      editor.adopt(next);
+      // The store owns frozenNames. The commands need them here, and Undo must not bring back a name from before Publish.
+      if (done.frozenNames !== undefined) next.frozenNames = done.frozenNames;
+      editor.adopt(next, what === 'publish');
       autosave.reset(done.revision);
       if (local !== sent) autosave.changed(local);
     } catch (error) {
