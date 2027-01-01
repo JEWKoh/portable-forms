@@ -190,3 +190,18 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: `closesAt` and `maxAnswers` are read from the live form at the time of each answer, like `status`, and are not part of the copy inside a version. A change needs no new publish. One core function, `answerGate`, decides from the form, the time and the count, for the server and the device. The count is read again after the write. An answer that took a place over the limit is deleted and refused with E_LIMIT, the same way a form deleted in between is handled. The limit is at most 10,000, so a count reads at most 10 pages. A stored answer sent again is returned before the gate.
 - Options: freezing both into the version (a designer who sees too many answers would have to publish again and start a new version); a counter in the form document (two writers on the form revision for every answer); a unique index on a place number (different in each store, so it would break the contract).
 - Why: correctness. Cost: a tiny window where two answers arrive together, closed by the second count.
+
+### D-33: Copy and import reach the history through one query on the create route
+- Decided: `POST /api/forms` takes an optional `kind`. `?kind=copy&from=<form id>` writes the first history entry "Copied from <title of that form>", or neutral words when that form is gone. `?kind=import` writes "Opened from a file". Any other query, a repeated value, or `from` without `copy` is E_BAD_REQUEST and nothing is stored. The device backend takes the same argument (`createForm(form, origin)`). The form body is unchanged.
+- Options: a field in the form (it would be stored and exported); two new routes (more surface for one word in an entry); the client writing the entry itself (the server is the only writer of history, D-26).
+- Why: correctness and smaller change. `openapi.yaml`, the server, both backends and the contract test changed together. This fills the gap that D-25 left open: the kinds `copy` and `import` had no way to arrive.
+
+### D-34: The last place of the answer limit is decided by counting older answers
+- Decided: after an answer is stored, `answerPlace` counts the answers that came before it. When there are already `maxAnswers` of them, the answer deletes itself and the reply is E_LIMIT. Two answers that arrive together for the last place end with one stored and one refused, also when both count at the same moment. This replaces the wording "the count is read again after the write, and the answer above the limit is deleted" in D-32. The rest of D-32 stands.
+- Options: counting all answers after the write (two writers can both see the total over the limit and both delete themselves); a unique place number in the store (different in each store, so the contract would break).
+- Why: correctness. A test sends 3 answers for the last place at once, 5 rounds, on the server and on the device.
+
+### D-35: The editor has its own controls for sections
+- Decided: the list has Add section and, for each section, Edit (rename, Delete section which keeps the questions, Delete section and its questions after a count is shown), and Up, Down and Move like a question. Open and closed sections and the section being edited are state of the screen and are not in the form, so they change no revision and no history entry.
+- Options: only open and close, and sections made by import (a designer could not make a section in the editor); a separate screen for sections (one more place to keep in step with the list).
+- Why: correctness of the journey. Part 2 promises sections, and nothing else in the list could make one.

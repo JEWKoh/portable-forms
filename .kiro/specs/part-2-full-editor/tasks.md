@@ -71,9 +71,11 @@ Depends on: Batch 2.3
 
 | Task | Commit type | Description | F-IDs | T-IDs |
 |---|---|---|---|---|
-| K-2.4.1 | test | Playwright journeys J-11 to J-17, focus loop, axe on new screens, 720 px and focus rings | all | T-MOV-*, T-HIS-008, T-RST-004, T-IMP-006, T-CSV-006, T-QRC-002, T-CLS-005, T-FOC-002, T-A11Y-002, T-TEC-10, T-TEC-17 |
+| K-2.4.1 | test | Playwright journeys J-11 to J-17, focus loop, axe on new screens, 720 px and focus rings | all | T-MOV-007..010, T-SCT-005, T-SCT-006, T-CPY-002, T-TYP-005, T-TYP-006, T-HIS-008, T-RST-004, T-IMP-006..008, T-CSV-006, T-QRC-002, T-CLS-005, T-CLS-007, T-FOC-002, T-FOC-003, T-LAY-003, T-LAY-004, T-A11Y-002, T-TEC-10, T-TEC-17 |
 | K-2.4.2 | fix | Repairs that the first green run of these tests needs | as found | as found |
 | K-2.4.3 | docs | `review.md` of Part 2, rules broken on purpose, LIFECYCLE.md, PROGRESS.md, this file | none | none |
+
+K-2.4.1 and K-2.4.3 are written. The specs of K-2.4.1 were not run here (no browser can be installed), so K-2.4.2 waits for the first CI run of this branch. The result is kept in PROGRESS.md.
 
 ## Rules that hold in every batch
 

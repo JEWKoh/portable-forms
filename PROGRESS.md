@@ -3,22 +3,22 @@
 | Field | Value |
 |---|---|
 | Updated | 2027-01-01 |
-| Done | Part 1 merged (CI run 53130212022 green). Part 2 batch 2.0: review of Part 1, requirements, design, tasks, scenarios, openapi, UIUX, DECISIONS D-22 to D-32, SECURITY, one Critical fix |
-| Now | Part 2 on branch part-2-full-editor. Documents and the review fix are done, no Part 2 feature code exists yet. Next batch is 2.1 Core |
+| Done | Part 2 batches 2.1 to 2.4 are written: format 2, sections, move, type change, history, restore, import and export, CSV, QR code, closing date and answer limit, e2e specs, review.md with rules broken on purpose |
+| Now | Part 2 on branch part-2-full-editor waits for the CI run of this branch (e2e and db-tests jobs). Repairs that the run needs are batch 2.4 task K-2.4.2. Then the pull request can be merged |
 | Branch | part-2-full-editor |
-| Next | Batch 2.1 core (format 2, move, type change, history, import, CSV, answer gate), then server and device, web, end to end |
-| Verified | Typecheck, lint, 458 tests passed and 51 skipped, both check scripts at dfc6818. Later commits change documents only |
-| Not run | Playwright (browsers cannot be downloaded here), PostgreSQL and MongoDB tests (no database can start here), CI of this branch, the iPhone check of the Pages address |
+| Next | Part 3: all other inputs (and more rows in the type change table) |
+| Verified | Typecheck, lint, both builds, 906 tests passed and 60 skipped, audit (no high), both check scripts at a332aa4. Later commits change documents only |
+| Not run | Playwright specs of batch 2.4 (no browser, one install try failed), PostgreSQL and MongoDB tests (migration 0002, T-TEC-10 to T-TEC-12), CI of this branch, drag with a finger, QR code with a camera, the iPhone check |
 | Blocked by | none |
 
 ## Open findings
 
-- Required: layout at 720 px and focus rings are unchecked in a real browser (batch 2.4). Axe and the 44 px buttons passed in CI for Part 1
-- Optional: no migration of data stored before D-21 (Part 1 was unreleased). Recreate such forms and answers
-- Optional: answers are not queued for automatic sending when the connection returns
-- Optional: the rate limit counts per client address, so one proxy means one shared counter
-- Optional: two publishes at the same revision can overwrite `publishedAt` of the version, see `.kiro/specs/part-2-full-editor/previous-review.md`
-- Optional: `GET /api/forms` reads all answers of each listed form to count them (250 store calls for 25 forms of 10,000 answers)
-- Optional: `device.ts` repeats the order of steps of the server routes. Part 2 puts history and the answer gate in core for both
-- Nit: `Editor.tsx` has 425 lines. It is split first in batch 2.3 (K-2.3.1)
-- Optional: three smaller Part 1 items (CSS tests guard rules only, T-E2E-07 needs two undos, one shared dist folder) are in `.kiro/specs/part-1-start-to-end/review.md`
+- Required: layout at 720 px (T-LAY-003), focus rings (T-FOC-003) and axe on the screens of Part 2 (T-A11Y-002) have e2e specs that were never run in a browser. Close when the CI e2e job is green, and fix what it finds
+- Optional: drag with a finger (hold of 400 ms) has a jsdom test only. The Move and Up and Down buttons do the same
+- Optional: "Show more" of the history and the web half of T-PERF-002 (redraws with sections) have no test in a browser or at scale
+- Optional: the CSV is built in browser memory from all pages of answers. Only the limit of 10,000 answers bounds it
+- Optional: two publishes at the same revision can overwrite `publishedAt` of the version (`previous-review.md`)
+- Optional: `GET /api/forms` reads all answers of each listed form to count them
+- Optional: `device.ts` repeats the order of steps of the server routes
+- Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
+- Nit: `useCommands.ts` holds moves, sections, copy and settings. Split it when Part 3 adds a fourth kind of command
