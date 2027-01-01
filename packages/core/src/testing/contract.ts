@@ -6,7 +6,7 @@ const COLLECTIONS: Collection[] = ['forms', 'versions', 'answers'];
 /**
  * The one contract every store must pass (D-05, F-STO-03): memory, browser storage, PostgreSQL, MongoDB.
  * `makeStore` returns an empty store that nothing else uses. Each test calls it again.
- * Test names carry T-STO-003 (the contract) and T-DATA-001 (order and exactness of ids).
+ * Test names carry T-STO-003 (the contract), T-STO-009 (nested frozenNames) and T-DATA-001 (order and exactness of ids).
  */
 export function storeContract(makeStore: () => Store | Promise<Store>, name = 'store'): void {
   describe(`${name} follows the store contract`, () => {
@@ -90,7 +90,7 @@ export function storeContract(makeStore: () => Store | Promise<Store>, name = 's
       expect((await store.get('forms', 'form-000001'))?.doc).toEqual(doc);
     });
 
-    it('T-STO-003: a form with frozenNames keeps the nested maps of ids and option values through create and replace (D-21)', async () => {
+    it('T-STO-009: a form with frozenNames keeps the nested maps of ids and option values through create and replace (D-21)', async () => {
       const store = await makeStore();
       const frozen = { 'q-000001': { dataName: 'age', options: { 'o-000001': '18_or_over', 'o-000002': 'under_18' } }, 'q-000002': { dataName: 'mail' } };
       await store.create('forms', { id: 'form-000001', doc: { title: 'One', frozenNames: frozen } });

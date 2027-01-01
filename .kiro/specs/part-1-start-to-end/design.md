@@ -170,6 +170,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-STO-006 | F-STO-05 | API | database on step 0 | start the server | refuses with a plain message |
 | T-STO-007 | F-STO-05 | contract | empty database | run migrate twice | step reached, second run changes nothing |
 | T-STO-008 | F-STO-06 | manual | merge to main | open the Pages address on an iPhone | the app opens. Result recorded in PROGRESS.md |
+| T-STO-009 | F-STO-03 | contract | each store | form with nested `frozenNames`, create and replace | maps come back as stored |
 
 ### Technical tests
 
