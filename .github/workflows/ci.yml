@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,11 +75,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, webkit]
-        size: [phone, desktop]
+    # One job runs all four Playwright projects (chromium and webkit, phone and desktop).
     # The restart tests (T-TEC-01, T-TEC-02) run once, in chromium-desktop, against this database.
     services:
       postgres:
@@ -105,13 +101,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
-      - run: npm run e2e --workspace e2e -- --project=${{ matrix.browser }}-${{ matrix.size }}
+      - run: npm run e2e --workspace e2e -- --project=chromium-phone --project=chromium-desktop --project=webkit-phone --project=webkit-desktop
 
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, db-tests, e2e]
+    needs: [test, db-tests, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read

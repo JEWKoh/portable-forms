@@ -32,6 +32,7 @@ The smallest version that works from start to end.
 - Each option has a value made from its label (`18 or over` becomes `18_or_over`, it may start with a digit). The value follows the label until the question has been published, then it is frozen and never used again in that question, also after the option is deleted. Answers hold values. Conditions keep option ids.
 - In the editor a conditional question is indented and a line ties it to the question above, in words such as: If "Did you enjoy it?" is No. Deleting or moving the earlier question is allowed. The editor says what is affected, and publishing waits until it is corrected.
 - Fill page: one long page, opened by a link. All mistakes show at once, each beside its question. Nothing typed is lost after a mistake, a reload or a lost connection.
+- Versions: publishing saves a numbered copy of the form that never changes. An old answer keeps the version it was given for, and whoever began a form with version 1 finishes it with version 1. Changes to the form reach the link only after publishing again. Part 1 has no edit history, only the published versions.
 - Answers are listed newest first, with labels. One answer can be deleted.
 - Two ways to run: with the server and a database, or on the device only, where forms and answers stay in the browser. The second is published on GitHub Pages after a merge to main, so that it opens on an iPhone.
 
@@ -43,6 +44,12 @@ Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, 
 - Drag and drop. Holding a question shrinks the form to short rows, so that a long form fits on a phone. The question lands with a short movement, and an Undo button appears.
 - Pick up and place without dragging: tap Move, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command.
 - Change the input type, only between types that fit: dropdown, radio and yes/no change into each other (yes/no needs exactly two options). Choose one and choose several keep the options. Going back drops limits on the number of choices, after a notice. Short text and message box change into each other. Email and phone can become short text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first. Types from Part 3 join then.
+- History of edits for every form. Every saved change is kept with when it happened and, in words, what changed, such as "2 questions added, 1 moved". Changes without a pause of 10 minutes become one entry, and publishing always closes an entry. Published versions stand in the same list with their number.
+- From the history: look at an older state as a working form, compare it with the current one (added, removed, changed, moved), and restore it. Restoring adds a new entry and never removes one. It changes only the draft, until the form is published again. Published versions, their answers and the frozen names stay as they are. Undo stays separate from history.
+- Limits of the history: all published versions and the last 50 other entries of a form are kept, and the screen says so. Deleting a form deletes its history. There is no login, so the history does not say who made a change.
+- Storage of the history: its own table or collection, `pf_history`, added by a new numbered database step. Forms made with Part 1 still open and start with an empty history. It works the same in the on-device version.
+- A working form from JSON: the form page is one component that needs only the JSON of a form and gives back the answers. It knows no editor, server or database. The preview, the fill page, the history view and the import all use it.
+- Save a form as a JSON file, and open a JSON file as a new draft with a preview. A wrong file is refused with the place and the reason. An older format is converted and a newer one is refused. Text in the file is only ever shown as text.
 - QR code of the link, CSV export of the answers (safe against formulas in spreadsheets), a closing date, a limit on the number of answers.
 
 ### Part 3: All other inputs without files
@@ -81,7 +88,7 @@ Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, 
 
 ## Checks on every pull request
 
-One workflow, on pull requests and on main: types, lint, all tests with the databases, end-to-end tests in Chromium and WebKit at phone and desktop size with axe, `npm audit`, and the two scripts in `scripts/`. Nothing more. Lifecycle rows that are left out stay "open" with the reason.
+One workflow, on pull requests and on main, with three checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`), `db-tests` (all tests with PostgreSQL and MongoDB) and `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size). A fourth job, `pages`, publishes the on-device version from main only. Nothing more. Lifecycle rows that are left out stay "open" with the reason.
 
 ## Rules for everything
 
@@ -140,5 +147,5 @@ The order of checks on a request: host and origin, size, content type, rate, JSO
 ## Known limitations of Part 1
 
 - No login. The server answers this computer only, unless opened on purpose (D-14).
-- Device mode keeps data in one browser. Clearing site data deletes it. There is no export in Part 1.
+- Device mode keeps data in one browser. Clearing site data deletes it. There is no export of forms in Part 1 (JSON file save and open come in Part 2).
 - The editor has no drag and drop and no type change (Part 2).

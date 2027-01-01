@@ -4,17 +4,15 @@
 |---|---|
 | Updated | 2027-01-01 |
 | Done | Part 1 code: core, server with PostgreSQL and MongoDB stores, web in server and device mode, 96 Playwright tests, README, senior review, fixes for review v1, v2 and v3 |
-| Now | Part 1 waits for the first green db-tests job and a webkit e2e run |
+| Now | Part 1 is green in CI at 7932a53. The CI job names changed to test, db-tests and e2e (one job, four Playwright projects), and SPEC.md describes versions and the Part 2 history. Waiting for the first CI run of these changes |
 | Branch | part-1-start-to-end, PR #1 https://github.com/JEWKoh/portable-forms/pull/1 |
 | Next | Part 2 full editor (first review Part 1 on five axes) |
-| Verified | 13d78e8 on Node 24: typecheck, lint, build, npm test (450 passed, 51 skipped), npm audit 0 vulnerabilities, both check scripts. Playwright was last run at 9fbef60 (chromium phone and desktop: 44 passed, 4 skipped, restart, no PF_TEST_POSTGRES_URL) and not rerun for 13d78e8 |
-| Not run | PostgreSQL and MongoDB tests (51 skipped), webkit e2e, restart e2e, CI itself, Node 26, T-STO-008 on an iPhone |
+| Verified | CI at 7932a53 was green: check (now test), db-tests with PostgreSQL and MongoDB, e2e in chromium and webkit, phone and desktop. Later commits change documents and ci.yml only |
+| Not run | The renamed jobs (test, e2e as one job) in CI, Node 26, T-STO-008 on an iPhone, layout at 720 px and focus rings in a real browser |
 | Blocked by | none |
 
 ## Open findings
 
-- Required: the e2e tests ran in chromium only (headless shell, locally). The first green e2e job with webkit is needed before merge
-- Required: PostgreSQL and MongoDB stores never ran. The first green db-tests job is needed before merge
 - Required: layout at 720 px and focus rings are unchecked in a real browser. Axe and the 44 px move buttons passed in chromium
 - Optional: no migration of data stored before D-21 (Part 1 is unreleased), see D-21. Recreate such forms and answers
 - Optional: the CSS tests in styles.test.ts only guard the rules. The phone layout is checked by the chromium e2e run

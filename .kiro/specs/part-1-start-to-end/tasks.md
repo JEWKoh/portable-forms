@@ -15,7 +15,7 @@ Depends on: none
 | K-1.1.4 | docs | requirements, design and tasks of Part 1 | all | all planned |
 | K-1.1.5 | docs | Gherkin scenarios, one file per area | all | none |
 | K-1.1.6 | chore | Workspaces, TypeScript, ESLint, Vitest, one trivial test per package | none | none |
-| K-1.1.7 | ci | One workflow: check, db-tests, e2e, pages | NF-SUP-01, F-STO-06 | T-SUP-001 |
+| K-1.1.7 | ci | One workflow: test, db-tests, e2e, pages | NF-SUP-01, F-STO-06 | T-SUP-001 |
 | K-1.1.8 | docs | LIFECYCLE.md and PROGRESS.md | none | none |
 
 ## Batch 1.2: Core      Modules: core
