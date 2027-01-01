@@ -88,14 +88,14 @@ describe('closing date and answer limit in the editor (F-CLS-03 R1)', () => {
   });
 
   it('T-CLS-002: the settings work on a published form and take effect without publishing again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const form = lunch();
     const { view, backend } = await openEditor(form);
     await click(getButton(view, 'Publish'));
     await settle();
     await click(getButton(view, 'Closing and limit'));
     await typeInto(getByLabel(panel(view), 'Largest number of answers'), '1');
-    await click(getButton(view, 'Publish changes').closest('div')?.querySelector('button.primary') as HTMLElement);
-    await settle();
+    await savedOrder(backend, form.id);
     await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { name: 'Sam' } });
     await expect(backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { name: 'Ana' } })).rejects.toMatchObject({ code: 'E_LIMIT' });
   });
