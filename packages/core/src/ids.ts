@@ -1,5 +1,8 @@
-/** The id pattern of openapi.yaml (schema Id). */
-export const ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+/**
+ * The id pattern of openapi.yaml (schema Id). An id never starts with two underscores, so it cannot be `__proto__`
+ * or another name that an object treats in a special way when it is used as a key.
+ */
+export const ID_PATTERN = /^(?!__)[A-Za-z0-9_-]{8,64}$/;
 
 interface CryptoLike {
   randomUUID?: () => string;

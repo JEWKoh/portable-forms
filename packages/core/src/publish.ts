@@ -15,7 +15,8 @@ function freezeNames(form: Form): Record<string, FrozenName> {
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
     if (!q) continue;
-    const entry: FrozenName = frozen[id] ?? { dataName: q.dataName };
+    // An own key only: an id such as `toString` must not find a function of Object.prototype.
+    const entry: FrozenName = (Object.hasOwn(frozen, id) ? frozen[id] : undefined) ?? { dataName: q.dataName };
     if (q.options) {
       const options = { ...entry.options };
       for (const o of q.options) options[o.id] ??= o.value;

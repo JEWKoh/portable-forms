@@ -60,6 +60,7 @@ export function validateForm(form: unknown): Problem[] {
   const owners = new Map<string, number>();
   const names = new Set<string>();
   for (const [key, item] of Object.entries(items)) {
+    if (!ID_PATTERN.test(key)) add(key, 'pattern', 'The id of an item must be 8 to 64 letters, digits, - or _, and must not start with two underscores.');
     if (!isRecord(item)) {
       add(key, 'type', 'An item must be an object.');
       continue;
