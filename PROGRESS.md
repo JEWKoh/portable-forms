@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-04 |
-| Done | Part 3 complete, 20 inputs in core, server, web and device. Batch 3.6 added the phone with a searchable country (libphonenumber-js, stored as +E164) and the address (Singapore or any country) |
+| Updated | 2027-01-05 |
+| Done | Part 3 complete, 20 inputs in core, server, web and device. Phone with a searchable country and the address came in 3.6. F-QST-09 (D-53): a mistake shows when a field is left, Back waits for a complete question |
 | Now | Part 3 is complete on this branch. Waiting for review and CI |
 | Branch | part-3a-simple-inputs (holds all of Part 3, name kept on purpose) |
 | Next | Part 4 |
-| Verified | At 8f7cf38: `npm run check` green (1947 passed, 60 skipped). e2e Chromium, both modes, 173 passed, 1 skipped, axe included. Phone length check and address all-or-nothing broken on purpose, tests failed. Web size in D-51 |
-| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime), WebKit, restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
+| Verified | F-QST-09: `npm run check` green (1956 passed, 60 skipped). e2e Chromium phone and desktop all passed, T-QST-015 to 020 included. Ghost block made static on purpose, T-QST-020 failed. Earlier at 8f7cf38: e2e 173 passed, 1 skipped |
+| Not run | CI on the new commits, PostgreSQL and MongoDB tests (no container runtime), WebKit, restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
 ## Open findings
