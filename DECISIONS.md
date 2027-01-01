@@ -324,3 +324,23 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: forms.md says the sources disagree: NN/g marks every required field, GOV.UK marks the optional ones with the word. Its own rule (ours) is to mark the smaller group, always with a word, the same in the whole form. The fill page already marks a required question with the word `(required)` (`packages/web/src/formpage/Field.tsx`) and the optional parts of an address with `optional` in their label. That stays, and new screens from Part 4 on use the same words. The choice is looked at again in the UI and UX step.
 - Options: mark only the optional questions (changes every built fill page and its tests); a star only (fails the word rule); mark both groups (noise); mark the smaller group for each form (the same form would change its marking when the designer changes the questions).
 - Why: smaller change and consistency, and the sources disagree. Cost: a form with few required questions marks more than needed. The review question "which question can go" is the better cure.
+
+### D-59: A table on paper becomes one Section with a short text question for each cell
+- Decided: a table found in a scan becomes a Section with the table heading as its title, and each cell is its own short text question. The review says how many questions it made.
+- Options: a repeating list input where entries are added (forms.md names it as the fitting form, but it needs a new input, a format change and a Part of its own); one message box for the whole table (loses the columns); each cell a question (chosen).
+- Why: smaller change, because the plan already maps a cell to short text. Cost: a wide table gives many questions, and the review shows the count. A repeating list stays a possible later input.
+
+### D-60: Text for office use is not turned into questions
+- Decided: text such as "for office use", "official use" or "internal use" and the boxes under it are listed under "Not used" with the reason "For office use: another person fills this on paper".
+- Options: turn it into a Stage for another person (the project has no owners of Stages, and Stages are completed by the same person, D-54); turn it into questions and let the designer delete them; list it under "Not used" (chosen).
+- Why: correctness, because the person who fills in would be asked what only the office knows. Cost: a form that really needs an office stage must add it by hand after Part 5.
+
+### D-61: A scan marks a question as required only when the paper says so
+- Decided: a star or the word "required" or "mandatory" near the label sets required, marked "Please check". Other questions are not required. The review shows how many questions are required.
+- Options: all required, because paper forms usually expect everything (blocks people who lack an answer); none required (loses the rule of the paper); the star or word of the paper sets it and the review shows the count (chosen).
+- Why: correctness, and the designer sees the decision. Cost: a star that is far from its label is missed, so the count line and the mark "Please check" are the safety.
+
+### D-62: The designer may set what the browser fills in, suggested from the label
+- Decided: a label such as "Name", "Email", "Phone", "Address" or "Birthday" makes the editor offer "Let the browser fill this in" for short text, with one purpose of WCAG 2.2 1.3.5. It is an optional setting of the question in format 3, additive as D-22 and D-49. Phone and address keep the tokens they have. The designer decides.
+- Options: no setting (leaves "Name" and "Birthday" without autofill, against WCAG 2.2 1.3.5 for fields about the person); set it automatically from the label (a guess that the designer cannot see or undo); a setting suggested from the label (chosen); only for the scan (rejected, because the editor needs it as well).
+- Why: correctness and accessibility. Cost: one optional field in format 3 and a list of tokens to keep. The setting is new work for Part 4 that the owner may drop.

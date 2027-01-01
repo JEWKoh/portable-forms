@@ -130,6 +130,17 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 - Python with OpenCV runs only in GitHub Actions, started by hand, to tune and measure the rules.
 - Test forms of our own, each as PDF and as an image, a good photo and a poor photo: one page without sections, one page with sections and letter boxes, a long one of four pages with tables, and one with three stages. They are saved in the repository with the list of fields each should give. No forms of other organisations. The accuracy is measured on them, and the real numbers are published, poor ones too.
 
+Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; numbers replace this line when the test forms give some):
+
+- F-SCN-01: WHEN the scan review shows a question THE page SHALL show what the paper left unsaid: one answer or several (from the shape), required or not, and the format (the input). It also shows a line such as "3 of 12 questions are required". A question is required only when the paper says so with a star or the word "required" or "mandatory" near its label (own rule, marked "Please check"). Otherwise it is not required (D-61).
+- F-SCN-02: Text that says "for office use", "official use" or "internal use" (own list of words) and the boxes under it SHALL NOT become questions for the person who fills in. They are listed under "Not used" with the reason "For office use: another person fills this on paper" (D-60).
+- F-SCN-03: WHEN a table is found THE review SHALL say "This table became 6 questions. Each cell is its own question." and the table heading becomes a Section title (D-59).
+- F-SCN-04: WHEN two neighbouring fields are labelled like a given name and a family name THE review SHALL suggest "Merge into one question: Name" as a "Please check" hint, because forms.md says one field for the whole name unless the parts are really needed. The designer decides, with the existing merge action.
+- F-SCN-05: Before publishing, the review page asks "Which question can go?". Every scanned question has Remove, and the page says that a question that is not needed is better removed than copied.
+- F-SUG-02 (extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor SHALL offer "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
+
+Done when: every F-ID of Part 4 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
+
 ### Part 5: Long forms and wizards
 
 Words, used the same way in every document:
@@ -314,6 +325,15 @@ The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
 | OVW | F-OVW-01 | Overview of the answers per question |
 | CND, HIS, IMP, CSV | F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 | Conditions, history words, JSON file and CSV for the new inputs |
 | ATK | F-ATK-01 | Attack tests T-SEC-010 and T-SEC-011 for every new input |
+
+## Requirement IDs of Part 4
+
+Only the IDs from the forms guidance are listed now. The other IDs of Part 4 are added when its requirements file is written. Numbers are never reused.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| SCN | F-SCN-01 to F-SCN-05 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go |
+| SUG | F-SUG-02 | The editor suggests "Let the browser fill this in" from the label |
 
 ## Requirement IDs of Part 5
 

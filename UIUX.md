@@ -107,6 +107,7 @@ On a phone a row keeps the number and the label on one line of their own, and a 
 Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
 
 - Required or optional (D-58): a required question shows the word `(required)` beside its label, as the fill page does today. It is never only a star or a colour, and it is the same in the whole form. A part of a group that is optional says `optional` in its label, as the address does.
+- Scan review (Part 4): it is an edit screen with few fields, so a field is checked when it is left and only fields that were visited, as in D-53. The marks "Please check" stay visible with words and not only colour. The page says how many marks are left.
 
 ## Colour and type
 
