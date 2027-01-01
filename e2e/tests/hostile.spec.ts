@@ -12,6 +12,8 @@ const HOSTILE = [
   '{"$gt":""} ${7*7} {{7*7}}',
 ] as const;
 const [SCRIPT, IMAGE, SVG, LINK, SQL, OPERATOR] = HOSTILE;
+/** An operator and a template within the fixed most of 20 characters of a postal code of another country (D-52). */
+const SHORT_OPERATOR = '{"$gt":""} ${7*7}';
 
 /** Nothing ran, and no text became an element. */
 async function nothingRan(page: Page, where: string): Promise<void> {
@@ -116,18 +118,18 @@ test('T-SEC-010 T-ADR-001: text that looks like code stays text in an address of
   await home.getByLabel('Unit number, optional').fill(SQL);
   await home.getByLabel('Building name, optional').fill(LINK);
   await home.getByLabel('Block or house number and street').fill(SCRIPT);
-  await home.getByLabel('Postal code').fill(OPERATOR);
+  await home.getByLabel('Postal code').fill(SHORT_OPERATOR);
   await home.getByLabel('Country').fill('Malaysia');
   await home.getByLabel('Country').press('Enter');
   await expect(home.getByLabel('Address', { exact: true })).toHaveValue(SCRIPT);
-  await expect(home.getByLabel('Postal code, optional')).toHaveValue(OPERATOR);
+  await expect(home.getByLabel('Postal code, optional')).toHaveValue(SHORT_OPERATOR);
   await nothingRan(page, 'form page');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   await page.goto(editor);
   await page.getByRole('link', { name: 'Responses' }).click();
   await expect(page.locator('ol.answers > li')).toHaveCount(1);
-  expect(await page.locator('ol.answers dd').allTextContents()).toEqual([`${SCRIPT}\n${OPERATOR}\nMalaysia`]);
+  expect(await page.locator('ol.answers dd').allTextContents()).toEqual([`${SCRIPT}\n${SHORT_OPERATOR}\nMalaysia`]);
   await nothingRan(page, 'responses');
   expect(dialogs, 'no dialog opened').toEqual([]);
 });

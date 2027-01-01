@@ -24,7 +24,8 @@ test('T-ADD-003: the Add question list shows twenty rows with picture, name and 
   await expect(group).toBeVisible();
   await expect(group.locator('li')).toHaveCount(20);
   for (const [name, help] of WORDS) {
-    const row = group.locator('li', { hasText: help });
+    // The help line must match exactly: 'With country' is also the start of 'With country code'.
+    const row = group.locator('li').filter({ has: page.getByText(help, { exact: true }) });
     await expect(row.getByRole('button', { name: `${name} ${help}`, exact: true })).toBeVisible();
     await expect(row.locator('.kind-name')).toHaveText(name);
     await expect(row.locator('.kind-help')).toHaveText(help);
