@@ -135,3 +135,17 @@ export async function settle(): Promise<void> {
 export function optionTexts(el: HTMLElement): string[] {
   return el instanceof HTMLSelectElement ? [...el.options].map(text) : [];
 }
+
+/** A key press on an element, as the keyboard sends it (a keydown that bubbles). */
+export async function press(el: Element | Document, key: string): Promise<void> {
+  await inAct(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  });
+}
+
+/** A pointer event with a place on the screen. */
+export async function pointer(el: Element | Document, type: string, init: { pointerType?: string; x?: number; y?: number } = {}): Promise<void> {
+  await inAct(() => {
+    el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: init.pointerType ?? 'mouse', clientX: init.x ?? 0, clientY: init.y ?? 0, button: 0 }));
+  });
+}

@@ -56,12 +56,14 @@ export function survey(): Built {
   ]);
 }
 
-/** The questions with these labels go into new sections, in order, each with its title. The other questions stay in the top container. */
-export function sectioned(built: Built, sections: { title?: string; labels: string[] }[], idPrefix = 'sec'): Form {
+/** The questions with these labels go into new sections, in order, each with its title. The other questions stay in the top container. A section goes after the question named in `after`, else at the end. */
+export function sectioned(built: Built, sections: { title?: string; labels: string[]; after?: string }[], idPrefix = 'sec'): Form {
   const next = counter(idPrefix);
   let form = built.form;
   for (const section of sections) {
-    const added = must(addSection(form, section.title === undefined ? { id: next() } : { id: next(), title: section.title }));
+    const afterId = section.after === undefined ? undefined : built.ids[section.after];
+    const base = section.title === undefined ? { id: next() } : { id: next(), title: section.title };
+    const added = must(addSection(form, afterId === undefined ? base : { ...base, afterId }));
     form = added.form;
     for (const [index, label] of section.labels.entries()) {
       const id = built.ids[label];
@@ -70,4 +72,10 @@ export function sectioned(built: Built, sections: { title?: string; labels: stri
     }
   }
   return form;
+}
+
+/** A, Extras [B, C], D, E: five questions with a section in the middle. */
+export function middle(): { form: Form; ids: Record<string, string> } {
+  const built = buildForm('Event feedback', ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label })));
+  return { form: sectioned(built, [{ title: 'Extras', labels: ['B', 'C'], after: 'A' }]), ids: built.ids };
 }
