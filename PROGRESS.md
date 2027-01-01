@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-01 |
-| Done | Part 1 code: core, server with PostgreSQL and MongoDB stores, web in server and device mode, 96 Playwright tests (24 per project), README, senior review |
-| Now | Part 1 awaiting review |
+| Updated | 2027-01-02 |
+| Done | Part 1 code: core, server with PostgreSQL and MongoDB stores, web in server and device mode, 96 Playwright tests (24 per project), README, senior review, fixes for review v1 (replay after close, frozen data name on save, pending answer id after reload, device CSP meta tag, delete order) |
+| Now | Part 1 waits for the first green db-tests and e2e jobs |
 | Branch | part-1-start-to-end, no PR yet |
 | Next | Part 2 full editor (first review Part 1 on five axes) |
-| Verified | 6584529 on Node 24: npm ci, typecheck, lint, build, npm test (365 passed, 49 skipped), core coverage 97.7 percent (149 passed), npm audit 0, both framework scripts, T-TEC-03 through Playwright, e2e list 96 |
-| Not run | PostgreSQL and MongoDB tests (49 skipped), e2e in browsers (install fails, cdn 403), CI itself, Node 26, T-STO-008 on an iPhone |
+| Verified | c62d2ff on Node 24: typecheck, lint, build, npm test (382 passed, 49 skipped), npm audit 0 vulnerabilities, both check scripts, a device build checked by hand for the meta tag |
+| Not run | PostgreSQL and MongoDB tests (49 skipped), e2e in browsers, CI itself, Node 26, T-STO-008 on an iPhone |
 | Blocked by | none |
 
 ## Open findings
