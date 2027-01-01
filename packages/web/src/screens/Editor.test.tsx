@@ -170,14 +170,46 @@ describe('editor: editing after Publish', () => {
     await settle();
     await click(getButton(view, 'Publish'));
     await settle();
-    const undo = getButton(view, 'Undo');
-    if (!undo.disabled) await click(undo);
+    expect(getButton(view, 'Undo').disabled).toBe(true);
     await advance(800);
     await settle();
     expect(text(view)).toContain('All changes saved');
     expect(text(view)).not.toContain('Not saved');
     const stored = await backend.getForm(form.id);
     expect(Object.values(stored.items).map((i) => (i.kind === 'question' ? i.dataName : ''))).toContain('dish');
+    expect(Object.values(stored.items).map((i) => (i.kind === 'question' ? i.label : ''))).toContain('Dish');
+    expect(Object.values(stored.items).map((i) => (i.kind === 'question' ? i.label : ''))).not.toContain('Main dish');
+  });
+
+  it('T-DATA-001: while Publish is in flight the form cannot be edited, and it can again afterwards', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    vi.useFakeTimers();
+    const { backend } = await seeded(form);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slow = wrap(backend, {
+      publishForm: async (id, revision) => {
+        await gate;
+        return backend.publishForm(id, revision);
+      },
+    });
+    const view = await mount(<Editor backend={slow} formId={form.id} />);
+    await settle();
+    await openQuestion(view, 'Main dish');
+    await typeInto(getByLabel(view, 'Question'), 'Dish');
+    await click(getButton(view, 'Publish'));
+    const locked = (selector: string): boolean => view.querySelector(selector)?.closest('[inert]') !== null;
+    expect(locked('#form-title')).toBe(true);
+    expect(locked('section[aria-label="Questions"]')).toBe(true);
+    expect(locked('section[aria-label="Question details"]')).toBe(true);
+    expect(getButton(view, 'Undo').disabled).toBe(true);
+    expect(getButton(view, 'Redo').disabled).toBe(true);
+    release();
+    await settle();
+    expect(locked('#form-title')).toBe(false);
+    expect(locked('section[aria-label="Questions"]')).toBe(false);
   });
 });
 

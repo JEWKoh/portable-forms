@@ -190,7 +190,10 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
     return [sentenceFor(error)];
   };
 
-  /** Publish and Close need everything saved first, so the server works on what is on the screen. */
+  /**
+   * Publish and Close need everything saved first, so the server works on what is on the screen.
+   * While busy the form is inert, so the form sent and the form on screen stay the same until the response is adopted.
+   */
   const change = async (what: 'publish' | 'close'): Promise<void> => {
     setBusy(true);
     setPublishErrors([]);
@@ -247,7 +250,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
         <p>
           <a href={hrefFor({ name: 'list' })}>All forms</a>
         </p>
-        <div className="title-row">
+        <div className="title-row" inert={busy}>
           <label htmlFor="form-title">Form title</label>
           <TextInput
             id="form-title"
@@ -281,10 +284,10 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
       </header>
 
       <div className="toolbar" role="group" aria-label="Form actions">
-        <button type="button" onClick={editor.undo} disabled={!editor.canUndo}>
+        <button type="button" onClick={editor.undo} disabled={!editor.canUndo || busy}>
           Undo
         </button>
-        <button type="button" onClick={editor.redo} disabled={!editor.canRedo}>
+        <button type="button" onClick={editor.redo} disabled={!editor.canRedo || busy}>
           Redo
         </button>
         <button type="button" className="primary" disabled={problems.length > 0 || busy || conflict} aria-describedby={problems.length > 0 ? 'problems' : undefined} onClick={() => void change('publish')}>
@@ -368,7 +371,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
         </section>
       ) : null}
 
-      <div className="workspace">
+      <div className="workspace" inert={busy}>
         <section className="list-side" aria-label="Questions">
           <div className="list-head">
             <h2>Questions</h2>
