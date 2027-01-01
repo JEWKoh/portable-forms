@@ -7,7 +7,7 @@
 | Now | Waits for the CI run of the new commits (batch 2.6) on pull request 2. The new and changed e2e specs (T-LAY-003, T-FOC-003, T-A11Y-002 and limits.spec.ts) were edited after run 53142343026 and have not run in a browser. Then the pull request can be merged |
 | Branch | part-2-full-editor |
 | Next | Part 3: all other inputs (and more rows in the type change table) |
-| Verified | Typecheck, lint, both builds, 1074 tests passed and 60 skipped (the 60 are PostgreSQL and MongoDB tests, run by CI), both check scripts at 72c2b76. Later commits change documents only |
+| Verified | Typecheck, lint, both builds, 1074 tests passed and 60 skipped (the 60 are PostgreSQL and MongoDB tests, run by CI), both check scripts at b630d85. Later commits change documents only |
 | Not run | T-LAY-003, T-FOC-003, T-A11Y-002 in their edited form and the new Playwright specs of batch 2.6 (no browser here), CI after 7491a95, drag with a finger, QR code with a camera, the iPhone check |
 | Blocked by | none |
 
