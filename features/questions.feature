@@ -67,9 +67,9 @@ Feature: Questions and the editor
   Scenario: Undo and redo
     Given the designer added "A", then "B", then deleted "A"
     When the designer presses Undo twice
-    Then the form is empty
-    When the designer presses Redo once
     Then the form holds only "A"
+    When the designer presses Redo once
+    Then the form holds "A" and "B"
 
   @F-QST-06
   Scenario: Nothing to undo
