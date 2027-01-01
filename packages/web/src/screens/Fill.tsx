@@ -22,7 +22,7 @@ function unavailable(error: unknown): ReactNode {
   const code = error instanceof BackendError ? error.code : undefined;
   const reason =
     code === 'E_FORM_NOT_PUBLISHED'
-      ? 'The designer has not published it yet.'
+      ? 'This form is not published yet.'
       : code === 'E_NOT_FOUND'
         ? 'The link may be wrong, or the form was deleted.'
         : sentenceFor(error);
