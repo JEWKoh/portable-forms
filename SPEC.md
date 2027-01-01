@@ -1,0 +1,142 @@
+# SPEC.md
+
+The one master spec of Portable Forms. Each Part has a folder `.kiro/specs/part-N-<name>/` with `requirements.md`, `design.md` and `tasks.md`, written when that Part is built. They refer to this file and do not repeat it. When behaviour changes, in any Part, its documents change in the same pull request.
+
+## Problem and users
+
+A person wants to design a form once, keep it as JSON, and use it on the web and on a phone. Answers go to a SQL or NoSQL database, or stay in the browser of one device.
+
+Users: the **designer**, who builds, publishes and reads the answers of a form, and the **respondent**, who opens a link and fills the form. Both are anonymous. The designer and the respondent may be the same person.
+
+## Out of scope for the whole project
+
+Scoring, themes, login, payments, passwords or card numbers as input, mapping to existing tables, several people editing live, a store app.
+
+## Choices for the work
+
+- The work is cut by feature. The areas are forms, questions, conditions, fill, answers and storage.
+- One branch `part-N-<name>` and one pull request hold a whole Part, because the batches of a Part are only useful together. Nothing is merged before its Part is reviewed.
+
+## Parts
+
+### Part 1: Start to end
+
+The smallest version that works from start to end.
+
+- A list of forms. Create, edit, publish, close and delete a form.
+- Add, edit, copy and delete questions. Order them with up and down buttons. Undo. The form saves by itself and shows whether everything is saved.
+- Five inputs: short text, message box, email, choose one (radio), choose several (checkboxes). At most 100 questions. The count is shown from 80.
+- Phone: a list of short rows. A tap opens the question over the whole screen. Wide screen: the question stands beside the list.
+- A question is shown always, or only when an earlier answer "is one of these", "is none of these" or "is given". Chains work. A hidden question is never required, sent or stored, and the server refuses an answer to it. What was typed comes back when the question is shown again.
+- In the editor a conditional question is indented and a line ties it to the question above, in words such as: If "Did you enjoy it?" is No. Deleting or moving the earlier question is allowed. The editor says what is affected, and publishing waits until it is corrected.
+- Fill page: one long page, opened by a link. All mistakes show at once, each beside its question. Nothing typed is lost after a mistake, a reload or a lost connection.
+- Answers are listed newest first, with labels. One answer can be deleted.
+- Two ways to run: with the server and a database, or on the device only, where forms and answers stay in the browser. The second is published on GitHub Pages after a merge to main, so that it opens on an iPhone.
+
+Done when: every F-ID of Part 1 (list below) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
+
+### Part 2: Full editor
+
+- Sections that open and close. Copy one of my forms as a start.
+- Drag and drop. Holding a question shrinks the form to short rows, so that a long form fits on a phone. The question lands with a short movement, and an Undo button appears.
+- Pick up and place without dragging: tap Move, every possible place lights up, tap one. It works with the keyboard too. Dragging, this and the up and down buttons use one move command.
+- Change the input type, only between types that fit: dropdown, radio and yes/no change into each other (yes/no needs exactly two options). Choose one and choose several keep the options. Going back drops limits on the number of choices, after a notice. Short text and message box change into each other. Email and phone can become short text. Number, slider and rating change into each other. Date can become date and time. A change that loses a setting says so first. Types from Part 3 join then.
+- QR code of the link, CSV export of the answers (safe against formulas in spreadsheets), a closing date, a limit on the number of answers.
+
+### Part 3: All other inputs without files
+
+- Phone, web address, number (with a unit such as SGD or %), slider, range slider, star rating, date with calendar, date range with calendar, time, date and time, dropdown with search, yes/no, ranking, "I agree" tick box. With Part 1 that makes 19 inputs.
+- Slider and range slider also have a number box and start empty, so "not answered" never looks like an answer. Dates can always be typed beside the calendar. Ranking works by dragging and with buttons. "I agree" is never ticked in advance.
+- The editor suggests a control and the designer decides: two options suggest radio or yes/no, few options radio, many options dropdown.
+- An overview of the answers per question.
+
+### Part 4: Scan a paper form
+
+- Scanning is optional. A new form starts empty, from a scan, or as a copy.
+- The user takes a photo or picks a picture or PDF. Everything runs on the device and nothing is uploaded. No LLM. Computer vision finds the fields, text recognition reads the labels, own rules choose the input type. First candidates: the model nutrientdocs/form-field-v1-nano (Apache-2.0, ONNX) with onnxruntime-web, and tesseract.js. Licence and size are checked again before use.
+- Before reading, the page says when the picture is blurred, dark or cut off, and straightens it.
+- A review page follows, because errors are expected. The scan with numbered boxes stands beside the questions, and on a phone above the current question. Uncertain ones are marked "Please check" and come first. The user corrects the text beside the enlarged part of the scan, changes the type with one tap, taps the scan to add a missed field, and can remove, merge or split. Text that fits nowhere is listed as "Not used". When nothing was found: try again or start empty.
+- The result opens in the editor as a normal form. Publishing waits until every mark is checked. The scan is deleted afterwards.
+- The accuracy is measured on forms made for this project. The real numbers are published, poor ones too.
+
+### Part 5: Pages and stages
+
+- Several pages, and stages that are completed and saved by themselves. A form can change from one long page to pages without being built again. Pages are suggested when a form gets long.
+- Conditions also for sections, pages and stages.
+- A declaration page: the text, "I agree", and full name and date if wanted. Its wording is frozen with the published version. A scan that holds words like "I declare" suggests this page.
+- A page to check all answers before sending. Information text and a closing page. An earlier answer shown inside a later text.
+
+### Part 6: Files
+
+- File or photo upload, picture choice, drawn signature. That makes 22 inputs.
+- Files are kept apart from the answers, in a folder or S3-compatible storage. The answer holds only the id. The real type, size and number are checked. Names are random, and a file is never run or shown as a page.
+
+### Part 7: More databases and embedding
+
+- At least MySQL and DynamoDB, with the same tests as the others.
+- Use of a form inside another website.
+- A signed notice to another system when an answer arrives.
+
+## Checks on every pull request
+
+One workflow, on pull requests and on main: types, lint, all tests with the databases, end-to-end tests in Chromium and WebKit at phone and desktop size with axe, `npm audit`, and the two scripts in `scripts/`. Nothing more. Lifecycle rows that are left out stay "open" with the reason.
+
+## Rules for everything
+
+- Tests are never weakened, skipped or deleted, and CI is never edited to make a check pass. No secrets anywhere.
+- Exact package versions. Every package is recorded in DECISIONS.md with version, licence and reason.
+- Own design, names and texts. No invented people, ratings or addresses. Everything works without dragging and with the keyboard.
+- No screen shows the word "demo" or the words "Form Builder".
+
+## Requirement IDs of Part 1
+
+The text of each requirement is in `.kiro/specs/part-1-start-to-end/requirements.md`.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| FRM | F-FRM-01 to F-FRM-06 | List, create, edit, publish, close, delete a form |
+| QST | F-QST-01 to F-QST-08 | Add, edit, copy, delete, order, undo, limit, autosave |
+| LAY | F-LAY-01 | Phone and wide layout of the editor |
+| CND | F-CND-01 to F-CND-07 | Conditions, hidden questions, editor cues, schema |
+| FIL | F-FIL-01 to F-FIL-06 | Fill page, mistakes, kept input, repeat send, closed form, versions |
+| ANS | F-ANS-01 to F-ANS-02 | List and delete answers |
+| STO | F-STO-01 to F-STO-06 | Server mode, device mode, store contract, format version, migrations, Pages |
+
+| Non-functional | Topic |
+|---|---|
+| NF-SEC-01 to NF-SEC-06 | Host and Origin, CSP, input shape, size limits, log hygiene, loopback |
+| NF-A11Y-01 | Keyboard and axe |
+| NF-PERF-01 | Only the changed field redraws |
+| NF-DATA-01 | Same id order in PostgreSQL and MongoDB |
+| NF-API-01 | Responses match openapi.yaml |
+| NF-SUP-01 | Exact versions and audit |
+
+## Error codes
+
+Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `code`. The screen shows a plain sentence and no technical detail. The log holds no answers.
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| E_VALIDATION | 422 | A value or a form breaks a rule. The body lists each problem with its path. |
+| E_BAD_REQUEST | 400 | The request is not readable: broken JSON, wrong shape, NUL or broken characters. |
+| E_NOT_FOUND | 404 | The form, version or answer does not exist. |
+| E_CONFLICT | 409 | The revision is stale, or an id is used with different content. |
+| E_PRECONDITION_REQUIRED | 428 | A change came without the revision it is based on. |
+| E_HIDDEN_ANSWER | 422 | An answer was sent for a question that is hidden by its condition. |
+| E_FORM_NOT_PUBLISHED | 409 | The form has no published version yet. |
+| E_FORM_CLOSED | 409 | The form is closed and takes no more answers. |
+| E_LIMIT | 422 | A count limit is reached, such as 100 questions. |
+| E_FORMAT_TOO_NEW | 422 | The stored or sent form has a newer format than this program knows. |
+| E_HOST_FORBIDDEN | 403 | The Host or Origin header is not allowed. |
+| E_BODY_TOO_LARGE | 413 | The request body is over the size limit. |
+| E_UNSUPPORTED_MEDIA | 415 | The content type is not JSON. |
+| E_RATE_LIMITED | 429 | Too many requests from this client. |
+| E_INTERNAL | 500 | Anything unexpected. The body says nothing more. |
+
+The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, state (published, closed), rules.
+
+## Known limitations of Part 1
+
+- No login. The server answers this computer only, unless opened on purpose (D-14).
+- Device mode keeps data in one browser. Clearing site data deletes it. There is no export in Part 1.
+- The editor has no drag and drop and no type change (Part 2).
