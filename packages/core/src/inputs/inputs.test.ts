@@ -70,4 +70,17 @@ describe('input handlers', () => {
   it('which types have options', () => {
     expect(INPUT_TYPES.filter((t) => handlerFor(t).hasOptions)).toEqual(['radio', 'checkboxes']);
   });
+
+  it('T-INP-010: an email address is checked by the rule of the HTML standard, with an ending and without stray dots', () => {
+    const pattern = new RegExp((handlerFor('email').schema(question('q-000001', { type: 'email' })) as { pattern: string }).pattern, 'u');
+    for (const good of ['ann@example.com', 'ann.lee+news@mail.example.co.uk', "o'neil_1@ex-ample.sg", 'a@b.museum', 'x@xn--bcher-kva.example', 'x@example.xn--p1ai']) expect(pattern.test(good), good).toBe(true);
+    for (const bad of ['', 'ann', 'ann@', '@example.com', 'ann@example', 'ann@example.c', 'ann@example..com', 'ann@.example.com', 'ann@-example.com', 'ann@example-.com', '.ann@example.com', 'ann.@example.com', 'an..n@example.com', 'ann lee@example.com', 'ann@exam ple.com', 'ann@@example.com', 'ann@example.com.', 'ann@example.123', 'ann,bob@example.com', '<ann@example.com>', 'javascript:alert(1)@x']) expect(pattern.test(bad), bad).toBe(false);
+  });
+
+  it('T-INP-010: a long wrong address is refused at once', () => {
+    const pattern = new RegExp((handlerFor('email').schema(question('q-000001', { type: 'email' })) as { pattern: string }).pattern, 'u');
+    const start = Date.now();
+    for (const text of ['a.'.repeat(5000), `a@${'a-'.repeat(5000)}`, `a@${'a.'.repeat(5000)}`, `${'a'.repeat(10000)}@`]) expect(pattern.test(text)).toBe(false);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
 });

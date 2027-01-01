@@ -135,7 +135,7 @@ paths:
       tags: [forms]
       operationId: publishForm
       summary: Freeze the working copy as the next version
-      description: Fails with E_VALIDATION, listing each problem, when a condition points to a missing or later question.
+      description: Fails with E_VALIDATION, listing each problem, when a condition points to a missing or later question, when a question has no text yet, or when a choice has fewer than 2 options with a text or an option without a text.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:

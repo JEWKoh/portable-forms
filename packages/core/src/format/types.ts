@@ -62,6 +62,12 @@ export interface FrozenName {
 /** What a question is called until somebody gives it a text. The editor shows it as a placeholder. */
 export const UNNAMED_QUESTION = 'Untitled question';
 
+/** An option is called "Option 1" until somebody gives it a text. The editor shows that as a placeholder. */
+export const isUnnamedOption = (label: string): boolean => /^Option \d+$/.test(label);
+
+/** A choice needs something to choose from. */
+export const MIN_OPTIONS = 2;
+
 export type FormStatus = 'draft' | 'published' | 'closed';
 
 export interface Form {

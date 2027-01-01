@@ -3,7 +3,7 @@ import { findProblems } from './conditions.js';
 import { checkForm } from './format/validate.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import type { Problem } from './errors.js';
-import { UNNAMED_QUESTION, type Form, type FrozenName, type Version } from './format/types.js';
+import { isUnnamedOption, MIN_OPTIONS, UNNAMED_QUESTION, type Form, type FrozenName, type Version } from './format/types.js';
 import { jsonSchemaFor } from './answer.js';
 
 function clone<T>(value: T): T {
@@ -36,7 +36,7 @@ function freezeNames(form: Form): Record<string, FrozenName> {
 export function publishForm(form: Form, now: string): Result<{ form: Form; version: Version }> {
   const checked = checkForm(form);
   if (!checked.ok) return checked;
-  const problems = [...findProblems(form), ...unnamed(form)];
+  const problems = [...findProblems(form), ...unfinished(form)];
   if (problems.length > 0) return failWith('E_VALIDATION', problems);
   const number = (form.publishedVersion ?? 0) + 1;
   const live: Form = { ...clone(form), status: 'published', publishedVersion: number, frozenNames: freezeNames(form) };
@@ -52,9 +52,22 @@ export function publishForm(form: Form, now: string): Result<{ form: Form; versi
   });
 }
 
-/** Questions that nobody gave a text. Their data name would be frozen as untitled_question (D-04). */
-function unnamed(form: Form): Problem[] {
-  return orderedQuestionIds(form).flatMap((id, i) => (getQuestion(form, id)?.label === UNNAMED_QUESTION ? [{ path: id, rule: 'unnamed', message: `Question ${i + 1} has no text yet.` }] : []));
+/**
+ * What nobody filled in yet: a question without a text, whose data name would be frozen as untitled_question (D-04), and a
+ * choice with fewer than two options or with an option without a text. Publish waits for it. The draft may have it.
+ */
+export function unfinished(form: Form): Problem[] {
+  return orderedQuestionIds(form).flatMap((id, i) => {
+    const q = getQuestion(form, id);
+    const found: Problem[] = [];
+    if (q?.label === UNNAMED_QUESTION) found.push({ path: id, rule: 'unnamed', message: `Question ${i + 1} has no text yet.` });
+    if (q?.options) {
+      const filled = q.options.filter((o) => !isUnnamedOption(o.label)).length;
+      if (filled < MIN_OPTIONS) found.push({ path: id, rule: 'options-few', message: `Question ${i + 1} needs at least ${MIN_OPTIONS} options.` });
+      else if (filled < q.options.length) found.push({ path: id, rule: 'options-unnamed', message: `Question ${i + 1} has an option without a text.` });
+    }
+    return found;
+  });
 }
 
 /** Closing needs a published form. */

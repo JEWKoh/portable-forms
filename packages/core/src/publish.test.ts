@@ -14,6 +14,20 @@ function published(form: Form, at = NOW): { form: Form; version: Version } {
 }
 
 describe('publish', () => {
+  it.each([
+    [['Yes', 'No'], undefined],
+    [['Yes', 'Option 2'], 'Question 1 needs at least 2 options.'],
+    [['Option 1', 'Option 2'], 'Question 1 needs at least 2 options.'],
+    [['Yes'], 'Question 1 needs at least 2 options.'],
+    [['Yes', 'No', 'Option 3'], 'Question 1 has an option without a text.'],
+  ])('T-FRM-014: a choice with the options %j gives: %s', (labels, message) => {
+    for (const type of ['radio', 'checkboxes'] as const) {
+      const options = labels.map((label, i) => ({ id: `opt-x-000${i}`, value: `v${i}`, label }));
+      const done = publishForm(withQuestions(emptyForm(), question('q-000001', { type, label: 'Will you come?', dataName: 'come', options })), '2027-01-02T10:00:00.000Z');
+      expect(done.ok ? undefined : done.problems.map((p) => p.message).join()).toBe(message);
+    }
+  });
+
   it('T-FRM-013: a question without a text is named and nothing is published', () => {
     const form = withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Untitled question', dataName: 'untitled_question' }));
     const done = publishForm(form, '2027-01-02T10:00:00.000Z');
@@ -144,13 +158,13 @@ describe('publish', () => {
     const root = first.form.items[first.form.root];
     if (root?.kind !== 'container') throw new Error('container expected');
     without[first.form.root] = { ...root, children: root.children.filter((id) => id !== 'q-000005') };
-    const fewer = editQuestion({ ...first.form, items: without }, 'q-000004', { options: [{ id: 'opt-a-0001', label: 'Cheese' }] });
+    const fewer = editQuestion({ ...first.form, items: without }, 'q-000004', { options: [{ id: 'opt-a-0001', label: 'Cheese' }, { id: 'opt-c-0001', label: 'Ham' }] });
     if (!fewer.ok) throw new Error('setup');
     const before = JSON.stringify(fewer.value);
     const second = published(fewer.value);
     expect(JSON.stringify(fewer.value)).toBe(before);
     expect(second.form.frozenNames?.['q-000005']).toEqual({ dataName: 'mail' });
-    expect(second.form.frozenNames?.['q-000004']?.options).toEqual({ 'opt-a-0001': 'cheese', 'opt-b-0001': 'olives' });
+    expect(second.form.frozenNames?.['q-000004']?.options).toEqual({ 'opt-a-0001': 'cheese', 'opt-b-0001': 'olives', 'opt-c-0001': 'ham' });
     expect(second.version.form).not.toHaveProperty('frozenNames');
   });
 
