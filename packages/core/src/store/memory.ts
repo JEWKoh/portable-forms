@@ -38,7 +38,7 @@ function run<T>(step: () => T): Promise<T> {
  */
 export function createMemoryStore(options: { now?: () => Date } = {}): Store {
   const now = options.now ?? ((): Date => new Date());
-  const data: Record<Collection, Map<string, Entry>> = { forms: new Map(), versions: new Map(), answers: new Map() };
+  const data: Record<Collection, Map<string, Entry>> = { forms: new Map(), versions: new Map(), answers: new Map(), history: new Map() };
   let seq = 0;
 
   return {

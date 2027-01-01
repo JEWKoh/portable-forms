@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moveItem } from '../editor/move.js';
-import { editForm, editQuestion } from '../editor/commands.js';
+import { deleteQuestion, editForm, editQuestion } from '../editor/commands.js';
 import { addSection, renameSection } from '../editor/sections.js';
 import type { Form } from '../format/types.js';
 import { emptyForm, question, ROOT_ID, withQuestions, withSection } from '../testing/fixtures.js';
@@ -106,10 +106,7 @@ describe('describeChanges', () => {
     after = must(editQuestion(after, 'q-000002', { required: true }));
     after = must(editForm(after, { title: 'Other title' }));
     after = must(addSection(after, { id: 'sect-000002' })).form;
-    const { 'q-000003': _gone, ...items } = after.items;
-    const root = after.items[ROOT_ID];
-    if (root?.kind !== 'container') throw new Error('setup');
-    after = { ...after, items: { ...items, [ROOT_ID]: { ...root, children: root.children.filter((c) => c !== 'q-000003') } } };
+    after = must(deleteQuestion(after, 'q-000003'));
     expect(describeChanges(base, after)).toEqual(['1 section added', '1 question removed', '2 changed', 'title changed']);
   });
 
