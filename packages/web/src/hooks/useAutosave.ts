@@ -19,6 +19,8 @@ export interface Autosave {
   flush: () => Promise<boolean>;
   /** The form was loaded again: start from this revision with nothing unsaved. */
   reset: (revision: number) => void;
+  /** The revision the server holds now, read at the moment of the call. */
+  revision: () => number;
 }
 
 /**
@@ -101,5 +103,7 @@ export function useAutosave({ initialRevision, save, delayMs = AUTOSAVE_DELAY_MS
     [dispatch],
   );
 
-  return { state, text: statusText(state), changed, flush, reset };
+  const revision = useCallback((): number => stateRef.current.revision, []);
+
+  return { state, text: statusText(state), changed, flush, reset, revision };
 }

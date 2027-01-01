@@ -60,13 +60,13 @@ describe('answers page', () => {
     const { backend, form } = await withAnswers(2);
     const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
     await settle();
-    const buttons = [...view.querySelectorAll<HTMLButtonElement>('button')].filter((b) => text(b) === 'Delete');
-    expect(buttons).toHaveLength(2);
-    await click(buttons[0] as HTMLButtonElement);
+    const deleteButtons = (): HTMLButtonElement[] => [...view.querySelectorAll<HTMLButtonElement>('button')].filter((b) => text(b) === 'Delete');
+    expect(deleteButtons()).toHaveLength(2);
+    await click(deleteButtons()[0] as HTMLButtonElement);
     expect(text(view)).toContain('This cannot be undone.');
     await click(getButton(view, 'Cancel'));
     expect(items(view)).toHaveLength(2);
-    await click(buttons[0] as HTMLButtonElement);
+    await click(deleteButtons()[0] as HTMLButtonElement);
     await click(getButton(view, 'Yes, delete the answer'));
     await settle();
     expect(items(view)).toHaveLength(1);

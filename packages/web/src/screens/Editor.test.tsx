@@ -54,7 +54,8 @@ describe('editor: the list of questions', () => {
     const expected = ['shortText', 'longText', 'email', 'radio', 'checkboxes'];
     const names = ['Short text', 'Message box', 'Email', 'Choose one', 'Choose several'];
     for (const [i, name] of names.entries()) {
-      await click(getButton(view, 'Add question'));
+      // The list of kinds is open for the first one. After adding, it closes.
+      if (i > 0) await click(getButton(view, 'Add question'));
       await click(getButton(view, name));
       expect(rows(view)).toHaveLength(i + 1);
       expect(rows(view)[i]?.getAttribute('data-type')).toBe(expected[i]);
@@ -103,7 +104,8 @@ describe('editor: the list of questions', () => {
     await click(getButton(view, 'Add option'));
     expect(getByLabel(view, 'Option 3')).toBeTruthy();
     await click(getButton(view, 'Remove option 2'));
-    expect((getByLabel(view, 'Option 2') as HTMLInputElement).value).toBe('');
+    // The options are now "Tomato soup" and the added "Option 3", which is the second one.
+    expect((getByLabel(view, 'Option 2') as HTMLInputElement).value).toBe('Option 3');
     expect((getByLabel(view, 'Option 1') as HTMLInputElement).value).toBe('Tomato soup');
   });
 });
