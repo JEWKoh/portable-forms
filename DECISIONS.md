@@ -314,3 +314,53 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: Part 8 checks the project against the chapters of OWASP ASVS 5.0 level 2 that fit. SECURITY.md gets one line per requirement: met with proof, not applicable with reason, or not met with risk. Login, sessions and accounts do not apply, because the project has none. Every control in the threat table names an existing test and is broken once to see it fail. The API proof is a Postman collection run by the official Postman CLI, never the npm package `newman`.
 - Options: level 1 (too little for a place that keeps personal data such as phone numbers and addresses); level 3 (made for systems where a failure harms life or money, with requirements this project cannot show); a claim of "compliant" (no one audits it, so the word would promise more than the evidence); a scanner alone (it finds known patterns, not a missing control).
 - Why: a level that fits the data, a list that a reader can check line by line, and no claim larger than the proof. Cost: a long SECURITY.md to keep, extra tests, and lines marked "not met" that are public.
+
+### D-57: forms.md of framework 3.1.0 is used for fill screens and the designer from Part 4 on
+- Decided: from Part 4 on, the screens people fill in and the designer follow forms.md of the framework. A note at the top of the section in SPEC.md and UIUX.md says so. Parts 1 to 3 stay as built.
+- Options: apply it to all Parts (reopens built, tested and reviewed screens and their texts); apply it from Part 4 (chosen); do not adopt it (drops the checks and the review questions); move the whole project to the 3.1.0 scripts and the LIFECYCLE.md header in the same change (rejected here, it is a separate decision for the owner).
+- Why: smaller change and correctness, because the built Parts have evidence and their own tests. Cost: two rule sets live in one project until the UI and UX step. D-66 lists the known differences.
+
+### D-58: A required question keeps the word "(required)"; the same way in the whole form
+- Decided: forms.md says the sources disagree: NN/g marks every required field, GOV.UK marks the optional ones with the word. Its own rule (ours) is to mark the smaller group, always with a word, the same in the whole form. The fill page already marks a required question with the word `(required)` (`packages/web/src/formpage/Field.tsx`) and the optional parts of an address with `optional` in their label. That stays, and new screens from Part 4 on use the same words. The choice is looked at again in the UI and UX step.
+- Options: mark only the optional questions (changes every built fill page and its tests); a star only (fails the word rule); mark both groups (noise); mark the smaller group for each form (the same form would change its marking when the designer changes the questions).
+- Why: smaller change and consistency, and the sources disagree. Cost: a form with few required questions marks more than needed. The review question "which question can go" is the better cure.
+
+### D-59: A table on paper becomes one Section with a short text question for each cell
+- Decided: a table found in a scan becomes a Section with the table heading as its title, and each cell is its own short text question. The review says how many questions it made.
+- Options: a repeating list input where entries are added (forms.md names it as the fitting form, but it needs a new input, a format change and a Part of its own); one message box for the whole table (loses the columns); each cell a question (chosen).
+- Why: smaller change, because the plan already maps a cell to short text. Cost: a wide table gives many questions, and the review shows the count. A repeating list stays a possible later input.
+
+### D-60: Text for office use is not turned into questions
+- Decided: text such as "for office use", "official use" or "internal use" and the boxes under it are listed under "Not used" with the reason "For office use: another person fills this on paper".
+- Options: turn it into a Stage for another person (the project has no owners of Stages, and Stages are completed by the same person, D-54); turn it into questions and let the designer delete them; list it under "Not used" (chosen).
+- Why: correctness, because the person who fills in would be asked what only the office knows. Cost: a form that really needs an office stage must add it by hand after Part 5.
+
+### D-61: A scan marks a question as required only when the paper says so
+- Decided: a star or the word "required" or "mandatory" near the label sets required, marked "Please check". Other questions are not required. The review shows how many questions are required.
+- Options: all required, because paper forms usually expect everything (blocks people who lack an answer); none required (loses the rule of the paper); the star or word of the paper sets it and the review shows the count (chosen).
+- Why: correctness, and the designer sees the decision. Cost: a star that is far from its label is missed, so the count line and the mark "Please check" are the safety.
+
+### D-62: The designer may set what the browser fills in, suggested from the label
+- Decided: a label such as "Name", "Email", "Phone", "Address" or "Birthday" makes the editor offer "Let the browser fill this in" for short text, with one purpose of WCAG 2.2 1.3.5. It is an optional setting of the question in format 3, additive as D-22 and D-49. Phone and address keep the tokens they have. The designer decides.
+- Options: no setting (leaves "Name" and "Birthday" without autofill, against WCAG 2.2 1.3.5 for fields about the person); set it automatically from the label (a guess that the designer cannot see or undo); a setting suggested from the label (chosen); only for the scan (rejected, because the editor needs it as well).
+- Why: correctness and accessibility. Cost: one optional field in format 3 and a list of tokens to keep. The setting is new work for Part 4 that the owner may drop.
+
+### D-63: A form filled once shows mistakes on Next and Send; the edit screens check on leaving a visited field
+- Decided: the moment depends on the kind of screen, as in forms.md ("ours"). A form that people fill in once shows mistakes on sending or on Next. An edit screen that is used often checks on leaving a field, only fields that were visited (D-53 stays). For both: a mistake goes away as soon as its answer is right, everything is checked again on sending and on the server, and a long page shows the count and a way to the first mistake. The scan review of Part 4 is a chosen exception (ours): it is used once, but it is an edit screen whose fields the designer corrects one by one, so it checks a visited field on leaving, as D-53. The cost is that a long scan review can show many marks at once, so the count of marks left stays visible. The fill page of Parts 1 to 3 is unchanged: it shows every mistake on Send already, and a screen reader hears how many there are.
+- Options: check while typing (blames people who are not finished; tests and GOV.UK speak against it); check on leaving for the fill page (two studies with 77 and 90 people, measured, found the most mistakes left this way, and GOV.UK advises against it); only on sending for the editor (rejected by D-53).
+- Why: correctness. The sources disagree, so the split follows how often the screen is used. Cost: two behaviours to explain. The fill page of Parts 1 to 3 has no visible count yet, and Part 5 adds it (F-MSG-01).
+
+### D-64: After sending the person gets no reference number
+- Decided: the closing Page says that it worked and what happens next, and shows no reference. The form is anonymous, there is no login and no screen where a person can look an answer up, so a reference would promise a lookup that does not exist (forms.md asks for one). The answer id is made by the client with a random UUID (D-07, `newId` in `packages/core/src/ids.ts`). It is not guessable, so showing it would not be a security risk, but it would still lead nowhere.
+- Options: show the answer id; show a short code; show none (chosen).
+- Why: correctness, because nothing should promise what the product does not do. Cost: a person cannot quote their answer to the designer. The closing text can say what to do. Decide again if a lookup is ever added.
+
+### D-65: A person cannot correct or take back an answer after sending; the review Page is the check
+- Decided: WCAG 2.2 3.3.4 asks that legal, financial or stored data can be checked, corrected or taken back. The check is the Page before sending (F-RVW-01). Correction and withdrawal after sending are not offered, because there is no account to prove whose answer it is. The designer can delete a response (J-7).
+- Options: an edit link sent at the end (needs a secret link that the person must keep, stored as a token, and threat work in Part 8); a request to take the answer back, sent to the designer (there is no channel); nothing after sending (chosen).
+- Why: security and smaller change. Cost: a wrong phone number stays until the designer deletes it, and a form with personal data should say how to ask the designer. SECURITY.md is not changed here. Part 8 reviews it.
+
+### D-66: Differences of the built Parts 1 to 3 from forms.md are kept until the UI and UX step
+- Decided: the differences listed as candidates in the UI and UX step of SPEC.md stay as built (the date typed as YYYY-MM-DD, the slider without a notice, no "I do not know" hint, no visible count of mistakes on the fill page, and the warnings about weak questions that publishing does not check yet). forms.md gives no label (measured, advised or ours) to these rows, only a source for some. The owner decides each in the UI and UX step.
+- Options: change them in Part 4 (mixes new work with reopened Parts); change them now on their own (a new piece of work outside the asked scope); keep them and list them (chosen).
+- Why: smaller change, because Parts 1 to 3 have tests and reviews. Cost: until then the date is typed in the ISO form, and a slider is offered where a number box may fit better.

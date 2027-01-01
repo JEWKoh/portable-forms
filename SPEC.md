@@ -130,6 +130,17 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 - Python with OpenCV runs only in GitHub Actions, started by hand, to tune and measure the rules.
 - Test forms of our own, each as PDF and as an image, a good photo and a poor photo: one page without sections, one page with sections and letter boxes, a long one of four pages with tables, and one with three stages. They are saved in the repository with the list of fields each should give. No forms of other organisations. The accuracy is measured on them, and the real numbers are published, poor ones too.
 
+Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; numbers replace this line when the test forms give some):
+
+- F-SCN-01: WHEN the scan review shows a question THE page SHALL show what the paper left unsaid: one answer or several (from the shape), required or not, and the format (the input). It also shows a line such as "3 of 12 questions are required". A question is required only when the paper says so with a star or the word "required" or "mandatory" near its label (own rule, marked "Please check"). Otherwise it is not required (D-61).
+- F-SCN-02: Text that says "for office use", "official use" or "internal use" (own list of words) and the boxes under it SHALL NOT become questions for the person who fills in. They are listed under "Not used" with the reason "For office use: another person fills this on paper" (D-60).
+- F-SCN-03: WHEN a table is found THE review SHALL say "This table became 6 questions. Each cell is its own question." and the table heading becomes a Section title (D-59).
+- F-SCN-04: WHEN two neighbouring fields are labelled like a given name and a family name THE review SHALL suggest "Merge into one question: Name" as a "Please check" hint, because forms.md says one field for the whole name unless the parts are really needed. The designer decides, with the existing merge action.
+- F-SCN-05: Before publishing, the review page asks "Which question can go?". Every scanned question has Remove, and the page says that a question that is not needed is better removed than copied.
+- F-SUG-02 (proposed, the owner may drop it, D-62; extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor offers "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
+
+Done when: every F-ID of Part 4 that the owner keeps (F-SUG-02 may be dropped) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
+
 ### Part 5: Long forms and wizards
 
 Words, used the same way in every document:
@@ -143,7 +154,7 @@ Layout (the designer chooses it under "Layout", and it can be changed at any tim
 
 - F-LYT-01: The designer chooses "One long page" or "Wizard: one Page at a time". Changing it loses no question, condition or data name. In a Wizard only the open Page is drawn.
 - F-LYT-02: One long page has two ways to load. "Load all" is the default and draws every question at once, as before. "Load as you scroll" draws the first questions and the next ones before the person reaches the end.
-- F-LYT-03: From 30 questions on, the editor suggests "Load as you scroll" or a Wizard. It never changes the layout by itself.
+- F-LYT-03: From 30 questions on, the editor suggests, in this order: remove a question that nobody needs, split the form into Sections or a Wizard, and only last "Load as you scroll", which helps the phone and not the person (forms.md). It never changes the layout by itself. The number 30 is ours (D-54).
 
 Load as you scroll:
 
@@ -156,11 +167,17 @@ Load as you scroll:
 Wizard:
 
 - F-WIZ-01: Next checks the open Page and shows its mistakes under the fields. Back never checks and never loses anything.
-- F-WIZ-02: Progress is shown in words, such as "Step 2 of 4", with the title. Steps hidden by a condition are not counted.
+- F-WIZ-02: Progress is shown in words, such as "Step 2 of 4", with the title. Steps hidden by a condition are not counted. The step and the title are also in the title of the browser page.
 - F-WIZ-03: After Next and Back the focus goes to the title of the Page.
 - F-WIZ-04: Everything is sent once, at the end, as one response. The server checks the whole form again and trusts no step.
-- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page.
+- F-WIZ-05: Choosing an answer never moves to the next Page or sends the form by itself (WCAG 2.2 3.2.2). Only Next and Send do.
+- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page. The page says where the answers are kept (in this browser, on this device) and until when (until the form is sent, or until the browser data is cleared).
 - F-CND-09: Conditions work for Sections, Pages and Stages too, and only on earlier questions. What is hidden is not required, not sent and not stored.
+
+Mistakes on long pages and Wizards:
+
+- F-MSG-01: WHEN Send or Next finds mistakes THE page SHALL show, above the button, a visible line such as "3 answers need checking" with a button "Go to the first one" that moves the focus to it. A hidden part is drawn first (F-LOD-03). The line is also read by a screen reader. The sentence for screen readers that exists today stays.
+- F-MSG-02: A shown mistake goes away as soon as its answer is right. Nothing that was typed is lost.
 
 Editor:
 
@@ -179,14 +196,15 @@ Data and limits:
 Also in this Part, unchanged from the earlier plan:
 
 - F-DCL-01: A declaration page: the text, "I agree", and full name and date if wanted. Its wording is frozen with the published version. A scan that holds words like "I declare" suggests this page.
-- F-RVW-01: A Page to check all answers before sending.
-- F-INF-01: Information text and a closing page. An earlier answer can be shown inside a later text.
+- F-RVW-01: A Page to check all answers before sending. Every answer has "Change", and after the change the person comes back to this Page. Whether a completed Stage also shows its answers in a very long form is decided when the requirements file of Part 5 is written.
+- F-INF-01: Information text and a closing page. An earlier answer can be shown inside a later text. The closing Page says that it worked and what happens next, in the designer's words, with the default "Your answer was sent." The help line of an information text says: give the time it takes only if somebody measured it, and say what to have at hand (D-64 for the reference).
 
 Tests:
 
 - F-TST-01: Every layout gives the same response for the same answers.
-- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured and written down.
+- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured on a slow phone, with the longest allowed form, and written down.
 - F-TST-03: The attack tests and axe run on every layout.
+- F-TST-04: A test with a real click shows that a mistake appearing does not move a button between press and release (as D-53 for the editor).
 
 Done when: every F-ID of Part 5 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
@@ -194,6 +212,7 @@ Done when: every F-ID of Part 5 has a scenario and a passing test, the checks na
 
 - File or photo upload, picture choice, drawn signature. That makes 23 inputs.
 - Files are kept apart from the answers, in a folder or S3-compatible storage. The answer holds only the id. The real type, size and number are checked. Names are random, and a file is never run or shown as a page.
+- A drawn signature and a signature on paper are not the same in law, and the rules differ by place. The Add question help line says "A picture of a signature", and the editor notice tells the designer to ask about the law of their place. The form never says that it is a legal signature (forms.md).
 
 ### Part 7: More databases and embedding
 
@@ -210,6 +229,14 @@ One step with its own pull request, before Part 8, so that Part 8 checks it too.
 - It needs one new address in `openapi.yaml` that lists the answers of all forms with a cursor, for every database.
 - There is no login, so it follows the rule of the Responses page: only for the owner on this computer. SECURITY.md says that it needs a login before the server is opened to a network.
 - The Responses page of a form stays. Other improvements of the screens are listed here when the owner decides them.
+
+Candidates from forms.md of framework 3.1.0, decided by the owner when this step is written, none of them promised:
+
+- A date that people know, such as a birthday, typed as day, month and year, with the calendar as a help. The date of Part 3 is a box `YYYY-MM-DD` with a calendar button (D-48).
+- A notice in the editor that a slider is hard to set and a number box is better for an exact value.
+- An editor hint to offer "I do not know" or "Does not apply" where that can be true.
+- The same visible count of mistakes and way to the first one on the one-page fill page.
+- A check of each warning about weak questions from forms.md ("Tools that build forms"). Publishing already refuses a question with no text, a choice with fewer than two options and several broken conditions (`packages/core/src/publish.ts`, `packages/core/src/conditions.ts`). Only these are still open: options with the same text, and a condition that can never be true for a reason those checks do not see.
 
 ### Part 8: Security hardening
 
@@ -228,6 +255,17 @@ No new feature.
 ### Last step: README
 
 After Part 8. A full README.md of at most 120 lines, with real screenshots, and only what exists and was checked. The About text and topics of the repository are suggested in the report, and the owner sets them.
+
+## Form guidance: forms.md of framework 3.1.0 applies from Part 4
+
+Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
+
+`forms.md` of the framework (outside this repository) is used for the screens people fill in and for the designer from Part 4 on. Parts 1 to 3 stay as built. It gives each rule a label: measured (a study with numbers), advised (large teams after tests) or ours (a choice of the framework). This file quotes the label where it quotes a rule.
+
+- Before a question is added to any new screen, its five asks are answered: what is decided with it, who has to answer it, whether it is known already, how a wrong answer is noticed, and how long it is kept and who sees it. A question with no answer to the first ask is removed.
+- Each review of a Part from Part 4 on asks the six review questions. Correctness: does every path through the conditions work, also back and after a reload. Readability: can five people who think aloud answer each question without asking back (marked "not run" when it was not done). Architecture: does the same form work as one page and as a Wizard. Security: is each question needed, and does the server check everything again. Performance: how long until the first field can be used on a slow phone with the longest form. All: which question can go.
+- The decisions D-57 to D-66 in DECISIONS.md.
+- Differences from forms.md that were chosen on purpose are in D-58, D-59, D-60, D-64, D-65 and D-66.
 
 ## Checks on every pull request
 
@@ -304,6 +342,15 @@ The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
 | CND, HIS, IMP, CSV | F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02 | Conditions, history words, JSON file and CSV for the new inputs |
 | ATK | F-ATK-01 | Attack tests T-SEC-010 and T-SEC-011 for every new input |
 
+## Requirement IDs of Part 4
+
+Only the IDs from the forms guidance are listed now. The other IDs of Part 4 are added when its requirements file is written. Numbers are never reused.
+
+| Area | F-IDs | Topic |
+|---|---|---|
+| SCN | F-SCN-01 to F-SCN-05 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go |
+| SUG | F-SUG-02 (proposed) | The editor suggests "Let the browser fill this in" from the label |
+
 ## Requirement IDs of Part 5
 
 The text of each requirement is in `.kiro/specs/part-5-wizards/requirements.md`, written when Part 5 is built. The rules are in the Part 5 section above.
@@ -312,13 +359,14 @@ The text of each requirement is in `.kiro/specs/part-5-wizards/requirements.md`,
 |---|---|---|
 | LYT | F-LYT-01 to F-LYT-03 | Choose a layout, load all or load as you scroll, the suggestion from 30 questions |
 | LOD | F-LOD-01 to F-LOD-05 | Load as you scroll: one fetch, what is drawn, whole-form checks, keyboard and print, kept answers |
-| WIZ | F-WIZ-01 to F-WIZ-04 | Next and Back, progress in words, focus, one send |
+| WIZ | F-WIZ-01 to F-WIZ-05 | Next and Back, progress in words, focus, one send, no send by choosing |
+| MSG | F-MSG-01, F-MSG-02 | Count of mistakes with a way to the first, a mistake leaves when right |
 | STG | F-STG-01 | A completed Stage is saved and can be changed |
 | CND | F-CND-09 | Conditions for Sections, Pages and Stages |
 | EDT | F-EDT-01 to F-EDT-04 | Pages and Stages in the editor, split, back to one long page, preview |
 | FMT | F-FMT-01 to F-FMT-04 | Containers in the item map, frozen layout, flat data, limits |
 | DCL, RVW, INF | F-DCL-01, F-RVW-01, F-INF-01 | Declaration Page, Page to check answers, information text and closing Page |
-| TST | F-TST-01 to F-TST-03 | Same response in every layout, 100 questions measured, attack tests and axe |
+| TST | F-TST-01 to F-TST-04 | Same response in every layout, 100 questions measured, attack tests and axe, no moving button |
 
 ## Error codes
 
