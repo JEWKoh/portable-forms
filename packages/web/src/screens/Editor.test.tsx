@@ -110,6 +110,17 @@ describe('editor: the list of questions', () => {
   });
 });
 
+describe('editor: structure for screen readers', () => {
+  it('T-A11Y-001: the editor has one main heading, a name for the list and a name for the open question', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const { view } = await open(form);
+    expect([...view.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Edit form']);
+    expect(view.querySelector('section[aria-label="Questions"]')).not.toBeNull();
+    await openQuestion(view, 'Main dish');
+    expect(view.querySelector('section[aria-label="Question details"] h2')?.textContent).toContain('Question 1');
+  });
+});
+
 describe('editor: count and limit', () => {
   function formWith(n: number): Form {
     const next = counter('big');
