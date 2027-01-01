@@ -41,12 +41,7 @@ function validCondition(c: unknown): boolean {
   return Array.isArray(values) && values.length <= 50 && values.every((v) => typeof v === 'string' && v.length <= 200);
 }
 
-/** Every broken rule of the form structure, all at once. Conditions are checked by findProblems. */
-export function validateForm(form: unknown): Problem[] {
-  const out: Problem[] = [];
-  const add = (path: string, rule: string, message: string): void => void out.push({ path, rule, message });
-  if (!isRecord(form)) return [{ path: 'form', rule: 'type', message: 'The form must be an object.' }];
-
+function validateHeader(form: Doc, add: Add): void {
   if (typeof form['id'] !== 'string' || !ID_PATTERN.test(form['id'])) add('id', 'pattern', 'The form id must be 8 to 64 letters, digits, - or _.');
   if (!text(form['title'], 1, 200)) add('title', 'length', 'The title needs 1 to 200 characters.');
   if (form['description'] !== undefined && !text(form['description'], 0, 2000)) add('description', 'length', 'The description has at most 2000 characters.');
@@ -54,12 +49,26 @@ export function validateForm(form: unknown): Problem[] {
   if (typeof form['revision'] !== 'number' || !Number.isInteger(form['revision']) || form['revision'] < 0) add('revision', 'integer', 'The revision must be a whole number.');
   if (form['closesAt'] !== undefined && !isValidClosesAt(form['closesAt'])) add('closesAt', 'closesAt', 'The closing date must be a UTC time like 2028-03-01T17:00:00.000Z, from the year 2000 to 2100.');
   if (form['maxAnswers'] !== undefined && !isValidMaxAnswers(form['maxAnswers'])) add('maxAnswers', 'maxAnswers', 'The answer limit must be a whole number from 1 to 10,000.');
-  const items = form['items'];
-  if (!isRecord(items)) {
-    add('items', 'type', 'The items must be an object.');
-    return out;
-  }
+}
 
+/** One container: its list of children (counted in `owners`), its title, and the rule that a section holds questions only. */
+function validateContainer(item: Doc, key: string, form: Doc, owners: Map<string, number>, add: Add): void {
+  const items = form['items'] as Doc;
+  const children = item['children'];
+  if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
+    add(key, 'children', 'The children must be a list of ids.');
+    return;
+  }
+  for (const child of children) {
+    owners.set(child, (owners.get(child) ?? 0) + 1);
+    if (!Object.hasOwn(items, child)) add(child, 'exists', 'A list holds an id that is not an item.');
+    else if (key !== form['root'] && isRecord(items[child]) && items[child]['kind'] === 'container') add(key, 'nested', 'A section holds questions only, not another section.');
+  }
+  if (item['title'] !== undefined && !text(item['title'], 1, MAX_SECTION_TITLE)) add(key, 'title', `The title of a section needs 1 to ${MAX_SECTION_TITLE} characters.`);
+}
+
+/** Every item on its own, and who holds it. Returns how many lists hold each id. */
+function validateEachItem(form: Doc, items: Doc, add: Add): Map<string, number> {
   const owners = new Map<string, number>();
   const names = new Set<string>();
   for (const [key, item] of Object.entries(items)) {
@@ -69,45 +78,54 @@ export function validateForm(form: unknown): Problem[] {
       continue;
     }
     if (item['id'] !== key) add(key, 'id', 'The id of an item must equal its key.');
-    if (item['kind'] === 'container') {
-      const children = item['children'];
-      if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
-        add(key, 'children', 'The children must be a list of ids.');
-        continue;
-      }
-      for (const child of children) {
-        owners.set(child, (owners.get(child) ?? 0) + 1);
-        if (!Object.hasOwn(items, child)) add(child, 'exists', 'A list holds an id that is not an item.');
-        else if (key !== form['root'] && isRecord(items[child]) && items[child]['kind'] === 'container') add(key, 'nested', 'A section holds questions only, not another section.');
-      }
-      if (item['title'] !== undefined && !text(item['title'], 1, MAX_SECTION_TITLE)) add(key, 'title', `The title of a section needs 1 to ${MAX_SECTION_TITLE} characters.`);
-    } else if (item['kind'] === 'question') {
-      validateQuestion(item, key, names, add);
-    } else {
-      add(key, 'kind', 'The kind must be question or container.');
-    }
+    if (item['kind'] === 'container') validateContainer(item, key, form, owners, add);
+    else if (item['kind'] === 'question') validateQuestion(item, key, names, add);
+    else add(key, 'kind', 'The kind must be question or container.');
   }
+  return owners;
+}
+
+/** The ids reached from the root. */
+function reachedFrom(rootId: string, items: Doc): Set<string> {
+  const reached = new Set<string>();
+  const walk = (id: string): void => {
+    if (reached.has(id)) return;
+    reached.add(id);
+    const c = Object.hasOwn(items, id) ? items[id] : undefined;
+    if (isRecord(c) && c['kind'] === 'container' && Array.isArray(c['children'])) for (const child of c['children'] as unknown[]) if (typeof child === 'string') walk(child);
+  };
+  walk(rootId);
+  return reached;
+}
+
+function validateReach(form: Doc, items: Doc, owners: Map<string, number>, add: Add): void {
   for (const [id, n] of owners) if (n > 1) add(id, 'duplicate', 'An item stands in a list more than once.');
   for (const [key, item] of Object.entries(items)) {
     if (isRecord(item) && item['kind'] === 'container' && key !== form['root'] && !owners.has(key)) add(key, 'orphan', 'A section is in no list.');
   }
-
   const root = typeof form['root'] === 'string' && Object.hasOwn(items, form['root']) ? items[form['root']] : undefined;
   if (!isRecord(root) || root['kind'] !== 'container') {
     add('root', 'exists', 'The root must be a container.');
-  } else {
-    const reached = new Set<string>();
-    const walk = (id: string): void => {
-      if (reached.has(id)) return;
-      reached.add(id);
-      const c = Object.hasOwn(items, id) ? items[id] : undefined;
-      if (isRecord(c) && c['kind'] === 'container' && Array.isArray(c['children'])) for (const child of c['children'] as unknown[]) if (typeof child === 'string') walk(child);
-    };
-    walk(root['id'] as string);
-    for (const [key, item] of Object.entries(items)) {
-      if (isRecord(item) && item['kind'] === 'question' && !reached.has(key)) add(key, 'orphan', 'A question is in no list.');
-    }
+    return;
   }
+  const reached = reachedFrom(root['id'] as string, items);
+  for (const [key, item] of Object.entries(items)) {
+    if (isRecord(item) && item['kind'] === 'question' && !reached.has(key)) add(key, 'orphan', 'A question is in no list.');
+  }
+}
+
+/** Every broken rule of the form structure, all at once. Conditions are checked by findProblems. */
+export function validateForm(form: unknown): Problem[] {
+  const out: Problem[] = [];
+  const add: Add = (path, rule, message) => void out.push({ path, rule, message });
+  if (!isRecord(form)) return [{ path: 'form', rule: 'type', message: 'The form must be an object.' }];
+  validateHeader(form, add);
+  const items = form['items'];
+  if (!isRecord(items)) {
+    add('items', 'type', 'The items must be an object.');
+    return out;
+  }
+  validateReach(form, items, validateEachItem(form, items, add), add);
   validateFrozen(form['frozenNames'], items, add);
   return out;
 }
@@ -155,7 +173,7 @@ function validateFrozen(value: unknown, items: Doc, add: Add): void {
   }
 }
 
-function validateQuestion(q: Doc, id: string, names: Set<string>, add: (path: string, rule: string, message: string) => void): void {
+function validateQuestion(q: Doc, id: string, names: Set<string>, add: Add): void {
   const type = q['type'];
   if (!isInputType(type)) add(id, 'type', 'This kind of question does not exist.');
   if (!text(q['label'], 1, 200)) add(id, 'label', 'The label needs 1 to 200 characters.');

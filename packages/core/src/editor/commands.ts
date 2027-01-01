@@ -123,6 +123,24 @@ function applyChoiceLimits(next: Question, patch: QuestionPatch): Result<never> 
   return message === undefined ? undefined : fail('E_VALIDATION', next.id, 'choiceLimits', message);
 }
 
+/** The options of a choice question after a patch: ids made where missing, values kept where frozen (D-21). */
+function editedOptions(form: Form, current: Question, patch: NonNullable<QuestionPatch['options']>, ids: IdFn): Result<Option[]> {
+  const id = current.id;
+  if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
+  if (patch.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
+  const seen = new Set<string>();
+  const listed: { id: string; label: string }[] = [];
+  for (const o of patch) {
+    const label = o.label.trim();
+    const optionId = o.id ?? ids();
+    if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
+    if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
+    seen.add(optionId);
+    listed.push({ id: optionId, label });
+  }
+  return ok(withValues(listed, form.frozenNames?.[id]?.options));
+}
+
 export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: IdFn = newId): Result<Form> {
   const current = getQuestion(form, id);
   if (!current) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
@@ -141,19 +159,9 @@ export function editQuestion(form: Form, id: string, patch: QuestionPatch, ids: 
   }
   if (patch.required !== undefined) next.required = patch.required;
   if (patch.options !== undefined) {
-    if (!isChoice(current.type)) return fail('E_VALIDATION', id, 'options', 'Only choice questions have options.');
-    if (patch.options.length > MAX_OPTIONS) return fail('E_VALIDATION', id, 'options', `A question has at most ${MAX_OPTIONS} options.`);
-    const seen = new Set<string>();
-    const listed: { id: string; label: string }[] = [];
-    for (const o of patch.options) {
-      const label = o.label.trim();
-      const optionId = o.id ?? ids();
-      if (label === '' || label.length > MAX_LABEL) return fail('E_VALIDATION', id, 'options', `Each option label needs 1 to ${MAX_LABEL} characters.`);
-      if (seen.has(optionId)) return fail('E_VALIDATION', id, 'options', 'Two options have the same id.');
-      seen.add(optionId);
-      listed.push({ id: optionId, label });
-    }
-    next.options = withValues(listed, form.frozenNames?.[id]?.options);
+    const options = editedOptions(form, current, patch.options, ids);
+    if (!options.ok) return options;
+    next.options = options.value;
     lowerChoiceLimits(next);
   }
   const limits = applyChoiceLimits(next, patch);
