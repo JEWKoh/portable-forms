@@ -42,6 +42,9 @@ export function publishForm(form: Form, now: string): Result<{ form: Form; versi
   // The names belong to the store and to the live form, not to the frozen copy (D-21).
   const frozen = clone(live);
   delete frozen.frozenNames;
+  // The closing date and the answer limit are settings of the live form. They change without publishing again (D-32).
+  delete frozen.closesAt;
+  delete frozen.maxAnswers;
   return ok({
     form: live,
     version: { formId: form.id, version: number, publishedAt: now, form: frozen, answerSchema: jsonSchemaFor(frozen) },
