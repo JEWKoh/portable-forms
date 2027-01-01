@@ -1,0 +1,501 @@
+/* Plain CSS, one file, no themes. Two colours carry meaning (saved, problem) and always come with words.
+   No inline styles are used anywhere, because the server allows styles from its own files only. */
+
+:root {
+  --text: #1b1f24;
+  --muted: #4a5560;
+  --line: #b8c0c8;
+  --paper: #ffffff;
+  --wash: #f3f5f7;
+  --accent: #0b4f9c;
+  --ok: #17603a;
+  --bad: #a3231a;
+  --bad-wash: #fdf0ee;
+  --focus: #1a73e8;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0 0 0.75rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--paper);
+  padding: 0.75rem 1rem;
+  z-index: 10;
+}
+
+.skip:focus {
+  left: 0;
+}
+
+.site-head {
+  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 1rem;
+  background: var(--wash);
+}
+
+.brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+main {
+  padding: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.page {
+  max-width: 40rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.note {
+  background: var(--wash);
+  border-left: 4px solid var(--accent);
+  padding: 0.5rem 0.75rem;
+}
+
+/* Buttons and fields: at least 44 by 44 px to touch. */
+button,
+.button,
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--text);
+}
+
+button,
+.button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  text-decoration: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background: var(--wash);
+  border-style: dashed;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+button.primary:disabled {
+  background: var(--wash);
+  color: var(--muted);
+  border-color: var(--muted);
+}
+
+button.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+button.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  padding: 0.25rem;
+  min-height: 44px;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  width: 100%;
+}
+
+label,
+legend {
+  display: block;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.choice input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.error,
+.problem {
+  color: var(--bad);
+}
+
+.error {
+  font-weight: 600;
+  margin: 0.25rem 0 0;
+}
+
+.error::before,
+.problem p:first-child::before {
+  content: 'Problem: ';
+}
+
+.problem {
+  background: var(--bad-wash);
+  border: 1px solid var(--bad);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.summary ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.field {
+  margin: 1rem 0;
+}
+
+.field .help {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+}
+
+.req {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.confirm {
+  border: 2px solid var(--bad);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.save-state {
+  margin: 0.25rem 0;
+  font-weight: 600;
+}
+
+.save-state.saved {
+  color: var(--ok);
+}
+
+.save-state.error,
+.save-state.unsaved {
+  color: var(--bad);
+}
+
+.notice {
+  background: var(--wash);
+  border-left: 4px solid var(--bad);
+  padding: 0.5rem 0.75rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.title-row label {
+  margin-top: 0;
+}
+
+.share-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Lists */
+ul.forms,
+ol.answers,
+ol.questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ul.forms > li,
+ol.answers > li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.form-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.form-title {
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.badge {
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: 0 0.6rem;
+}
+
+.badge.published {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+dl {
+  margin: 0;
+}
+
+dt {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.skeleton {
+  list-style: none;
+  padding: 0;
+}
+
+.skeleton li {
+  height: 3rem;
+  margin: 0.5rem 0;
+  border-radius: 6px;
+  background: var(--wash);
+}
+
+/* Editor */
+.workspace {
+  display: block;
+}
+
+.row {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.4rem 0;
+  padding: 0.25rem;
+}
+
+.row.open {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.row-line {
+  display: flex;
+  gap: 0.25rem;
+  align-items: stretch;
+}
+
+.row-open {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.4rem;
+  border: 0;
+  flex-wrap: wrap;
+}
+
+.row-tag,
+.tag {
+  font-size: 0.85rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 0.4rem;
+}
+
+.row-req {
+  font-size: 0.85rem;
+}
+
+.row-move {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tie {
+  margin: 0 0 0.25rem 0.5rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.tie.broken {
+  color: var(--bad);
+  font-style: normal;
+}
+
+/* A conditional question is indented under the one it depends on. */
+.row[data-level='1'] {
+  margin-left: 1.25rem;
+}
+
+.row[data-level='2'] {
+  margin-left: 2.5rem;
+}
+
+.row[data-level='3'] {
+  margin-left: 3.75rem;
+}
+
+.row[data-level='4'] {
+  margin-left: 5rem;
+}
+
+.row[data-level='5'],
+.row[data-level='6'],
+.row[data-level='7'],
+.row[data-level='8'],
+.row[data-level='9'] {
+  margin-left: 6.25rem;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  align-items: end;
+}
+
+.option label {
+  grid-column: 1 / -1;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.count {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Phone: a tap on a row opens the question over the whole screen, with a Back button. */
+@media (max-width: 719px) {
+  .panel {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 1rem;
+  }
+}
+
+/* Wide: the list on the left and the open question beside it. */
+@media (min-width: 720px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1rem;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .back {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
