@@ -3,7 +3,7 @@ import { getQuestion, newId, orderedQuestionIds, type Version } from '@portable-
 import { BackendError, sentenceFor, type FormsBackend, type PublicForm } from '../backend';
 import { Skeleton } from '../components';
 import { check } from '../fill/check';
-import { clearDraft, loadDraft, saveDraft } from '../fill/draft';
+import { clearDraft, loadDraft, loadPending, savePending, saveDraft, type PendingSend } from '../fill/draft';
 import { Field } from '../fill/Field';
 import { AnswerStore } from '../fill/store';
 import { useLoader } from '../hooks/useLoader';
@@ -72,7 +72,7 @@ function FillForm(props: FillProps & { published: PublicForm }): ReactNode {
   const [focusRound, setFocusRound] = useState(0);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const attemptedRef = useRef(false);
-  const sentId = useRef<{ id: string; key: string } | undefined>(undefined);
+  const sentId = useRef<PendingSend | undefined>(loadPending(storage, formId, version));
   const busy = useRef(false);
   const versionDoc: Pick<Version, 'form' | 'answerSchema'> = useMemo(() => ({ form, answerSchema: published.answerSchema }), [form, published.answerSchema]);
 
@@ -124,6 +124,8 @@ function FillForm(props: FillProps & { published: PublicForm }): ReactNode {
     const key = JSON.stringify(values);
     // The same values keep the same answer id, so a repeat after a lost connection stores one answer (F-FIL-04).
     if (sentId.current?.key !== key) sentId.current = { id: newId(), key };
+    // Kept with the draft, so a reload after a send that was not acknowledged does not store a second answer.
+    savePending(storage, formId, version, sentId.current);
     busy.current = true;
     setPhase('sending');
     setNotice(undefined);

@@ -51,6 +51,12 @@ Feature: Filling a form
     Then one answer is stored
 
   @F-FIL-04
+  Scenario: Sending again after a reload stores one answer
+    Given an answer was sent and the connection dropped before the reply
+    When the person reloads the page and sends the same values again
+    Then one answer is stored
+
+  @F-FIL-04
   Scenario: The same id with other values is refused
     Given an answer with id "answer-001" is stored
     When an answer with id "answer-001" arrives with other values
