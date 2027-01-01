@@ -103,6 +103,24 @@ Only what is new. The rules are in `SPEC.md` (Part 3, "Checks" and "Phone and ad
 - An address handler checks the kind of the question, each part by its own rule and its own message, and the group (required, or all empty, or complete). Parts have fixed most lengths, and the whole object stays inside the body limit and the 5000 characters of an answer text for its parts together.
 - `optionsOf`, conditions and the overview read an address only as given or not given. `csv.ts` asks the handler for the columns of a question, so a question can give more than one column.
 
+## 5b. Mistakes when a field is left (F-QST-09, D-53)
+
+- `unfinishedFields(question)` in `packages/core/src/publish.ts` is the only place that decides what is missing. It returns one entry per field: `label`, `option:<option id>` and `options` (fewer than 2 options), each with its sentence. `unfinished(form)` is built from it, so Publish, the server, the list rows, the marks in the panel and Back agree.
+- `Editor.tsx` keeps `visited`, a set of `<question id>:<field>`. A field is added on blur (not when the window loses focus: the field is then still `document.activeElement`), all fields of a question are added when Publish or a blocked Back asks, and when another question is opened. An effect removes entries of questions and options that are gone. The panel shows a mistake when the field is in the core list and in `visited`.
+- The sentence stands in a block under the field that exists while the field is empty, with the height of its text given by a hidden `::before` (`data-ghost`). The real sentence (`role="alert"`) is placed over it when the field was left. Nothing moves when it appears.
+- Back: the panel asks core and the DOM (a refused limit keeps `aria-invalid` on its field). When something is missing it calls `onBlocked` and opens the Limits section when a limit is refused. The editor marks all fields and moves the focus to the first `[aria-invalid="true"]` (or "Add option" when there are too few options).
+
+| ID | Covers | Level | What |
+|---|---|---|---|
+| T-QST-015 | F-QST-09 R1 | e2e | Leave an empty question text, then an empty option: the sentence and red edge show at once; the same for a choice of Part 3 (ranking, dropdown) |
+| T-QST-016 | F-QST-09 R2, R6 | e2e | A just added question shows no red; only the left field is marked; after a reload nothing is marked |
+| T-QST-017 | F-QST-09 R3 | e2e | Typing in a new field marks nothing; a shown mistake goes when the text is right |
+| T-QST-018 | F-QST-09 R4, R6 | e2e | Back stays on an unfinished question and focuses the first mistake; Delete works; Undo brings the question back without a message; on a wide screen another row can be chosen and the row of the first one is red |
+| T-QST-019 | F-QST-09 R5 | e2e | The draft is saved with mistakes (reload keeps the question), and Publish names the first mistake |
+| T-QST-020 | F-QST-09 R7 | e2e | Real mouse clicks on "Add option", "Remove" and "Back to the list" right after leaving an empty field hit; switching the window does not mark |
+| T-QST-021 | F-QST-09 R1, R6 | core | `unfinishedFields` names each field with its sentence, and `unfinished` agrees with it |
+| T-QST-022 | F-QST-09 R1 to R4 | web | The panel marks on blur only, not while typing, and Back is refused with a refused limit or a missing text |
+
 ## 6. Carried from the review of Part 2
 
 - `csv.ts` `textOf` names `checkboxes` in shared code. Ranking and range slider are lists too, so it asks the handler (`isList`) instead.

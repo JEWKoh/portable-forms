@@ -171,3 +171,51 @@ Feature: Questions and the editor
     Given a wide screen
     When the designer clicks a question row
     Then the question stands beside the list
+
+  @F-QST-09
+  Scenario: A field is checked when it is left
+    Given a new single choice question is open
+    When the designer leaves the empty question field
+    Then "Give this question a text before you publish." is shown under it with a red edge
+    And the option fields show nothing, because none was left
+
+  @F-QST-09
+  Scenario: Nothing turns red while the first text is typed
+    Given a new question is open
+    When the designer types in the question field
+    Then no mistake is shown
+    When the designer clears the field and leaves it
+    Then the mistake is shown, and it goes when the field is filled in
+
+  @F-QST-09
+  Scenario: Back waits until the question is complete
+    Given an open question has no text
+    When the designer presses "Back to the list"
+    Then the question stays open, every mistake is shown, and the focus is on the first one
+    When the designer fills in everything the question needs
+    Then "Back to the list" leaves the question
+
+  @F-QST-09
+  Scenario: Delete question is the way out
+    Given an open question has no text
+    When the designer presses "Delete question" and then "Undo"
+    Then the question is gone and then back, with no message for a field that was not left
+
+  @F-QST-09
+  Scenario: The list shows what is missing
+    Given a wide screen and an open question without a text
+    When the designer chooses another question in the list
+    Then the row of the unfinished one shows "Question 2 has no text yet." in red
+
+  @F-QST-09
+  Scenario: The draft is saved with mistakes and Publish still checks
+    Given an open question has no text and the designer reloads the page
+    Then the draft still has the question, and nothing is marked
+    When the designer presses "Publish"
+    Then the question opens with its mistakes and the focus in the first field
+
+  @F-QST-09
+  Scenario: A press still hits when a mistake appears
+    Given an empty option field has the focus
+    When the designer clicks "Add option"
+    Then the option is added

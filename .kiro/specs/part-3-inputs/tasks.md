@@ -61,3 +61,12 @@ Refers to `SPEC.md`. One branch `part-3a-simple-inputs` and one pull request hol
 | K-3.6.5 | feat | Web code for the tests of K-3.6.4 | same |
 | K-3.6.6 | test | e2e in both modes with axe, T-SEC-010 and T-SEC-011 for both inputs, three rules broken on purpose | F-ATK-01 |
 | K-3.6.7 | docs | LIFECYCLE and PROGRESS, web size growth (script +138,240 bytes raw, +35,324 gzip; style sheet +316 raw, +65 gzip) | none |
+
+## Batch 3.7: Mistakes when a field is left      Modules: docs, core, web, e2e
+
+| Task | Type | Description | F-IDs |
+|---|---|---|---|
+| K-3.7.1 | docs | SPEC.md, UIUX.md, D-53, requirements, design, scenarios in `features/questions.feature` | F-QST-09 |
+| K-3.7.2 | test | Failing tests: core `unfinishedFields`, panel and Editor tests, e2e T-QST-015 to T-QST-020; T-QST-013 reaches the unfinished question by a reload | F-QST-09 |
+| K-3.7.3 | feat | `unfinishedFields` in core, `visited` in `Editor.tsx`, marks and the reserved place in `QuestionPanel.tsx`, Back that waits, rows | F-QST-09 |
+| K-3.7.4 | docs | PROGRESS.md | none |

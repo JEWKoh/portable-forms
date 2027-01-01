@@ -113,6 +113,15 @@ Common to every input of this file:
 ### F-OVW-01: Overview of the answers per question
 - R1. THE Answers screen SHALL show, for each question, a short overview of its answers: a count per option for choices, yes/no, dropdown, rating and agree, a smallest, a largest and a mean for numbers, and a count of answers for the others. Phone and address show the count only.
 
+### F-QST-09: Mistakes show when a field is left
+- R1. WHEN the designer leaves a field of an open question THE editor SHALL check it. A mistake SHALL show under the field in red with the red edge and the sentence Publish uses. This holds for the text of the question and for each option of every input that has options.
+- R2. THE editor SHALL mark only fields that were left. A question that was just added SHALL show no red while no field was left.
+- R3. WHILE a person types in a field for the first time THE editor SHALL mark nothing. A mistake that is shown SHALL go as soon as the field is right.
+- R4. "Back to the list" SHALL NOT leave a question while its text is missing, an option is empty, a choice has fewer than 2 options with a text, or a limit is refused. It SHALL show every mistake of the question and move the focus to the first. "Delete question" SHALL always work, and Undo SHALL bring the question back. WHEN another question is chosen in the list on a wide screen THE row of the unfinished one SHALL show what is missing.
+- R5. THE draft SHALL be saved with the mistakes. Publish SHALL check everything and go to the first mistake.
+- R6. WHICH fields were left SHALL be a state of the screen. It SHALL NOT be stored in the form and SHALL be gone after a reload. A removed option or question SHALL leave no message, and Undo and redo SHALL show the right state.
+- R7. A message that appears SHALL NOT make a press miss: a mouse click or a tap on "Add option", "Remove", "Back to the list" or another field right after leaving a field SHALL hit. Switching to another window or tab SHALL NOT count as leaving. A screen reader SHALL hear the message once, and the focus SHALL NOT move.
+
 ### F-CND-08, F-HIS-07, F-IMP-05, F-CSV-02: The new inputs everywhere
 - R1. Conditions SHALL work for every input that has options, yes/no, rating and agree, with the words of Part 1.
 - R2. THE history SHALL name a changed limit of a new input in words, as in Part 2.
