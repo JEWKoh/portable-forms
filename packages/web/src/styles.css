@@ -1380,3 +1380,30 @@ ul.file-problems {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Phone and address: one group with a visible label for each part, the parts one under the other at every width (F-INP-15, F-INP-16) */
+.field fieldset.compound {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.field fieldset.compound .part {
+  margin: 0.75rem 0 0;
+}
+
+.field fieldset.compound .part label {
+  display: block;
+}
+
+.field fieldset.compound .part input,
+.field fieldset.compound .part textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* A response with an address has one part on each line. */
+ol.answers dd.lines {
+  white-space: pre-line;
+}

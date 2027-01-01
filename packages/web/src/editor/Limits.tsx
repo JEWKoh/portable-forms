@@ -1,16 +1,17 @@
 import { useId, useState, type ReactNode } from 'react';
-import { DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
+import { ADDRESS_MOST, ADDRESS_MOST_LINES, addressKindOf, DEFAULT_COUNTRY, DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
+import { CountryField } from '../formpage/CountryField';
 import { LimitField, limitsKey, SettingField } from './LimitField';
 
 type OnLimits = (limits: QuestionLimits, key: string) => string | undefined;
 
 export function hasLimits(question: Question): boolean {
-  return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime'].includes(question.type);
+  return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'address'].includes(question.type);
 }
 
 function isSet(q: Question): boolean {
-  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest].some((v) => v !== undefined);
+  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest, q.country, q.addressKind].some((v) => v !== undefined);
 }
 
 function TextLimits(props: { question: Question; type: 'shortText' | 'longText'; onLimits: OnLimits }): ReactNode {
@@ -127,6 +128,67 @@ function FixedMost(props: { question: Question }): ReactNode {
   );
 }
 
+/** The start country of a phone: the searchable country field. Singapore when nothing is set (D-51). */
+function StartCountry(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const id = `${useId()}-start-country`;
+  const help = `${id}-help`;
+  return (
+    <fieldset className="limits">
+      <legend>Country</legend>
+      <div className="limit">
+        <label htmlFor={id}>Start country</label>
+        <CountryField id={id} value={question.country ?? DEFAULT_COUNTRY} describedBy={help} invalid={false} autoComplete="off" onChoose={(code) => props.onLimits({ country: code === DEFAULT_COUNTRY ? null : code }, `country:${question.id}`)} />
+        <p id={help} className="muted">
+          Shown first. People can choose another country.
+        </p>
+      </div>
+    </fieldset>
+  );
+}
+
+const KIND_WORDS = [
+  { kind: 'sg', label: 'Singapore' },
+  { kind: 'any', label: 'Any country' },
+] as const;
+
+/** The kind of an address, two radio buttons, and the fixed most of each part. Nothing else can be set (D-52). */
+function AddressLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const kind = addressKindOf(question);
+  const name = useId();
+  return (
+    <>
+      <fieldset className="limits">
+        <legend>Kind of address</legend>
+        {KIND_WORDS.map((k) => (
+          <label key={k.kind} className="choice">
+            <input type="radio" name={name} checked={kind === k.kind} onChange={() => props.onLimits({ addressKind: k.kind === 'sg' ? null : k.kind }, `addressKind:${question.id}`)} />
+            <span>{k.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="limits">
+        <legend>Length</legend>
+        {kind === 'sg' ? (
+          <ul>
+            <li>{`Block or house number and street: at most ${ADDRESS_MOST.sgLines} characters.`}</li>
+            <li>{`Unit number: at most ${ADDRESS_MOST.unit} characters.`}</li>
+            <li>{`Building name: at most ${ADDRESS_MOST.building} characters.`}</li>
+            <li>Postal code: 6 digits.</li>
+          </ul>
+        ) : (
+          <ul>
+            <li>{`Address: at most ${ADDRESS_MOST.anyLines} characters and ${ADDRESS_MOST_LINES} lines.`}</li>
+            <li>{`Postal code: at most ${ADDRESS_MOST.postalCode} characters.`}</li>
+          </ul>
+        )}
+        <p className="muted">These limits are fixed. They are the same in the browser and on the server.</p>
+      </fieldset>
+    </>
+  );
+}
+
 function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
   const { question } = props;
   switch (question.type) {
@@ -145,6 +207,14 @@ function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
     case 'rating':
       return <StarLimits question={question} onLimits={props.onLimits} />;
     case 'phone':
+      return (
+        <>
+          <FixedMost question={question} />
+          <StartCountry question={question} onLimits={props.onLimits} />
+        </>
+      );
+    case 'address':
+      return <AddressLimits question={question} onLimits={props.onLimits} />;
     case 'url':
       return <FixedMost question={question} />;
     default:

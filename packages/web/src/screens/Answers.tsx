@@ -123,7 +123,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
                 <time dateTime={answer.submittedAt}>{when(answer.submittedAt)}</time>
               </p>
               <dl>
-                {Object.entries(answer.labels ?? {}).flatMap(([name, entry]) => [<dt key={`${name}-q`}>{entry.question}</dt>, <dd key={`${name}-a`}>{entry.answer}</dd>])}
+                {Object.entries(answer.labels ?? {}).flatMap(([name, entry]) => [<dt key={`${name}-q`}>{entry.question}</dt>, <dd key={`${name}-a`} className="lines">{entry.answer}</dd>])}
               </dl>
               {confirming === answer.id ? (
                 <Confirm question="Delete this response?" yes="Yes, delete the response" onYes={() => remove(answer.id)} onCancel={() => setConfirming(undefined)} />

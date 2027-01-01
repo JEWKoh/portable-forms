@@ -71,8 +71,9 @@ function MultipleChoiceIcon(): ReactNode {
 function PhoneIcon(): ReactNode {
   return (
     <Picture>
-      <rect x="13" y="2" width="14" height="24" rx="3" />
-      <path d="M18 22h4" />
+      <rect x="2" y="7" width="8" height="14" rx="2" />
+      <rect x="14" y="2" width="14" height="24" rx="3" />
+      <path d="M19 22h4" />
     </Picture>
   );
 }
@@ -224,7 +225,7 @@ export const KINDS: Kind[] = [
   { type: 'email', name: 'Email', help: 'Checks that it looks like an email address', Icon: EmailIcon },
   { type: 'radio', name: 'Single choice', help: 'People pick one answer', Icon: SingleChoiceIcon },
   { type: 'checkboxes', name: 'Multiple choice', help: 'People pick one or more answers', Icon: MultipleChoiceIcon },
-  { type: 'phone', name: 'Phone number', help: 'Checks that it looks like a phone number', Icon: PhoneIcon },
+  { type: 'phone', name: 'Phone', help: 'With country code', Icon: PhoneIcon },
   { type: 'url', name: 'Web address', help: 'Only links that start with http or https', Icon: WebAddressIcon },
   { type: 'number', name: 'Number', help: 'A number, with an optional unit and limits', Icon: NumberIcon },
   { type: 'yesNo', name: 'Yes or no', help: 'Two buttons, Yes and No', Icon: YesNoIcon },

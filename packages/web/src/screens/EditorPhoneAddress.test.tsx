@@ -78,7 +78,7 @@ describe('T-ADR-003: the kind of an address (F-INP-16)', () => {
     expect(radios.map((r) => text(r.closest('label') as HTMLElement))).toEqual(['Singapore', 'Any country']);
     expect(radios.map((r) => r.checked)).toEqual([true, false]);
     expect(text(section(view))).toContain('200 characters');
-    expect(text(section(view))).toContain('5 lines');
+    expect(text(section(view))).not.toContain('5 lines');
   });
 
   it('choosing Any country saves the kind, and the parts shown follow', async () => {
@@ -90,6 +90,7 @@ describe('T-ADR-003: the kind of an address (F-INP-16)', () => {
     await click(getByLabel(view, 'Any country'));
     expect(getQuestion(await savedOrder(backend, form.id), id)?.addressKind).toBe('any');
     expect((getByLabel(view, 'Any country') as HTMLInputElement).checked).toBe(true);
+    expect(text(section(view))).toContain('500 characters and 5 lines');
     expect(text(limitsButton(view) as HTMLElement)).toBe('Limits (set)');
   });
 
@@ -146,8 +147,8 @@ describe('T-ADR-003 T-OVW-001: phone and address on the responses page', () => {
     const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
     await settle();
     const overview = view.querySelector('.overview') as HTMLElement;
-    expect(text(overview)).toContain('Mobile 3 answers');
-    expect(text(overview)).toContain('Home 3 answers');
+    const lines = [...overview.querySelectorAll('.overview-item')].map((li) => [li.querySelector('h3')?.textContent, li.querySelector('.muted')?.textContent]);
+    expect(lines).toEqual([['Mobile', '3 answers'], ['Home', '3 answers']]);
     expect(overview.querySelector('.overview-counts')).toBeNull();
     for (const secret of ['+6581234', 'Example Road', '123456', 'Sample Lane']) expect(overview.textContent).not.toContain(secret);
   });
