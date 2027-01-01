@@ -45,7 +45,7 @@ export async function savedOrder(backend: { getForm(id: string): Promise<Form> }
 
 /** The phone layout: matchMedia answers for the same width rule as the style sheet. */
 export function phone(on: boolean): void {
-  window.matchMedia = ((query: string) => ({
+  window.matchMedia = (query: string) => ({
     matches: on && query.includes('max-width: 719px'),
     media: query,
     addEventListener: () => undefined,
@@ -54,7 +54,7 @@ export function phone(on: boolean): void {
     removeListener: () => undefined,
     onchange: null,
     dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
+  });
 }
 
 /** Every control a keyboard can reach that is not inside something inert. */

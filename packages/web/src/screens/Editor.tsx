@@ -1,19 +1,24 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { editForm, findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
+import { findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
-import { Preview } from '../editor/Preview';
+import { Header } from '../editor/Header';
 import { Messages } from '../editor/Messages';
+import { Preview } from '../editor/Preview';
 import { QuestionList } from '../editor/QuestionList';
 import { QuestionPanel } from '../editor/QuestionPanel';
 import { SharePanel } from '../editor/SharePanel';
-import { TextInput } from '../editor/TextInput';
 import { Toolbar } from '../editor/Toolbar';
 import { useCommands } from '../editor/useCommands';
+import { useDrag } from '../editor/useDrag';
 import { useEditor } from '../editor/useEditor';
+import { useMove } from '../editor/useMove';
+import { useNeighbours } from '../editor/useNeighbours';
+import { usePhone } from '../editor/usePhone';
 import { sentences, usePublish } from '../editor/usePublish';
+import { useSections } from '../editor/useSections';
 import { useLoader } from '../hooks/useLoader';
-import { go, hrefFor } from '../route';
+import { go } from '../route';
 
 /** Loads the form, then hands it to the editor. Reload (after a conflict) loads it again. */
 export function Editor(props: { backend: FormsBackend; formId: string }): ReactNode {
@@ -33,19 +38,25 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   const formRef = useRef(form);
   formRef.current = form;
 
-  const [titleError, setTitleError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
-  const commands = useCommands(editor, formRef, addButton);
+  const sections = useSections();
+  const commands = useCommands(editor, formRef, addButton, sections);
   const publishing = usePublish(backend, editor, formRef);
-  const { open, run } = commands;
+  const move = useMove(form, commands.placeAt, commands.setLive);
+  const drag = useDrag({ start: (id) => move.start(id, 'drag'), drop: move.dropOn, cancel: move.cancel });
+  const neighbours = useNeighbours(form);
+  const phone = usePhone();
+  const { open } = commands;
   const { busy } = publishing;
 
   const order = orderedQuestionIds(form);
   const problems = useMemo(() => findProblems(form), [form]);
-  const conflict = autosave.state.conflict;
+  // A question that covers the list on a phone, or a held question that is being placed, leaves the rest out of reach (F-A11Y-01).
+  const covered = phone && open !== undefined;
+  const placing = move.mode !== undefined;
 
   const removeForm = (): void => {
     backend
@@ -59,72 +70,34 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
   return (
     <div className="editor">
-      <header className="editor-head">
-        <h1>Edit form</h1>
-        <p>
-          <a href={hrefFor({ name: 'list' })}>All forms</a>
-        </p>
-        <div className="title-row" inert={busy}>
-          <label htmlFor="form-title">Form title</label>
-          <TextInput
-            id="form-title"
-            value={form.title}
-            maxLength={200}
-            invalid={titleError}
-            describedBy={titleError ? 'title-error' : undefined}
-            onText={(text) => {
-              if (text.trim() === '') return setTitleError(true);
-              setTitleError(false);
-              run(editForm(form, { title: text }), 'title');
+      <div className="behind" inert={covered || placing}>
+        <Header form={form} autosave={autosave} busy={busy} onEdit={commands.run} onReload={onReload} />
+        <Toolbar
+          form={form}
+          editor={editor}
+          problems={problems}
+          busy={busy}
+          conflict={autosave.state.conflict}
+          deleteButton={deleteButton}
+          onPublish={() => void publishing.change('publish')}
+          onClose={() => void publishing.change('close')}
+          onPreview={() => setPreviewing(true)}
+          onDelete={() => setConfirmDelete(true)}
+        />
+        {confirmDelete ? (
+          <Confirm
+            question="Delete this form with its versions and answers?"
+            yes="Yes, delete the form"
+            onYes={removeForm}
+            onCancel={() => {
+              setConfirmDelete(false);
+              deleteButton.current?.focus();
             }}
           />
-        </div>
-        {titleError ? (
-          <p className="error" id="title-error">
-            Give the form a title.
-          </p>
         ) : null}
-        <p role="status" className={`save-state ${autosave.state.status}`}>
-          {autosave.text}
-        </p>
-        {conflict ? (
-          <p>
-            <button type="button" onClick={onReload}>
-              Reload the saved form
-            </button>{' '}
-            <span className="muted">Your changes on this screen are kept until you reload.</span>
-          </p>
-        ) : null}
-      </header>
-
-      <Toolbar
-        form={form}
-        editor={editor}
-        problems={problems}
-        busy={busy}
-        conflict={conflict}
-        deleteButton={deleteButton}
-        onPublish={() => void publishing.change('publish')}
-        onClose={() => void publishing.change('close')}
-        onPreview={() => setPreviewing(true)}
-        onDelete={() => setConfirmDelete(true)}
-      />
-
-      {confirmDelete ? (
-        <Confirm
-          question="Delete this form with its versions and answers?"
-          yes="Yes, delete the form"
-          onYes={removeForm}
-          onCancel={() => {
-            setConfirmDelete(false);
-            deleteButton.current?.focus();
-          }}
-        />
-      ) : null}
-
-      <Messages form={form} problems={problems} notice={commands.notice} publishErrors={publishing.errors} problem={commands.problem} onGoTo={commands.openQuestion} />
-
-      {form.status !== 'draft' ? <SharePanel form={form} device={backend.mode === 'device'} /> : null}
+        <Messages form={form} problems={problems} notice={commands.notice} publishErrors={publishing.errors} problem={commands.problem} onGoTo={commands.openQuestion} />
+        {form.status !== 'draft' ? <SharePanel form={form} device={backend.mode === 'device'} /> : null}
+      </div>
 
       {previewing ? <Preview form={form} onBack={() => setPreviewing(false)} /> : null}
       <div className="workspace" inert={busy} hidden={previewing}>
@@ -132,12 +105,26 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
           form={form}
           order={order}
           openId={commands.openId}
+          mode={move.mode}
+          sections={sections}
+          neighbours={neighbours}
           adding={commands.adding}
           addButton={addButton}
-          onToggleAdd={() => commands.setAdding((v) => !v)}
-          onAdd={commands.add}
+          moved={commands.moved === form}
+          live={commands.live}
+          inert={covered}
           onOpen={commands.openQuestion}
           onMove={commands.move}
+          onPick={(id) => move.start(id, 'pick')}
+          onDrag={drag}
+          onPlace={move.place}
+          onRename={commands.rename}
+          onDelete={commands.removeSection}
+          onToggleAdd={() => commands.setAdding((v) => !v)}
+          onAdd={commands.add}
+          onAddSection={commands.addNewSection}
+          onUndoMove={editor.undo}
+          onCancelMove={move.cancel}
         />
         {open ? (
           <QuestionPanel
@@ -145,7 +132,9 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
             form={form}
             question={open}
             order={order}
+            inert={placing}
             onPatch={commands.patch(open.id)}
+            onChangeType={editor.commit}
             onCopy={() => commands.copy(open.id)}
             onDelete={() => commands.remove(open.id)}
             onBack={() => {

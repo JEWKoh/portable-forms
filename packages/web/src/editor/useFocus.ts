@@ -8,6 +8,8 @@ export interface FocusPlan {
   row: MutableRefObject<string | undefined>;
   /** Set after an up or down move: focus goes to the button that is still on, on the moved row. */
   move: MutableRefObject<{ id: string; by: -1 | 1 } | undefined>;
+  /** Set after a question was placed: focus goes to its row (or the title of a section). */
+  landed: MutableRefObject<string | undefined>;
 }
 
 /** Focus: into the panel when a question opens, back to its row after Back, and to the moved row after a move. */
@@ -15,6 +17,7 @@ export function useFocus(open: Question | undefined): FocusPlan {
   const panel = useRef(false);
   const row = useRef<string | undefined>(undefined);
   const move = useRef<{ id: string; by: -1 | 1 } | undefined>(undefined);
+  const landed = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (open && panel.current) {
@@ -38,6 +41,12 @@ export function useFocus(open: Question | undefined): FocusPlan {
     const target = wanted && !wanted.disabled ? wanted : buttons.find((b) => !b.disabled);
     target?.focus();
   });
+  useEffect(() => {
+    const id = landed.current;
+    if (!id) return;
+    landed.current = undefined;
+    document.querySelector<HTMLElement>(`[data-row="${id}"] button.row-open, [data-section="${id}"] button.section-toggle`)?.focus();
+  });
 
-  return { panel, row, move };
+  return { panel, row, move, landed };
 }

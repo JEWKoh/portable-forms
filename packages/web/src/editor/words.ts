@@ -21,3 +21,8 @@ export function levelOf(form: Form, id: string): number {
   }
   return level;
 }
+
+/** The notice after a section and its questions were deleted, and other questions had a condition on them. */
+export function impactGone(count: number): string {
+  return `${plural(count)} on the deleted questions. Choose a new condition for them or make them always visible.`;
+}

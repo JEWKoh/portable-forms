@@ -1,29 +1,41 @@
 import { useCallback, useState, type MutableRefObject, type RefObject } from 'react';
 import {
   addQuestion,
+  addSection,
   copyQuestion,
   deleteQuestion,
+  deleteSection,
   dependantsOf,
   editQuestion,
+  findParent,
   getQuestion,
-  moveQuestion,
+  moveItem,
   orderedQuestionIds,
+  renameSection,
   type Form,
   type InputType,
+  type Place,
   type QuestionPatch,
   type Result,
 } from '@portable-forms/core';
-import { useFocus } from './useFocus';
+import { neighboursOf } from './neighbours';
 import type { EditorState } from './useEditor';
-import { impact } from './words';
+import { useFocus } from './useFocus';
+import { nameOf, placeWords } from './useMove';
+import type { Sections } from './useSections';
+import { loweredWords } from './typeWords';
+import { impact, impactGone } from './words';
 
 /** The commands of the editor: each runs a core command, shows a refusal as a sentence, and keeps the focus where it belongs. */
-export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>, addButton: RefObject<HTMLButtonElement | null>) {
+export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>, addButton: RefObject<HTMLButtonElement | null>, sections: Sections) {
   const { form, commit } = editor;
   const [openId, setOpenId] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [problem, setProblem] = useState<string>();
+  /** The form that a drag or a pick-up made. While it is on the screen, "Moved" and Undo show. */
+  const [moved, setMoved] = useState<Form>();
+  const [live, setLive] = useState('');
   const open = openId !== undefined ? getQuestion(form, openId) : undefined;
   const focus = useFocus(open);
 
@@ -44,24 +56,44 @@ export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>
   const openQuestion = useCallback(
     (id: string): void => {
       focus.panel.current = true;
+      sections.reveal(findParent(formRef.current, id)?.id);
       setOpenId(id);
     },
-    [focus],
+    [focus, sections, formRef],
+  );
+
+  /** The one place where a move is made: Up, Down, pick up and drop all come here and call the core `moveItem`. */
+  const moveTo = useCallback(
+    (id: string, place: Place): Form | undefined => {
+      const moved = run(moveItem(formRef.current, id, place));
+      if (!moved) return undefined;
+      sections.reveal(place.containerId);
+      const newOrder = orderedQuestionIds(moved);
+      const broken = dependantsOf(moved, id).filter((d) => newOrder.indexOf(d) < newOrder.indexOf(id));
+      setNotice(broken.length > 0 ? impact(broken.length, nameOf(moved, id)) : undefined);
+      return moved;
+    },
+    [run, formRef, sections],
   );
 
   const move = useCallback(
     (id: string, by: -1 | 1): void => {
-      const current = formRef.current;
-      const at = orderedQuestionIds(current).indexOf(id);
-      const moved = run(moveQuestion(current, id, at + by));
-      if (!moved) return;
-      focus.move.current = { id, by };
-      const newOrder = orderedQuestionIds(moved);
-      const broken = dependantsOf(moved, id).filter((d) => newOrder.indexOf(d) < newOrder.indexOf(id));
-      const label = getQuestion(moved, id)?.label ?? '';
-      setNotice(broken.length > 0 ? impact(broken.length, label) : undefined);
+      const place = neighboursOf(formRef.current).get(id)?.[by === -1 ? 'up' : 'down'];
+      if (place && moveTo(id, place)) focus.move.current = { id, by };
     },
-    [run, formRef, focus],
+    [moveTo, formRef, focus],
+  );
+
+  /** A place chosen by a tap, a key or a drop. Says "Moved", offers Undo, and leaves focus on the moved row. */
+  const placeAt = useCallback(
+    (id: string, place: Place): void => {
+      const done = moveTo(id, place);
+      if (!done) return;
+      focus.landed.current = id;
+      setMoved(done);
+      setLive(`Moved ${nameOf(done, id)} to ${placeWords(done, place)}.`);
+    },
+    [moveTo, focus],
   );
 
   const add = (type: InputType): void => {
@@ -77,7 +109,13 @@ export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>
     openQuestion(added.value.id);
   };
 
-  const patch = (id: string) => (changes: QuestionPatch, key?: string) => void run(editQuestion(form, id, changes), key);
+  const patch = (id: string) => (changes: QuestionPatch, key?: string) => {
+    const before = getQuestion(form, id);
+    const next = run(editQuestion(form, id, changes), key);
+    const after = next ? getQuestion(next, id) : undefined;
+    const lowered = before && after && changes.options ? loweredWords(before, after) : undefined;
+    if (lowered) setNotice(lowered);
+  };
 
   const remove = (id: string): void => {
     const q = getQuestion(form, id);
@@ -99,5 +137,28 @@ export function useCommands(editor: EditorState, formRef: MutableRefObject<Form>
     openQuestion(copied.value.id);
   };
 
-  return { open, focus, openId, setOpenId, adding, setAdding, notice, setNotice, problem, setProblem, run, openQuestion, move, add, patch, remove, copy };
+  const addNewSection = (): void => {
+    const added = addSection(form, {});
+    if (!added.ok) {
+      setProblem(added.problems[0]?.message);
+      return;
+    }
+    setProblem(undefined);
+    commit(added.value.form);
+    sections.setEditing(added.value.id);
+  };
+
+  const rename = (id: string, title: string): void => void run(renameSection(form, id, title), `section:${id}`);
+
+  const removeSection = (id: string, withQuestions: boolean): void => {
+    const section = form.items[id];
+    const gone = withQuestions && section?.kind === 'container' ? section.children : [];
+    const left = new Set(gone.flatMap((q) => dependantsOf(form, q)).filter((d) => !gone.includes(d)));
+    if (!run(deleteSection(form, id, { withQuestions }))) return;
+    sections.setEditing(undefined);
+    if (openId !== undefined && gone.includes(openId)) setOpenId(undefined);
+    setNotice(left.size > 0 ? impactGone(left.size) : undefined);
+  };
+
+  return { open, focus, openId, setOpenId, adding, setAdding, notice, setNotice, problem, setProblem, moved, live, setLive, run, openQuestion, move, placeAt, add, patch, remove, copy, addNewSection, rename, removeSection };
 }
