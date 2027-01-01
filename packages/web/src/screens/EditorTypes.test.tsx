@@ -30,7 +30,7 @@ describe('change the type of a question (F-TYP-01, F-TYP-02)', () => {
       return names;
     };
     expect(await offered('Days')).toEqual(['Single choice']);
-    expect(await offered('Main')).toEqual(['Multiple choice']);
+    expect(await offered('Main')).toEqual(['Multiple choice', 'Dropdown', 'Yes or no']);
     expect(await offered('Mail')).toEqual(['Short text']);
     expect(await offered('Story')).toEqual(['Short text']);
   });

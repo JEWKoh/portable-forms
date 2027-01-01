@@ -45,14 +45,14 @@ async function advance(ms: number): Promise<void> {
 }
 
 describe('editor: the list of questions', () => {
-  it('T-QST-001: the five inputs are offered, and no sixth, and each one adds a question of its type', async () => {
+  it('T-QST-001: the twelve inputs are offered, and no more, and each one adds a question of its type', async () => {
     const { view } = await open(createBlankForm('Lunch order'));
     expect(text(view)).toContain('This form has no questions. Add the first one.');
     await click(getButton(view, 'Add question'));
     const group = view.querySelector('[role="group"][aria-label="Kinds of question"]');
-    expect([...(group?.querySelectorAll('li > button') ?? [])].map((b) => text(b.querySelector('.kind-name') as HTMLElement))).toEqual(['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice']);
-    const expected = ['shortText', 'longText', 'email', 'radio', 'checkboxes'];
-    const names = ['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice'];
+    expect([...(group?.querySelectorAll('li > button') ?? [])].map((b) => text(b.querySelector('.kind-name') as HTMLElement))).toEqual(['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone number', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree']);
+    const expected = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree'];
+    const names = ['Short text', 'Message box', 'Email', 'Single choice', 'Multiple choice', 'Phone number', 'Web address', 'Number', 'Yes or no', 'Dropdown', 'Star rating', 'I agree'];
     for (const [i, name] of names.entries()) {
       // The list of kinds is open for the first one. After adding, it closes.
       if (i > 0) await click(getButton(view, 'Add question'));

@@ -1,4 +1,4 @@
-import { getQuestion, validateAnswer, type Problem, type Version } from '@portable-forms/core';
+import { getQuestion, validateAnswer, type Answers, type Problem, type Version } from '@portable-forms/core';
 import type { AnswerStore } from './store';
 
 const EMAIL_SENTENCE = 'Enter an email address, for example name@example.com.';
@@ -17,6 +17,8 @@ export interface Checked {
   errors: Map<string, string>;
   /** Mistakes that belong to no single question. */
   general: string[];
+  /** The answers as the server will store them: trimmed, a phone without its separators. Empty when something is wrong. */
+  values: Answers;
 }
 
 /** The same check as the server, from the same core code, with hidden answers stripped. All mistakes at once (F-FIL-02). */
@@ -24,11 +26,16 @@ export function check(store: AnswerStore, version: Pick<Version, 'form' | 'answe
   const result = validateAnswer(version, store.answersToSend(), { hidden: 'strip' });
   const errors = new Map<string, string>();
   const general: string[] = [];
-  if (result.ok) return { errors, general };
-  for (const problem of result.problems) {
-    if (getQuestion(store.form, problem.path)) {
-      if (!errors.has(problem.path)) errors.set(problem.path, sentence(store.form, problem));
-    } else general.push(problem.message === '' ? 'Check the answers.' : problem.message);
+  let values: Answers = {};
+  if (result.ok) values = result.value;
+  else {
+    for (const problem of result.problems) {
+      if (getQuestion(store.form, problem.path)) {
+        if (!errors.has(problem.path)) errors.set(problem.path, sentence(store.form, problem));
+      } else general.push(problem.message === '' ? 'Check the answers.' : problem.message);
+    }
   }
-  return { errors, general };
+  // A doubtful number such as 1,234 is asked about. The sentence replaces the one about its form.
+  for (const id of store.pendingNumbers()) errors.set(id, 'Choose which number you mean.');
+  return { errors, general, values };
 }

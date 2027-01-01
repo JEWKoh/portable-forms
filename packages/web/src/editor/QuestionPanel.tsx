@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, UNNAMED_QUESTION, type Condition, type Form, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
+import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, suggestControl, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
 import { Limits } from './Limits';
@@ -36,6 +36,8 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   const shown = (id: string, label: string, unnamed: boolean): string => (unnamed && typed[id]?.trim() !== label ? '' : label);
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const [changing, setChanging] = useState(false);
+  const [target, setTarget] = useState<InputType>();
+  const suggested = suggestControl(form, question.id);
   const canChange = possibleTypes(form, question.id).length > 0;
 
   const setOptions = (next: { id?: string; label: string }[], key?: string): void => onPatch({ options: next }, key);
@@ -95,6 +97,8 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           </p>
         ) : null}
 
+        {question.type === 'yesNo' ? <p className="muted">The answers are Yes and No.</p> : null}
+
         {options ? (
           <fieldset className="options">
             <legend>Options</legend>
@@ -138,6 +142,21 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           </fieldset>
         ) : null}
 
+        {suggested !== undefined ? (
+          <p className="suggestion">
+            {`${kindName(suggested)} fits ${options?.length ?? 0} options better. `}
+            <button
+              type="button"
+              onClick={() => {
+                setTarget(suggested);
+                setChanging(true);
+              }}
+            >
+              {`Change to ${kindName(suggested)}`}
+            </button>
+          </p>
+        ) : null}
+
         <Limits question={question} onLimits={props.onLimits} />
 
         <ConditionEditor form={form} question={question} order={order} onChange={(condition: Condition | null) => onPatch({ condition })} />
@@ -155,8 +174,12 @@ export function QuestionPanel(props: PanelProps): ReactNode {
         <TypeDialog
           form={form}
           question={question}
+          initial={target}
           onChange={props.onChangeType}
-          onClose={() => setChanging(false)}
+          onClose={() => {
+            setChanging(false);
+            setTarget(undefined);
+          }}
         />
       ) : null}
     </section>

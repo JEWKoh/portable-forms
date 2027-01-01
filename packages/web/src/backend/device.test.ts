@@ -380,11 +380,11 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await store.get('forms', form.id))?.doc).toMatchObject({ formatVersion: 99 });
   });
 
-  it('T-STO-004: a form of format 0 is read as format 2', async () => {
+  it('T-STO-004: a form of format 0 is read as format 3', async () => {
     // Format 0 was a flat list of questions and had no formatVersion.
     await store.create('forms', { id: 'form-000001', doc: { id: 'form-000001', title: 'Old form', questions: [{ id: 'question-0001', type: 'text', label: 'Main dish' }] } });
     const read = await backend.getForm('form-000001');
-    expect(read.formatVersion).toBe(2);
+    expect(read.formatVersion).toBe(3);
     expect(read.items['question-0001']).toMatchObject({ kind: 'question', type: 'shortText', label: 'Main dish' });
   });
 
@@ -467,7 +467,7 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
     const read = await backend.getForm(form.id);
-    expect(read.formatVersion).toBe(2);
+    expect(read.formatVersion).toBe(3);
     expect(await backend.listHistory(form.id)).toEqual({ items: [], nextCursor: null });
     await backend.saveForm({ ...read, title: 'Renamed' }, read.revision);
     expect(await kinds(form.id)).toEqual(['edit', 'edit']);

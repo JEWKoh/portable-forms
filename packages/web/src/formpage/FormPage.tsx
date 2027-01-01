@@ -18,6 +18,8 @@ export interface FormPageProps {
   readOnly?: boolean;
   /** The sentence of a read-only page. */
   note?: string;
+  /** The language of the browser, for the comma or the dot of a typed number. The default is the language of the browser. */
+  locale?: string;
   /** The title is the first heading of a page, and a second level heading inside a screen that has its own. */
   titleAs?: 'h1' | 'h2';
   /** Receives the checked answers by data name. */
@@ -71,7 +73,8 @@ export function FormPage(props: FormPageProps): ReactNode {
   const { form, readOnly = false, titleAs: Title = 'h1', onSubmit, onValuesChange, onFieldRender } = props;
   // First values are read once, when the store is made. A new object of the same values must not empty the page.
   const first = useRef(props.initialValues);
-  const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {})), [form]);
+  const locale = props.locale ?? (typeof navigator === 'undefined' ? 'en' : navigator.language);
+  const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {}), locale), [form, locale]);
   const shown = useSyncExternalStore(store.subscribeShown, store.getShown);
   // The page draws again when a mistake appears or goes, so the spoken number follows.
   useSyncExternalStore(store.subscribeErrors, store.getErrorCount);
@@ -128,7 +131,7 @@ export function FormPage(props: FormPageProps): ReactNode {
     busy.current = true;
     setSending(true);
     setNotice(undefined);
-    void Promise.resolve(onSubmit?.(store.answersToSend()) ?? { ok: true as const })
+    void Promise.resolve(onSubmit?.(checked.values) ?? { ok: true as const })
       .then((result) => {
         if (!result.ok) setNotice(result.message);
       })

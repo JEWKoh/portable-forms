@@ -1,4 +1,4 @@
-import { orderedQuestionIds, getQuestion, visibleItems, type Answers, type Form } from '@portable-forms/core';
+import { decimalSeparatorOf, getQuestion, orderedQuestionIds, readNumber, visibleItems, type Answers, type Form, type NumberReading } from '@portable-forms/core';
 
 export type Value = string | string[];
 
@@ -24,6 +24,8 @@ export class AnswerStore {
   constructor(
     readonly form: Form,
     initial: ReadonlyMap<string, Value> = new Map(),
+    /** The language of the browser. It decides whether a comma or a dot is the decimal separator of a typed number (D-46). */
+    readonly locale: string = 'en',
   ) {
     for (const [id, value] of initial) this.values.set(id, value);
     this.shown = this.computeShown();
@@ -52,9 +54,29 @@ export class AnswerStore {
     const out: Answers = {};
     for (const id of orderedQuestionIds(this.form)) {
       const q = getQuestion(this.form, id);
-      if (q && shown.has(id) && Object.hasOwn(all, q.dataName)) out[q.dataName] = all[q.dataName] as Value;
+      if (!q || !shown.has(id) || !Object.hasOwn(all, q.dataName)) continue;
+      const reading = this.reading(id);
+      // A number is sent with a dot, whatever the person typed. A doubtful or wrong text goes as typed, and the check says why.
+      out[q.dataName] = reading?.kind === 'ok' ? reading.text : (all[q.dataName] as Value);
     }
     return out;
+  }
+
+  /** How the text of a number question reads in this language. Nothing for another kind of question or an empty box. */
+  reading(id: string): NumberReading | undefined {
+    const typed = this.values.get(id);
+    if (getQuestion(this.form, id)?.type !== 'number' || typeof typed !== 'string' || typed.trim() === '') return undefined;
+    return readNumber(typed, this.locale);
+  }
+
+  /** The shown number questions whose text is doubtful and waits for the person to say which number is meant. */
+  pendingNumbers(): string[] {
+    return this.shown.filter((id) => this.reading(id)?.kind === 'ask');
+  }
+
+  /** The person chose one of the two readings. The box then holds that number in the way this language writes it, so it is no longer doubtful. */
+  confirmNumber(id: string, text: string): void {
+    this.set(id, text.replace('.', decimalSeparatorOf(this.locale)));
   }
 
   get = (id: string): Value | undefined => this.values.get(id);

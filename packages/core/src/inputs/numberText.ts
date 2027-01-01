@@ -3,7 +3,7 @@
 export type NumberReading = { kind: 'ok'; text: string } | { kind: 'ask'; choices: [string, string] } | { kind: 'bad' };
 
 /** The separator this language uses before the decimals. An unknown language uses the dot. */
-function decimalOf(locale: string): ',' | '.' {
+export function decimalSeparatorOf(locale: string): ',' | '.' {
   try {
     const part = new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal');
     return part?.value === ',' ? ',' : '.';
@@ -30,7 +30,7 @@ function one(t: string, sign: string, sep: string, locale: string): NumberReadin
   const [a = '', b = ''] = parts;
   if (a === '' || b === '') return { kind: 'bad' };
   // The separator of this language for groups may also be a group here: 1,234 is then 1234 or 1.234, and the person says which.
-  if (sep !== decimalOf(locale) && /^[1-9][0-9]{0,2}$/.test(a) && /^[0-9]{3}$/.test(b)) return { kind: 'ask', choices: [`${sign}${a}${b}`, `${sign}${a}.${b}`] };
+  if (sep !== decimalSeparatorOf(locale) && /^[1-9][0-9]{0,2}$/.test(a) && /^[0-9]{3}$/.test(b)) return { kind: 'ask', choices: [`${sign}${a}${b}`, `${sign}${a}.${b}`] };
   return { kind: 'ok', text: `${sign}${a}.${b}` };
 }
 

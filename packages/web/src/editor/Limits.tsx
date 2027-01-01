@@ -1,17 +1,19 @@
 import { useId, useState, type ReactNode } from 'react';
-import { TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
+import { fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
-import { LimitField, limitsKey } from './LimitField';
+import { LimitField, limitsKey, SettingField } from './LimitField';
+
+type OnLimits = (limits: QuestionLimits, key: string) => string | undefined;
 
 export function hasLimits(question: Question): boolean {
-  return question.type === 'shortText' || question.type === 'longText' || question.type === 'checkboxes';
+  return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url'].includes(question.type);
 }
 
 function isSet(q: Question): boolean {
-  return q.minLength !== undefined || q.maxLength !== undefined || q.minChoices !== undefined || q.maxChoices !== undefined;
+  return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars].some((v) => v !== undefined);
 }
 
-function TextLimits(props: { question: Question; type: 'shortText' | 'longText'; onLimits: (limits: QuestionLimits, key: string) => string | undefined }): ReactNode {
+function TextLimits(props: { question: Question; type: 'shortText' | 'longText'; onLimits: OnLimits }): ReactNode {
   const { question } = props;
   const cap = TEXT_CAPS[props.type];
   const help = `${useId()}-cap`;
@@ -25,8 +27,84 @@ function TextLimits(props: { question: Question; type: 'shortText' | 'longText';
   );
 }
 
-/** The closed section "Limits" of a question: fewest and most characters, or choices. Open or closed is not saved with the form (F-LIM-01). */
-export function Limits(props: { question: Question; onLimits: (limits: QuestionLimits, key: string) => string | undefined }): ReactNode {
+/** A plain decimal from a field, an empty field as null, or undefined for text that is not a plain number. */
+function decimalOf(text: string): string | null | undefined {
+  const clean = text.trim();
+  if (clean === '') return null;
+  return /^-?\d{1,15}(\.\d{1,10})?$/.test(clean) ? clean : undefined;
+}
+
+function decimalsOf(text: string): number | null | undefined {
+  const clean = text.trim();
+  if (clean === '') return null;
+  return /^\d{1,2}$/.test(clean) ? Number(clean) : undefined;
+}
+
+function unitOf(text: string): string | null {
+  return text.trim() === '' ? null : text.trim();
+}
+
+const PLAIN = 'Use a plain number like 12.5, or leave the field empty.';
+
+/** The unit, the smallest and the largest number, and the places after the point (F-INP-03, F-LIM-08). */
+function NumberLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const key = limitsKey(question);
+  const help = `${useId()}-places`;
+  return (
+    <fieldset className="limits">
+      <legend>Number settings</legend>
+      <SettingField<string> id="number-unit" label="Unit" text={question.unit ?? ''} maxLength={MAX_UNIT} placeholder="for example SGD" limitsKey={key} parse={unitOf} notValid="" onSet={(v) => props.onLimits({ unit: v }, `unit:${question.id}`)} />
+      <SettingField<string> id="number-min" label="Smallest number" text={question.min ?? ''} maxLength={27} limitsKey={key} parse={decimalOf} notValid={PLAIN} onSet={(v) => props.onLimits({ min: v }, `min:${question.id}`)} />
+      <SettingField<string> id="number-max" label="Largest number" text={question.max ?? ''} maxLength={27} limitsKey={key} parse={decimalOf} notValid={PLAIN} onSet={(v) => props.onLimits({ max: v }, `max:${question.id}`)} />
+      <SettingField<number> id="number-decimals" label="Decimals" text={question.decimals === undefined ? '' : String(question.decimals)} maxLength={2} placeholder={String(MAX_DECIMALS)} helpId={help} limitsKey={key} parse={decimalsOf} notValid="Use a whole number, or leave the field empty." onSet={(v) => props.onLimits({ decimals: v }, `decimals:${question.id}`)} />
+      <p id={help} className="muted">{`Decimals are the places after the point, from 0 to ${MAX_DECIMALS}. Without a number, up to ${MAX_DECIMALS}.`}</p>
+    </fieldset>
+  );
+}
+
+function StarLimits(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  const help = `${useId()}-stars`;
+  return (
+    <fieldset className="limits">
+      <legend>Stars</legend>
+      <LimitField limitsKey={limitsKey(question)} id="rating-stars" label="Number of stars" value={question.stars} placeholder="5" helpId={help} onLimit={(v) => props.onLimits({ stars: v }, `stars:${question.id}`)} />
+      <p id={help} className="muted">{`From ${MIN_STARS} to ${MAX_STARS} stars. Without a number there are 5.`}</p>
+    </fieldset>
+  );
+}
+
+/** The most of a phone number or a web address is fixed. It is said here and cannot be changed. */
+function FixedMost(props: { question: Question }): ReactNode {
+  return (
+    <fieldset className="limits">
+      <legend>Length</legend>
+      <p>{fixedMostOf(props.question.type)}.</p>
+      <p className="muted">This limit is fixed. It is the same in the browser and on the server.</p>
+    </fieldset>
+  );
+}
+
+function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
+  const { question } = props;
+  switch (question.type) {
+    case 'checkboxes':
+      return <ChoiceLimits question={question} onLimits={props.onLimits} />;
+    case 'number':
+      return <NumberLimits question={question} onLimits={props.onLimits} />;
+    case 'rating':
+      return <StarLimits question={question} onLimits={props.onLimits} />;
+    case 'phone':
+    case 'url':
+      return <FixedMost question={question} />;
+    default:
+      return <TextLimits question={question} type={question.type as 'shortText' | 'longText'} onLimits={props.onLimits} />;
+  }
+}
+
+/** The closed section "Limits" of a question: characters, choices, the settings of a number or a rating. Open or closed is not saved with the form (F-LIM-01). */
+export function Limits(props: { question: Question; onLimits: OnLimits }): ReactNode {
   const { question } = props;
   const [open, setOpen] = useState(false);
   const region = useId();
@@ -37,7 +115,7 @@ export function Limits(props: { question: Question; onLimits: (limits: QuestionL
         {isSet(question) ? 'Limits (set)' : 'Limits'}
       </button>
       <div id={region} hidden={!open}>
-        {question.type === 'checkboxes' ? <ChoiceLimits question={question} onLimits={props.onLimits} /> : <TextLimits question={question} type={question.type as 'shortText' | 'longText'} onLimits={props.onLimits} />}
+        <Fields question={question} onLimits={props.onLimits} />
       </div>
     </div>
   );

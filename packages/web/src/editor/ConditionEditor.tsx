@@ -1,12 +1,12 @@
 import { useId, type ReactNode } from 'react';
-import { allowedOps, getQuestion, type Condition, type Form, type Question } from '@portable-forms/core';
+import { allowedOps, getQuestion, optionsOf, type Condition, type Form, type Question } from '@portable-forms/core';
 
 const RULES: Record<Condition['op'], string> = { oneOf: 'is one of', noneOf: 'is none of', given: 'is given' };
 
 /** The condition a question gets when a source is chosen: the first rule that source allows, with its first choice. */
 function conditionFor(source: Question): Condition {
   const op = allowedOps(source.type)[0] ?? 'given';
-  const first = source.options?.[0];
+  const first = optionsOf(source)?.[0];
   return op !== 'given' && first ? { questionId: source.id, op, values: [first.id] } : { questionId: source.id, op: 'given' };
 }
 
@@ -21,7 +21,7 @@ export function ConditionEditor(props: { form: Form; question: Question; order: 
   const condition = question.condition;
   const source = condition ? getQuestion(form, condition.questionId) : undefined;
   const sourceIsEarlier = source !== undefined && earlier.some((q) => q.id === source.id);
-  const choices = source?.options ?? [];
+  const choices = (source ? optionsOf(source) : undefined) ?? [];
 
   return (
     <fieldset className="condition">
