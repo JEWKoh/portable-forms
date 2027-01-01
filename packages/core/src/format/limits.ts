@@ -39,8 +39,8 @@ export function textLimitProblem(type: unknown, min: unknown, max: unknown): str
     if (max !== undefined && typeof max === 'number' && Number.isInteger(max) && max < 1) return 'The most must be at least 1.';
     return 'Limits on characters are whole numbers of 1 or more.';
   }
-  if (max !== undefined && (max as number) > cap) return `The most cannot be above ${cap}.`;
-  if (min !== undefined && (min as number) > cap) return `The fewest cannot be above ${cap}.`;
-  if (min !== undefined && max !== undefined && (min as number) > (max as number)) return 'The fewest cannot be above the most.';
+  if (max !== undefined && max > cap) return `The most cannot be above ${cap}.`;
+  if (min !== undefined && min > cap) return `The fewest cannot be above ${cap}.`;
+  if (min !== undefined && max !== undefined && min > max) return 'The fewest cannot be above the most.';
   return undefined;
 }

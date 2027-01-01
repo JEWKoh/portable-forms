@@ -38,8 +38,9 @@ export function lengthMessage(problem: LengthProblem): string {
 }
 
 /** The sentence before typing, from the limits the designer set. The cap alone is not said. */
-export function lengthHint(limits: LengthLimits, _cap: number): string | undefined {
-  const { min, max } = limits;
+export function lengthHint(limits: LengthLimits, cap: number): string | undefined {
+  const { min } = limits;
+  const max = limits.max === undefined ? undefined : Math.min(limits.max, cap);
   if (min !== undefined && max !== undefined) return `Between ${min} and ${max} characters`;
   if (max !== undefined) return `At most ${max} ${characters(max)}`;
   if (min !== undefined) return `At least ${min} ${characters(min)}`;
