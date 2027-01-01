@@ -36,7 +36,7 @@ Feature: Storage and the two ways to run
   Scenario: A newer format is refused and left alone
     Given a stored form with format number 99
     When it is read or replaced
-    Then the request fails with code "E_FORMAT_TOO_NEW"
+    Then the request is refused with code "E_FORMAT_TOO_NEW"
     And the stored form is unchanged
 
   @F-STO-05

@@ -44,7 +44,7 @@ Feature: Questions that depend on earlier answers
   Scenario: The server refuses an answer to a hidden question
     Given a published version where "What went wrong?" is hidden when "Did you enjoy it?" is Yes
     When an answer arrives with Yes and a text for "What went wrong?"
-    Then the request fails with code "E_HIDDEN_ANSWER"
+    Then the request is refused with code "E_HIDDEN_ANSWER"
     And no answer is stored
 
   @F-CND-04
@@ -98,4 +98,4 @@ Feature: Questions that depend on earlier answers
   @F-CND-07
   Scenario: A value of the wrong shape is refused
     When an answer sends an object where text is expected
-    Then the request fails with code "E_VALIDATION"
+    Then the request is refused with code "E_VALIDATION"

@@ -4,7 +4,7 @@
 
 - Web: OWASP ASVS 5.0, level 1 as the target. Items about login, sessions and accounts are not applicable because the project has no login (D-14).
 - API: OWASP API Security Top 10, as far as they apply without authentication: strict schemas, size limits, rate limits, no excess data.
-- Automated checks do not prove conformance, and no compliance claim is made.
+- A passing automated check is not a proof of conformance, so the project does not claim compliance.
 
 ## What is protected
 

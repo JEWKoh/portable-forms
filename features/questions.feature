@@ -43,7 +43,7 @@ Feature: Questions and the editor
   Scenario: Copy is refused at 100 questions
     Given the form has 100 questions
     When a copy is requested
-    Then the request fails with code "E_LIMIT"
+    Then the request is refused with code "E_LIMIT"
 
   @F-QST-04
   Scenario: Delete a question that others depend on
@@ -91,7 +91,7 @@ Feature: Questions and the editor
   @F-QST-07
   Scenario: The server refuses 101 questions
     When a form with 101 questions is sent
-    Then the request fails with code "E_LIMIT"
+    Then the request is refused with code "E_LIMIT"
 
   @F-QST-08
   Scenario: Changes save by themselves

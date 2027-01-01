@@ -37,4 +37,4 @@ Feature: Answers
   @F-ANS-02
   Scenario: Delete an answer that is gone
     When the designer deletes an answer that does not exist
-    Then the request fails with code "E_NOT_FOUND"
+    Then the request is refused with code "E_NOT_FOUND"

@@ -38,12 +38,12 @@ Feature: Forms
   Scenario: The same id with other content is refused
     Given the designer has created a form with id "form-0001"
     When a create request for "form-0001" has another title
-    Then the request fails with code "E_CONFLICT"
+    Then the request is refused with code "E_CONFLICT"
 
   @F-FRM-02
   Scenario: An empty title is refused
     When the designer creates a form with an empty title
-    Then the request fails with code "E_VALIDATION"
+    Then the request is refused with code "E_VALIDATION"
 
   @F-FRM-03
   Scenario: Change the title
@@ -55,20 +55,20 @@ Feature: Forms
   Scenario: A stale change is refused
     Given a form at revision 2
     When the designer saves a change based on revision 1
-    Then the request fails with code "E_CONFLICT"
+    Then the request is refused with code "E_CONFLICT"
     And the stored form is unchanged
 
   @F-FRM-03
   Scenario: A change without a revision is refused
     Given a form at revision 2
     When the designer saves a change with no revision
-    Then the request fails with code "E_PRECONDITION_REQUIRED"
+    Then the request is refused with code "E_PRECONDITION_REQUIRED"
 
   @F-FRM-03
   Scenario: A form with a newer format is refused
     Given a stored form with format number 99
     When the designer opens it
-    Then the request fails with code "E_FORMAT_TOO_NEW"
+    Then the request is refused with code "E_FORMAT_TOO_NEW"
 
   @F-FRM-04
   Scenario: Publish freezes a version
@@ -82,7 +82,7 @@ Feature: Forms
   Scenario: Publish is refused for a broken condition
     Given a draft with a condition that points to a question that is deleted
     When the designer publishes it
-    Then the request fails with code "E_VALIDATION"
+    Then the request is refused with code "E_VALIDATION"
     And the problem names the question
 
   @F-FRM-04
@@ -101,7 +101,7 @@ Feature: Forms
   Scenario: Close a form that was never published
     Given a draft form
     When the designer closes it
-    Then the request fails with code "E_FORM_NOT_PUBLISHED"
+    Then the request is refused with code "E_FORM_NOT_PUBLISHED"
 
   @F-FRM-06
   Scenario: Delete a form with its answers

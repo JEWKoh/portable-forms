@@ -54,13 +54,13 @@ Feature: Filling a form
   Scenario: The same id with other values is refused
     Given an answer with id "answer-001" is stored
     When an answer with id "answer-001" arrives with other values
-    Then the request fails with code "E_CONFLICT"
+    Then the request is refused with code "E_CONFLICT"
 
   @F-FIL-05
   Scenario: A draft has no fill page
     Given a form that was never published
     When a person opens its link
-    Then the request fails with code "E_FORM_NOT_PUBLISHED"
+    Then the request is refused with code "E_FORM_NOT_PUBLISHED"
 
   @F-FIL-05
   Scenario: A closed form takes no answers
@@ -72,7 +72,7 @@ Feature: Filling a form
   @F-FIL-05
   Scenario: An unknown form
     When a person opens a link to a form that does not exist
-    Then the request fails with code "E_NOT_FOUND"
+    Then the request is refused with code "E_NOT_FOUND"
 
   @F-FIL-06
   Scenario: An answer keeps its version
