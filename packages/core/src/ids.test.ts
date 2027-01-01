@@ -4,6 +4,11 @@ import { ID_PATTERN, newId } from './ids.js';
 const g = globalThis as unknown as { crypto: { getRandomValues: (a: Uint8Array) => Uint8Array } | undefined };
 
 describe('client-made ids', () => {
+  it('T-FMT-001: an id never starts with two underscores, so it cannot name a special key of an object', () => {
+    for (const id of ['__proto__', '__hidden__1', '__constructor__']) expect(ID_PATTERN.test(id), id).toBe(false);
+    for (const id of ['_proto__x', 'a__proto__', 'q-0001-aaaa', '_under_score_']) expect(ID_PATTERN.test(id), id).toBe(true);
+  });
+
   it('newId gives ids that match the id pattern of openapi.yaml and differ each time', () => {
     const ids = new Set(Array.from({ length: 200 }, () => newId()));
     expect(ids.size).toBe(200);

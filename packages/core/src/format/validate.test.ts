@@ -6,6 +6,30 @@ function problems(form: unknown): string[] {
   return validateForm(form).map((p) => `${p.path}:${p.rule}`);
 }
 
+describe('item ids', () => {
+  /** The survey form with one question id replaced. Going through JSON text makes "__proto__" an own key, as a body from outside would. */
+  const withId = (key: string): unknown => JSON.parse(JSON.stringify(surveyForm()).replaceAll('"q-000003"', `"${key}"`)) as unknown;
+
+  it('T-FMT-001: a question whose id is __proto__ is refused with its place', () => {
+    const form = withId('__proto__') as { items: object };
+    expect(Object.keys(form.items)).toContain('__proto__');
+    expect(problems(form)).toContain('__proto__:pattern');
+    expect(parseForm(form).ok).toBe(false);
+  });
+
+  it('T-FMT-001: an id that starts with two underscores or is too short is refused', () => {
+    for (const key of ['__hidden__1', 'q-3']) expect(problems(withId(key)), key).toContain(`${key}:pattern`);
+    expect(problems(withId('q-0000_3'))).toEqual([]);
+  });
+
+  it('T-FMT-001: a container id follows the same rule', () => {
+    const form = surveyForm();
+    const bad = { ...form, items: { ...form.items, __section_1: { id: '__section_1', kind: 'container', children: [] }, sect__0001: { id: 'sect__0001', kind: 'container', children: [] } } };
+    expect(problems(bad)).toContain('__section_1:pattern');
+    expect(problems(bad)).not.toContain('sect__0001:pattern');
+  });
+});
+
 describe('form check', () => {
   it('a good form has no problems and parses', () => {
     expect(validateForm(surveyForm())).toEqual([]);

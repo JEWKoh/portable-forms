@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
 import type { Form, Question, Version } from './format/types.js';
 import { checkForm } from './format/validate.js';
@@ -154,5 +154,44 @@ describe('publish', () => {
     const r = publishForm({ ...first.form, items }, NOW);
     expect(!r.ok && r.code).toBe('E_VALIDATION');
     expect(!r.ok && r.problems).toEqual([expect.objectContaining({ path: 'items.q-000005.dataName', rule: 'frozen' })]);
+  });
+});
+
+describe('publishing keeps the name of every question', () => {
+  // Before the fix a question with the id __proto__ made publishing write into Object.prototype. Keep that from reaching the other tests.
+  afterEach(() => {
+    delete (Object.prototype as { options?: unknown }).options;
+    delete (Object.prototype.toString as { dataName?: unknown }).dataName;
+    delete (Object.prototype.toString as { options?: unknown }).options;
+    delete (Object as { options?: unknown }).options;
+    delete (Object as { dataName?: unknown }).dataName;
+  });
+
+  it('T-FMT-001: a question with the id __proto__ is refused, and publishing never writes into Object.prototype', () => {
+    const form = JSON.parse(JSON.stringify(surveyForm()).replaceAll('"q-000001"', '"__proto__"')) as Form;
+    let result: ReturnType<typeof publishForm> | undefined;
+    try {
+      result = publishForm(form, NOW);
+    } catch {
+      // Before the fix this threw, after it had already changed Object.prototype.
+    }
+    expect(Object.hasOwn(Object.prototype, 'options')).toBe(false);
+    expect(result && !result.ok && result.code).toBe('E_VALIDATION');
+  });
+
+  it('T-FMT-001: a question id that is the name of an inherited property (toString, constructor) gets its own frozen name and changes no shared object', () => {
+    const form = JSON.parse(JSON.stringify(surveyForm()).replaceAll('"q-000001"', '"toString"').replaceAll('"q-000004"', '"constructor"')) as Form;
+    const { form: live } = published(form);
+    expect(Object.hasOwn(live.frozenNames ?? {}, 'toString')).toBe(true);
+    expect(Object.hasOwn(live.frozenNames ?? {}, 'constructor')).toBe(true);
+    expect(live.frozenNames?.['toString']).toEqual({ dataName: 'enjoy', options: { 'opt-yes-01': 'yes', 'opt-no-001': 'no' } });
+    expect(Object.hasOwn(Object.prototype.toString, 'dataName')).toBe(false);
+    expect(Object.hasOwn(Object, 'options')).toBe(false);
+  });
+
+  it('T-FMT-001: every question of a published form has its frozen name', () => {
+    const { form } = published(surveyForm());
+    const ids = Object.values(form.items).filter((i) => i.kind === 'question').map((i) => i.id);
+    expect(Object.keys(form.frozenNames ?? {}).sort()).toEqual([...ids].sort());
   });
 });
