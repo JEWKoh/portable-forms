@@ -426,11 +426,14 @@ components:
               message: { type: string }
     InputType:
       type: string
-      enum: [shortText, longText, email, radio, checkboxes, phone, url, number, yesNo, dropdown, rating, agree]
+      enum: [shortText, longText, email, radio, checkboxes, phone, url, number, yesNo, dropdown, rating, agree, slider, rangeSlider, date, dateRange, time, datetime, ranking]
       description: |
         Format 3 adds phone, url (web address), number, yesNo, dropdown, rating and agree. The five of earlier formats stay as they are.
         A phone has an optional + and 7 to 15 digits, and a url only http or https with a domain. Both have a fixed most length. A yesNo holds no options, and its answers are the texts yes and no.
         A dropdown holds options like radio. A rating gives a whole number as text from 1 to the number of stars. An agree answer is the text true, or no answer.
+        Format 3 also has slider, rangeSlider, date, dateRange, time, datetime and ranking. A slider answer is a decimal text inside min and max and on a step from min (defaults 0, 100 and 1). A rangeSlider answer is a list of two such texts, the lower first.
+        A date answer is a real calendar day as YYYY-MM-DD. A dateRange answer is a list of two days, the end not before the start. A time answer is HH:MM from 00:00 to 23:59. A datetime answer is YYYY-MM-DDTHH:MM with Z or an offset such as +08:00.
+        A ranking holds options like radio, at least two with a text to publish, and its answer is a list with every option value exactly once, in the order chosen.
     Condition:
       type: object
       required: [questionId, op]
@@ -497,11 +500,11 @@ components:
         min:
           type: string
           pattern: '^-?[0-9]+(\.[0-9]+)?$'
-          description: Format 3. Only on number. The smallest value, a plain decimal text, not above max.
+          description: Format 3. Only on number, slider and rangeSlider. The smallest value, a plain decimal text, not above max. A slider without it starts at 0.
         max:
           type: string
           pattern: '^-?[0-9]+(\.[0-9]+)?$'
-          description: Format 3. Only on number. The largest value, a plain decimal text.
+          description: Format 3. Only on number, slider and rangeSlider. The largest value, a plain decimal text. A slider without it ends at 100.
         decimals:
           type: integer
           minimum: 0
@@ -512,6 +515,18 @@ components:
           minimum: 3
           maximum: 10
           description: Format 3. Only on rating. The number of stars. Without it there are 5.
+        step:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+          description: Format 3. Only on slider and rangeSlider. A plain decimal text above 0. The largest minus the smallest is a whole number of steps. Without it the step is 1.
+        earliest:
+          type: string
+          maxLength: 22
+          description: Format 3. Only on date, dateRange (a day YYYY-MM-DD), time (HH:MM) and datetime (a moment with Z or an offset). Not after latest.
+        latest:
+          type: string
+          maxLength: 22
+          description: Format 3. As earliest. The last day, time or moment that an answer may have.
       additionalProperties: false
     Container:
       type: object
@@ -600,7 +615,7 @@ components:
           description: The frozen copy of the form. It holds no frozenNames, closesAt or maxAnswers.
         answerSchema:
           type: object
-          description: JSON Schema draft 2020-12 of the answers to this version, conditions included. It carries minLength and maxLength of text questions, minItems and maxItems of multiple choice questions, a pattern for phone, url, number and email, and an enum for the other simple inputs. The range of a number is carried as x-min and x-max and is checked by the same code in the browser and on the server. Text is trimmed before it is checked, so a client trims first.
+          description: JSON Schema draft 2020-12 of the answers to this version, conditions included. It carries minLength and maxLength of text questions, minItems and maxItems of multiple choice questions, a pattern for phone, url, number, email, slider, date, time and datetime, an array of two texts for rangeSlider and dateRange, and an array that holds every option once for ranking, and an enum for the other simple inputs. The range of a number is carried as x-min and x-max, of a slider as x-min, x-max and x-step, and the earliest and latest of dates, times and moments as x-earliest and x-latest. They are checked by the same code in the browser and on the server. Text is trimmed before it is checked, so a client trims first.
     PublicForm:
       type: object
       required: [formId, version, status, form, answerSchema]
@@ -635,7 +650,7 @@ components:
       additionalProperties: false
     AnswerValues:
       type: object
-      description: Keyed by the data name of each visible question. Text for text, email, phone, url and number (the phone without the typed spaces, a number with a dot), and for radio, dropdown, yes/no (yes or no), rating (1 to the number of stars) and agree (true). A list of option values for checkboxes. Radio holds one option value, for example `18_or_over`. An object or a number in place of a text is refused.
+      description: Keyed by the data name of each visible question. Text for text, email, phone, url and number (the phone without the typed spaces, a number with a dot), and for radio, dropdown, yes/no (yes or no), rating (1 to the number of stars) and agree (true). A list of option values for checkboxes, and every option value once in the order chosen for ranking. A list of two texts for rangeSlider (lower first) and dateRange (start first). Slider holds a decimal text, date a day YYYY-MM-DD, time HH:MM and datetime YYYY-MM-DDTHH:MM with Z or an offset. Radio holds one option value, for example `18_or_over`. An object or a number in place of a text is refused.
       maxProperties: 100
       additionalProperties:
         oneOf:
