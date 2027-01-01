@@ -40,13 +40,13 @@ describe('publish', () => {
     expect(unfinishedFields(named)).toEqual([]);
 
     const bare = question('q-000001', { label: 'Untitled question', dataName: 'untitled_question' });
-    expect(unfinishedFields(bare)).toEqual([{ field: 'label', rule: 'unnamed', message: 'Give this question a text before you publish.' }]);
+    expect(unfinishedFields(bare)).toEqual([{ field: 'label', rule: 'unnamed', message: 'Give this question a text.' }]);
 
     // Two options: the empty one says that two are needed.
     const two = question('q-000001', { type: 'radio', label: 'Untitled question', dataName: 'untitled_question', options: options('Yes', 'Option 2') });
     expect(unfinishedFields(two)).toEqual([
-      { field: 'label', rule: 'unnamed', message: 'Give this question a text before you publish.' },
-      expect.objectContaining({ field: 'option:opt-x-0001', message: 'Fill in this option. At least 2 are needed.' }),
+      { field: 'label', rule: 'unnamed', message: 'Give this question a text.' },
+      expect.objectContaining({ field: 'option:opt-x-0001', message: 'At least 2 options are needed.' }),
     ]);
 
     // More than two: the empty one may be removed, and every empty one is named.

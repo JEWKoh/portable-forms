@@ -176,7 +176,7 @@ Feature: Questions and the editor
   Scenario: A field is checked when it is left
     Given a new single choice question is open
     When the designer leaves the empty question field
-    Then "Give this question a text before you publish." is shown under it with a red edge
+    Then "Give this question a text." is shown under it with a red edge
     And the option fields show nothing, because none was left
 
   @F-QST-09

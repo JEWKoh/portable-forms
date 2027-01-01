@@ -10,6 +10,11 @@ export function hasLimits(question: Question): boolean {
   return ['shortText', 'longText', 'checkboxes', 'number', 'rating', 'phone', 'url', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'address'].includes(question.type);
 }
 
+/** Inputs that make no sense without their settings. The section starts open, so nobody has to look for them (F-LIM-01). */
+export function startsOpen(question: Question): boolean {
+  return ['slider', 'rangeSlider', 'number', 'rating', 'phone', 'address'].includes(question.type);
+}
+
 function isSet(q: Question): boolean {
   return [q.minLength, q.maxLength, q.minChoices, q.maxChoices, q.unit, q.min, q.max, q.decimals, q.stars, q.step, q.earliest, q.latest, q.country, q.addressKind].some((v) => v !== undefined);
 }
@@ -209,8 +214,8 @@ function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
     case 'phone':
       return (
         <>
-          <FixedMost question={question} />
           <StartCountry question={question} onLimits={props.onLimits} />
+          <FixedMost question={question} />
         </>
       );
     case 'address':

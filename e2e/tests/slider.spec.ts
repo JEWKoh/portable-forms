@@ -1,0 +1,129 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, kindButton, openQuestion, publish, unique } from './support';
+
+const HALF = 14;
+
+/** The x of a number on the line, and the middle of the line. */
+async function spot(track: Locator, share: number): Promise<{ x: number; y: number }> {
+  const box = await track.boundingBox();
+  if (!box) throw new Error('The slider has no box.');
+  return { x: box.x + HALF + (box.width - 2 * HALF) * share, y: box.y + box.height / 2 };
+}
+
+async function sliders(page: Page): Promise<void> {
+  await createForm(page, unique('Sliders'));
+  await addQuestion(page, 'Slider', 'Volume');
+  await addQuestion(page, 'Range slider', 'Fee');
+  await openQuestion(page, 'Fee');
+  // The settings are open. Nobody has to look for them.
+  await page.getByLabel('Smallest number').fill('10');
+  await page.getByLabel('Largest number').fill('60');
+  await page.getByLabel('Step', { exact: true }).fill('5');
+  await expect(page.locator('.limits .error')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  await page.goto(await publish(page));
+  await expect(page.getByText('Not answered yet')).toHaveCount(2);
+}
+
+const low = (page: Page) => page.getByLabel('Lower value', { exact: true });
+const high = (page: Page) => page.getByLabel('Upper value', { exact: true });
+const fee = (page: Page) => page.locator('.field', { hasText: 'Fee' }).locator('.track');
+const volume = (page: Page) => page.locator('.field', { hasText: 'Volume' }).locator('.track');
+
+test('T-RSL-002: one line with two thumbs is pressed and dragged with the mouse, in the steps of the designer', async ({ page }) => {
+  await sliders(page);
+  await expect(fee(page)).toHaveCount(1);
+  const to = async (from: number, ...shares: number[]): Promise<void> => {
+    await fee(page).scrollIntoViewIfNeeded();
+    const a = await spot(fee(page), from);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    for (const s of shares) {
+      const b = await spot(fee(page), s);
+      await page.mouse.move(b.x, b.y, { steps: 4 });
+    }
+    await page.mouse.up();
+  };
+  // The first movement gives a whole answer: the other thumb stays where it stands.
+  await to(0, 0.21);
+  await expect(low(page)).toHaveValue('20');
+  await expect(high(page)).toHaveValue('60');
+  await to(1, 0.6);
+  await expect(high(page)).toHaveValue('40');
+  // A thumb stops at the other one, and two thumbs on one number come apart to both sides.
+  await to(0.2, 0.9);
+  await expect(low(page)).toHaveValue('40');
+  await to(0.6, 0.8);
+  await expect(high(page)).toHaveValue('50');
+  await to(0.8, 0.6);
+  await expect(high(page)).toHaveValue('40');
+  await to(0.6, 0.4);
+  await expect(low(page)).toHaveValue('30');
+  await expect(high(page)).toHaveValue('40');
+  // The keys of the browser's slider still work, and Clear makes it empty again.
+  await page.getByRole('slider', { name: 'Upper value slider' }).press('ArrowRight');
+  await expect(high(page)).toHaveValue('45');
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Clear the answer to "Fee"' }).click();
+  await expect(low(page)).toHaveValue('');
+  await expect(high(page)).toHaveValue('');
+  await expect(page.getByText('Not answered yet')).toHaveCount(2);
+});
+
+test.describe('with a finger', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can send real touch events to a page');
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test('T-SLD-002: a finger slides and taps, and a finger that scrolls the page sets nothing', async ({ page }) => {
+    await sliders(page);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    const box = page.getByLabel('Volume', { exact: true });
+    // Scroll first, while nothing is answered.
+    const start = await spot(volume(page), 0.5);
+    await finger('touchStart', start);
+    for (let i = 1; i <= 8; i += 1) await finger('touchMove', { x: start.x + i, y: start.y - i * 15 });
+    await finger('touchEnd');
+    await expect(box).toHaveValue('');
+    await volume(page).scrollIntoViewIfNeeded();
+    // The thumb is taken at its end and pulled.
+    const zero = await spot(volume(page), 0);
+    const seventy = await spot(volume(page), 0.7);
+    await finger('touchStart', zero);
+    for (let i = 1; i <= 10; i += 1) await finger('touchMove', { x: zero.x + ((seventy.x - zero.x) * i) / 10, y: zero.y });
+    await expect(box).toHaveValue('70');
+    await finger('touchEnd');
+    await expect(box).toHaveValue('70');
+    // A tap anywhere on the line moves the thumb there.
+    const thirty = await spot(volume(page), 0.3);
+    await finger('touchStart', thirty);
+    await finger('touchEnd');
+    await expect(box).toHaveValue('30');
+  });
+});
+
+test('T-QST-023: nothing under a field moves when it is empty, left, wrong, typed into or cleared', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await createForm(page, unique('Steady'));
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await kindButton(page, 'Single choice').click();
+  const places = (): Promise<number[]> => page.evaluate(() => {
+      const top = document.querySelector('.panel h2')?.getBoundingClientRect().top ?? 0;
+      return [...document.querySelectorAll('.panel input, .panel button, .panel select')].map((e) => Math.round(e.getBoundingClientRect().top - top));
+    });
+  const before = await places();
+  for (const name of ['Question', 'Option 1', 'Option 2']) {
+    const field = page.getByLabel(name, { exact: true });
+    await field.focus();
+    await field.blur();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(await places(), `${name} left empty`).toEqual(before);
+    await field.pressSequentially('Abc');
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await places(), `${name} typed`).toEqual(before);
+    await field.fill('');
+    expect(await places(), `${name} cleared`).toEqual(before);
+    await field.fill('Abc');
+  }
+});
