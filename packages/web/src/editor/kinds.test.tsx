@@ -41,7 +41,7 @@ describe('the table of inputs carries the words and the picture (F-ADD-02, D-39)
       ['time', 'Time', 'A time of day, such as 09:30'],
       ['datetime', 'Date and time', 'A day and a time with its time zone'],
       ['ranking', 'Ranking', 'People put the options in order'],
-      ['address', 'Address', 'Singapore or any country'],
+      ['address', 'Address', 'With country'],
     ]);
     expect(kindName('radio')).toBe('Single choice');
     expect(kindName('checkboxes')).toBe('Multiple choice');

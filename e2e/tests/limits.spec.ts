@@ -14,7 +14,7 @@ const WORDS = [
   ['Dropdown', 'A list with a search box, for many options'],
   ['Star rating', 'People give a number of stars'],
   ['I agree', 'A box to tick, such as for the terms'],
-  ['Address', 'Singapore or any country'],
+  ['Address', 'With country'],
 ] as const;
 
 test('T-ADD-003: the Add question list shows twenty rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {

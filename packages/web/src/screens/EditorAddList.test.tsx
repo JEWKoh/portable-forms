@@ -38,7 +38,7 @@ const WORDS = [
   ['Time', 'A time of day, such as 09:30'],
   ['Date and time', 'A day and a time with its time zone'],
   ['Ranking', 'People put the options in order'],
-  ['Address', 'Singapore or any country'],
+  ['Address', 'With country'],
 ] as const;
 
 describe('the Add question list (F-ADD-01)', () => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEVICE_URL } from '../urls';
-import { backToList, createForm, downloaded, kindButton, publish, settled, unique } from './support';
+import { addQuestion, backToList, createForm, downloaded, kindButton, publish, settled, unique } from './support';
 
 /** Texts that run code, break out of a tag or change a database command when a program treats them as more than text. */
 const HOSTILE = [
@@ -96,4 +96,38 @@ test.describe('on a device', () => {
     test.setTimeout(60_000);
     await journey(page);
   });
+});
+
+test('T-SEC-010 T-ADR-001: text that looks like code stays text in an address of another country, and the unit and the building of Singapore do not travel with it', async ({ page }) => {
+  test.setTimeout(60_000);
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await createForm(page, unique('Hostile address'));
+  await addQuestion(page, 'Address', 'Home');
+  await settled(page);
+  const editor = page.url();
+  const link = await publish(page);
+  await page.goto(link);
+  const home = page.getByRole('group', { name: 'Home' });
+  // Singapore is the start country. Typed text stays when the country changes, and the unit and the building stay behind.
+  await home.getByLabel('Unit number, optional').fill(SQL);
+  await home.getByLabel('Building name, optional').fill(LINK);
+  await home.getByLabel('Block or house number and street').fill(SCRIPT);
+  await home.getByLabel('Postal code').fill(OPERATOR);
+  await home.getByLabel('Country').fill('Malaysia');
+  await home.getByLabel('Country').press('Enter');
+  await expect(home.getByLabel('Address', { exact: true })).toHaveValue(SCRIPT);
+  await expect(home.getByLabel('Postal code, optional')).toHaveValue(OPERATOR);
+  await nothingRan(page, 'form page');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await page.goto(editor);
+  await page.getByRole('link', { name: 'Responses' }).click();
+  await expect(page.locator('ol.answers > li')).toHaveCount(1);
+  expect(await page.locator('ol.answers dd').allTextContents()).toEqual([`${SCRIPT}\n${OPERATOR}\nMalaysia`]);
+  await nothingRan(page, 'responses');
+  expect(dialogs, 'no dialog opened').toEqual([]);
 });

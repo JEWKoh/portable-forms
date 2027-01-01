@@ -14,7 +14,7 @@ const id = (n: number): string => `answer-${String(n).padStart(8, '0')}`;
 const QUESTIONS: Question[] = [
   question('q-aaaa-0001', { type: 'phone', dataName: 'mobile', country: 'MY' }),
   question('q-aaaa-0002', { type: 'address', dataName: 'home', required: true }),
-  question('q-aaaa-0003', { type: 'address', dataName: 'abroad', addressKind: 'any' }),
+  question('q-aaaa-0003', { type: 'address', dataName: 'abroad', country: 'GB' }),
 ];
 
 const HOME = { lines: '12 Example Road', postalCode: '123 456' };
@@ -76,19 +76,52 @@ describe('T-PHC-001 T-ADR-001: the phone and the address on the server', () => {
     expect((await send(t, { home: HOME, abroad: {} }, 3)).status).toBe(201);
   });
 
+  it('only the start country of the question is no answer: a required address refuses it, and a not required one stores nothing', async () => {
+    const t = await ready();
+    expect((await send(t, { mobile: GOOD.mobile, home: { country: 'SG' } })).status).toBe(422);
+    expect((await send(t, { home: HOME, abroad: { country: 'GB' } }, 2)).status).toBe(201);
+    const list = await call(t.app, 'GET', `/api/forms/${FORM}/answers`);
+    expect(list.as<{ items: { values: Record<string, unknown> }[] }>().items[0]?.values).not.toHaveProperty('abroad');
+    expect((await send(t, { home: HOME, abroad: { country: 'SG' } }, 3)).status).toBe(422);
+  });
+
+  it('the country of the answer decides the parts: an address of another country needs no postal code and drops the unit and the building', async () => {
+    const t = await ready();
+    const malaysia = { country: 'MY', lines: '1 Example Lane\nSampletown', unit: '#03-45', building: 'Sample Court' };
+    expect((await send(t, { home: malaysia, abroad: { ...ABROAD, unit: '#1', building: 'B' } })).status).toBe(201);
+    const list = await call(t.app, 'GET', `/api/forms/${FORM}/answers`);
+    expect(list.as<{ items: { values: Record<string, unknown> }[] }>().items[0]?.values).toMatchObject({ home: { country: 'MY', lines: '1 Example Lane\nSampletown' }, abroad: ABROAD });
+    const values = list.as<{ items: { values: Record<string, Record<string, unknown>> }[] }>().items[0]?.values;
+    for (const name of ['home', 'abroad']) {
+      expect(values?.[name], name).not.toHaveProperty('unit');
+      expect(values?.[name], name).not.toHaveProperty('building');
+    }
+  });
+
+  it('a question with the start country GB takes an address without a country in the start country', async () => {
+    const t = await ready();
+    expect((await send(t, { home: HOME, abroad: { lines: '1 Example Lane' } })).status).toBe(201);
+    const list = await call(t.app, 'GET', `/api/forms/${FORM}/answers`);
+    expect(list.as<{ items: { values: Record<string, unknown> }[] }>().items[0]?.values).toMatchObject({ abroad: { country: 'GB', lines: '1 Example Lane' } });
+  });
+
   it('the page and the server give the same answer: the international form the page makes is accepted', async () => {
     const t = await ready();
     expect((await send(t, { ...GOOD, mobile: '+60123456789012' })).status).toBe(422);
     expect((await send(t, { ...GOOD, mobile: '+60123456789' }, 2)).status).toBe(201);
   });
 
-  it('the published schema has the pattern of the phone and the fixed names of the address', async () => {
+  it('the published schema has the pattern of the phone and two shapes of the address with fixed names', async () => {
     const t = await ready();
     const r = await call(t.app, 'GET', `/api/public/forms/${FORM}`);
-    const schema = r.as<{ answerSchema: { properties: Record<string, { pattern?: string; additionalProperties?: boolean; properties?: object }> } }>().answerSchema;
+    type Shape = { additionalProperties?: boolean; required?: string[]; properties?: Record<string, unknown> };
+    const schema = r.as<{ answerSchema: { properties: Record<string, { pattern?: string; oneOf?: Shape[] }> } }>().answerSchema;
     expect(schema.properties['mobile']?.pattern).toBe('^\\+[0-9]{7,15}$');
-    expect(schema.properties['home']?.additionalProperties).toBe(false);
-    expect(Object.keys(schema.properties['home']?.properties ?? {}).sort()).toEqual(['building', 'country', 'lines', 'postalCode', 'unit']);
+    const shapes = schema.properties['home']?.oneOf ?? [];
+    expect(shapes).toHaveLength(2);
+    expect(shapes.every((shape) => shape.additionalProperties === false)).toBe(true);
+    expect(shapes.map((shape) => Object.keys(shape.properties ?? {}).sort())).toEqual(expect.arrayContaining([['building', 'country', 'lines', 'postalCode', 'unit'], ['country', 'lines', 'postalCode']]));
+    expect(schema.properties['abroad']?.oneOf).toHaveLength(2);
   });
 
   it('a form with a start country or a kind on the wrong type is refused', async () => {
@@ -101,6 +134,10 @@ describe('T-PHC-001 T-ADR-001: the phone and the address on the server', () => {
     expect(c.status).toBe(422);
     const d = await call(t.app, 'POST', '/api/forms', { body: formBody(FORM, [question('q-aaaa-0001', { type: 'address', addressKind: 'any' }), question('q-aaaa-0002', { type: 'phone', country: 'GB' })]) });
     expect(d.status).toBe(201);
+    const e = await call(t.app, 'POST', '/api/forms', { body: formBody('form-aaaa-0002', [question('q-aaaa-0001', { type: 'address', country: 'MY' })]) });
+    expect(e.status).toBe(201);
+    const f = await call(t.app, 'POST', '/api/forms', { body: formBody('form-aaaa-0003', [question('q-aaaa-0001', { type: 'address', country: 'XX' })]) });
+    expect(f.status).toBe(422);
   });
 
   it('an answer with every part at its most is smaller than the body limit and is accepted', async () => {

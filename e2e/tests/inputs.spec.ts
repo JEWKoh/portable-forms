@@ -260,7 +260,7 @@ test('T-LIM-010: the Limits section of a rating and of a phone, with a refusal, 
   await expectNoAxeViolations(page);
 });
 
-/** A form with a phone (start country Malaysia), a Singapore address and an address of any country. Gives the link to fill it and the editor. */
+/** A form with a phone (start country Malaysia), an address that starts in Singapore and an address that starts in the United Kingdom. Gives the link to fill it and the editor. */
 async function contactForm(page: Page): Promise<{ link: string; editor: string }> {
   await createForm(page, unique('Contact'));
   await addQuestion(page, 'Phone', 'Mobile');
@@ -277,14 +277,17 @@ async function contactForm(page: Page): Promise<{ link: string; editor: string }
   await addQuestion(page, 'Address', 'Home');
   await openQuestion(page, 'Home');
   await openLimits(page);
-  await expect(page.getByRole('radio', { name: 'Singapore', exact: true })).toBeChecked();
+  // The start country is the same field as the phone has, and there is no kind to choose.
+  await expect(page.getByLabel('Start country')).toHaveValue('Singapore (+65)');
+  await expect(page.getByRole('radio')).toHaveCount(0);
   await expectNoAxeViolations(page);
   await backToList(page);
   await addQuestion(page, 'Address', 'Abroad');
   await openQuestion(page, 'Abroad');
   await openLimits(page);
-  await page.getByRole('radio', { name: 'Any country', exact: true }).check();
-  await expect(page.getByRole('radio', { name: 'Any country', exact: true })).toBeChecked();
+  await page.getByLabel('Start country').fill('United K');
+  await page.getByLabel('Start country').press('Enter');
+  await expect(page.getByLabel('Start country')).toHaveValue('United Kingdom (+44)');
   await expectNoAxeViolations(page);
   await backToList(page);
   await settled(page);
@@ -306,11 +309,14 @@ async function contactJourney(page: Page): Promise<void> {
   await expect(mobile.getByLabel('Country')).toHaveAttribute('autocomplete', 'tel-country-code');
   await expect(mobile.getByLabel('Phone number')).toHaveAttribute('autocomplete', 'tel-national');
   await expect(mobile.getByLabel('Phone number')).toHaveAttribute('inputmode', 'tel');
+  await expect(home.getByLabel('Country')).toHaveValue('Singapore (+65)');
+  await expect(home.getByLabel('Country')).toHaveAttribute('autocomplete', 'country');
   await expect(home.getByLabel('Block or house number and street')).toHaveAttribute('autocomplete', 'address-line1');
   await expect(home.getByLabel('Unit number, optional')).toHaveAttribute('autocomplete', 'address-line2');
   await expect(home.getByLabel('Building name, optional')).not.toHaveAttribute('autocomplete', /address|postal/);
   await expect(home.getByLabel('Postal code')).toHaveAttribute('autocomplete', 'postal-code');
   await expect(home.getByLabel('Postal code')).toHaveAttribute('inputmode', 'numeric');
+  await expect(abroad.getByLabel('Country')).toHaveValue('United Kingdom (+44)');
   await expect(abroad.getByLabel('Country')).toHaveAttribute('autocomplete', 'country');
   await expect(abroad.getByLabel('Address', { exact: true })).toHaveAttribute('autocomplete', 'street-address');
   await expect(abroad.getByText('as you would write it on an envelope')).toBeVisible();
@@ -343,7 +349,7 @@ async function contactJourney(page: Page): Promise<void> {
   await expect(home.locator('.error')).toHaveText(['Enter the block or house number and street.', 'Enter a postal code of 6 digits, like 238801.']);
   await expect(home.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
   await expect(home.getByLabel('Unit number, optional')).not.toHaveAttribute('aria-invalid', 'true');
-  await expect(abroad.locator('.error')).toHaveText(['Choose a country.']);
+  await expect(abroad.locator('.error')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Thank you' })).toHaveCount(0);
   await expectNoAxeViolations(page);
 
@@ -352,8 +358,16 @@ async function contactJourney(page: Page): Promise<void> {
   await mobile.getByLabel('Phone number').fill('012-345 6789');
   await home.getByLabel('Block or house number and street').fill('12 Example Road');
   await home.getByLabel('Postal code').fill('123 456');
-  await abroad.getByLabel('Country').fill('GB');
-  await abroad.getByLabel('Country').press('Enter');
+  // Another country keeps the street and the postal code, and takes away the unit and the building. Singapore brings them back.
+  await home.getByLabel('Country').fill('Malaysia');
+  await home.getByLabel('Country').press('Enter');
+  await expect(home.getByLabel('Address', { exact: true })).toHaveValue('12 Example Road');
+  await expect(home.getByLabel('Postal code, optional')).toHaveValue('123 456');
+  await expect(home.getByLabel('Unit number, optional')).toHaveCount(0);
+  await home.getByLabel('Country').fill('Singapore');
+  await home.getByLabel('Country').press('Enter');
+  await expect(home.getByLabel('Unit number, optional')).toHaveValue('#03-45');
+  await expect(home.getByLabel('Block or house number and street')).toHaveValue('12 Example Road');
   await abroad.getByLabel('Address', { exact: true }).fill('1 Example Lane\nSampleton');
   await abroad.getByLabel('Postal code, optional').fill('AB1 2CD');
   await expectNoAxeViolations(page);
@@ -373,19 +387,19 @@ async function contactJourney(page: Page): Promise<void> {
   await expectNoAxeViolations(page);
 }
 
-test('T-PHC-002 T-ADR-002: a phone with a country and both kinds of address are built, filled, refused when wrong and read back, with the server', async ({ page }) => {
+test('T-PHC-002 T-ADR-002: a phone with a country and addresses that follow their country are built, filled, refused when wrong and read back, with the server', async ({ page }) => {
   await contactJourney(page);
 });
 
 test.describe('on a device', () => {
   test.use({ baseURL: DEVICE_URL });
 
-  test('T-PHC-002 T-ADR-002: a phone with a country and both kinds of address are built, filled, refused when wrong and read back, without a server', async ({ page }) => {
+  test('T-PHC-002 T-ADR-002: a phone with a country and addresses that follow their country are built, filled, refused when wrong and read back, without a server', async ({ page }) => {
     await contactJourney(page);
   });
 });
 
-test('T-PHC-004: the history says the start country and the kind in words', async ({ page }) => {
+test('T-PHC-004: the history says the start country of a phone and of an address in words', async ({ page }) => {
   test.setTimeout(60_000);
   await createForm(page, unique('History form'));
   await addQuestion(page, 'Phone', 'Mobile');
@@ -400,12 +414,14 @@ test('T-PHC-004: the history says the start country and the kind in words', asyn
   await backToList(page);
   await openQuestion(page, 'Home');
   await openLimits(page);
-  await page.getByRole('radio', { name: 'Any country', exact: true }).check();
+  await page.getByLabel('Start country').fill('Malay');
+  await page.getByLabel('Start country').press('Enter');
   await backToList(page);
   await settled(page);
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByText('Start country of "Mobile" changed from Singapore to Malaysia.')).toBeVisible();
-  await expect(page.getByText('Kind of "Home" changed from Singapore to Any country.')).toBeVisible();
+  await expect(page.getByText('Start country of "Home" changed from Singapore to Malaysia.')).toBeVisible();
+  await expect(page.getByText(/^Kind of /)).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
 
@@ -416,7 +432,7 @@ test('T-PHC-002 T-ADR-002: a phone and an address are filled with the keyboard o
   await page.goto(link);
   // Every field is as wide as the column and stands under the one before it, and nothing scrolls sideways.
   const boxes = await page.locator('fieldset input:not([type="radio"]), fieldset textarea').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, width: r.width })));
-  expect(boxes.length).toBe(9);
+  expect(boxes.length).toBe(10);
   for (const [i, box] of boxes.entries()) {
     expect(box.x, `field ${i} left edge`).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width, `field ${i} right edge`).toBeLessThanOrEqual(320);
@@ -436,6 +452,8 @@ test('T-PHC-002 T-ADR-002: a phone and an address are filled with the keyboard o
   await keys.press('Tab');
   await expect(group(page, 'Mobile').getByLabel('Phone number')).toBeFocused();
   await keys.type('8123 4567');
+  await keys.press('Tab');
+  await expect(group(page, 'Home').getByLabel('Country')).toBeFocused();
   await keys.press('Tab');
   await expect(group(page, 'Home').getByLabel('Block or house number and street')).toBeFocused();
   await keys.type('12 Example Road');
