@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { exportForm, findProblems, orderedQuestionIds, unfinished, type Form } from '@portable-forms/core';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { exportForm, findProblems, getQuestion, orderedQuestionIds, unfinished, unfinishedFields, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { Header } from '../editor/Header';
@@ -60,9 +60,44 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
   // A question that covers the list on a phone, or a held question that is being placed, leaves the rest out of reach (F-A11Y-01).
   const covered = phone && open !== undefined;
   const placing = move.mode !== undefined;
-  // Publish was pressed while these were not filled in. Each is marked until it is.
-  const [asked, setAsked] = useState<readonly string[]>([]);
-  const missing = useMemo(() => new Map(unfinished(form).filter((p) => asked.includes(p.path)).reverse().map((p) => [p.path, p.message])), [asked, form]);
+  // The fields that were left, or that Publish or a refused Back asked for: `<question id>:<field>`. Not saved with the form.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
+  const addVisited = useCallback((id: string, fields?: readonly string[]): void => {
+    const question = getQuestion(formRef.current, id);
+    if (!question) return;
+    const keys = unfinishedFields(question)
+      .filter((f) => fields === undefined || fields.includes(f.field))
+      .map((f) => `${id}:${f.field}`);
+    setVisited((before) => (keys.every((k) => before.has(k)) ? before : new Set([...before, ...keys])));
+  }, []);
+  // A mark goes when its field is right, when the option is gone, or when the question is (so Undo shows no message).
+  useEffect(() => {
+    const live = new Set<string>();
+    for (const id of order) {
+      const q = getQuestion(form, id);
+      if (q) for (const f of unfinishedFields(q)) live.add(`${id}:${f.field}`);
+    }
+    setVisited((before) => {
+      const kept = [...before].filter((key) => live.has(key));
+      return kept.length === before.size ? before : new Set(kept);
+    });
+  }, [form, order]);
+  // Leaving a question for another marks what is not filled in, for the row and for the way back.
+  const opened = useRef(commands.openId);
+  useEffect(() => {
+    const before = opened.current;
+    opened.current = commands.openId;
+    if (before !== undefined && before !== commands.openId) addVisited(before);
+  }, [commands.openId, addVisited]);
+  // By question: the first sentence of the row. It exists while the open question has a mistake, and shows when a field of it was left.
+  const missing = useMemo(() => {
+    const rows = new Map<string, { message: string; shown: boolean }>();
+    for (const p of [...unfinished(form)].reverse()) {
+      const shown = [...visited].some((key) => key.startsWith(`${p.path}:`));
+      if (shown || p.path === open?.id) rows.set(p.path, { message: p.message, shown });
+    }
+    return rows;
+  }, [form, visited, open?.id]);
 
   // To the first field that needs a text, once the question and its marks are drawn.
   const [goTo, setGoTo] = useState(0);
@@ -72,9 +107,9 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
   const publish = (): void => {
     const open = unfinished(form);
-    setAsked(open.map((p) => p.path));
     const first = open[0];
     if (!first) return void publishing.change('publish');
+    for (const p of open) addVisited(p.path);
     if (commands.openId !== first.path) commands.openQuestion(first.path);
     setGoTo((n) => n + 1);
   };
@@ -166,7 +201,12 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
             question={open}
             order={order}
             inert={placing}
-            missing={missing.has(open.id)}
+            visited={fieldsOf(visited, open.id)}
+            onLeave={(field) => addVisited(open.id, [field])}
+            onBlocked={() => {
+              addVisited(open.id);
+              setGoTo((n) => n + 1);
+            }}
             onPatch={commands.patch(open.id)}
             onLimits={commands.limits(open.id)}
             onChangeType={editor.commit}
@@ -182,4 +222,9 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
       </div>
     </div>
   );
+}
+
+/** The fields of one question that are in the set, by the names of core. */
+function fieldsOf(visited: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  return new Set([...visited].filter((key) => key.startsWith(`${id}:`)).map((key) => key.slice(id.length + 1)));
 }

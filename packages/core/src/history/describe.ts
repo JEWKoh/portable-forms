@@ -1,4 +1,6 @@
 import type { Form } from '../format/types.js';
+import { getQuestion } from '../format/access.js';
+import { DEFAULT_COUNTRY, countryName } from '../inputs/countries.js';
 import { diffForms, type ItemChange, type ItemRef } from './diff.js';
 
 function count(list: ItemRef[], kind: ItemRef['kind'], word: string): string[] {
@@ -12,6 +14,21 @@ function limitWords(changed: ItemChange[]): string[] {
   if (limited.length === 0) return [];
   const [only] = limited;
   return [limited.length === 1 && only ? `Limits of "${only.label}" changed` : `Limits of ${limited.length} questions changed`];
+}
+
+const KIND_WORDS = { sg: 'Singapore', any: 'Any country' } as const;
+
+/** `Start country of "Mobile" changed from Singapore to Malaysia.` and the same for the kind of an address (UIUX.md). */
+function placeWords(before: Form | undefined, after: Form, changed: ItemChange[]): string[] {
+  const out: string[] = [];
+  for (const c of changed) {
+    const was = before === undefined ? undefined : getQuestion(before, c.id);
+    const now = getQuestion(after, c.id);
+    if (!was || !now) continue;
+    if (c.fields.includes('start country')) out.push(`Start country of "${c.label}" changed from ${countryName(was.country ?? DEFAULT_COUNTRY)} to ${countryName(now.country ?? DEFAULT_COUNTRY)}.`);
+    if (c.fields.includes('kind')) out.push(`Kind of "${c.label}" changed from ${KIND_WORDS[was.addressKind ?? 'sg']} to ${KIND_WORDS[now.addressKind ?? 'sg']}.`);
+  }
+  return out;
 }
 
 /**
@@ -28,6 +45,7 @@ export function describeChanges(before: Form | undefined, after: Form): string[]
     ...(diff.moved.length > 0 ? [`${diff.moved.length} moved`] : []),
     ...(diff.changed.length > 0 ? [`${diff.changed.length} changed`] : []),
     ...limitWords(diff.changed),
+    ...placeWords(before, after, diff.changed),
     ...diff.settings.map((name) => `${name} changed`),
   ];
 }

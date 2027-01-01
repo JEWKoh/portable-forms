@@ -68,7 +68,7 @@ describe('input handlers', () => {
   });
 
   it('which types have options', () => {
-    expect(INPUT_TYPES.filter((t) => handlerFor(t).hasOptions)).toEqual(['radio', 'checkboxes']);
+    expect(INPUT_TYPES.filter((t) => handlerFor(t).hasOptions)).toEqual(['radio', 'checkboxes', 'dropdown', 'ranking']);
   });
 
   it('T-INP-010: an email address is checked by the rule of the HTML standard, with an ending and without stray dots', () => {

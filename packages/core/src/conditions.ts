@@ -1,29 +1,31 @@
 import type { Problem } from './errors.js';
-import { getQuestion, optionValues, orderedQuestionIds } from './format/access.js';
+import { getQuestion, optionsOf, optionValues, orderedQuestionIds } from './format/access.js';
 import type { Condition, Form, InputType, Question } from './format/types.js';
+import { INPUT_HANDLERS, type AnswerValue } from './inputs/index.js';
 
-/** Answers by data name. Text for text, email and radio (an option value for radio), a list of option values for checkboxes. */
-export type Answers = Record<string, string | string[]>;
+/** Answers by data name. Text for the inputs with one value (an option value for a choice), a list of option values for checkboxes, an object of parts for an address. */
+export type Answers = Record<string, AnswerValue>;
 
 type Op = Condition['op'];
 
 /** The rules a designer may choose for a question as the source of a condition. Text offers only "given". */
 export function allowedOps(type: InputType): Op[] {
-  return type === 'radio' || type === 'checkboxes' ? ['oneOf', 'noneOf', 'given'] : ['given'];
+  return (INPUT_HANDLERS[type].hasOptions && type !== 'ranking') || type === 'yesNo' || type === 'rating' ? ['oneOf', 'noneOf', 'given'] : ['given'];
 }
 
-function valueOf(answers: Answers, dataName: string): string | string[] | undefined {
+function valueOf(answers: Answers, dataName: string): AnswerValue | undefined {
   return Object.hasOwn(answers, dataName) ? answers[dataName] : undefined;
 }
 
-function chosen(value: string | string[] | undefined): string[] {
-  if (value === undefined) return [];
+function chosen(value: AnswerValue | undefined): string[] {
+  if (value === undefined || typeof value === 'object' && !Array.isArray(value)) return [];
   return Array.isArray(value) ? value : [value];
 }
 
-function isGiven(value: string | string[] | undefined): boolean {
+function isGiven(value: AnswerValue | undefined): boolean {
   if (value === undefined) return false;
-  return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
+  if (typeof value === 'string') return value.trim() !== '';
+  return Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0;
 }
 
 function holds(condition: Condition, source: Question, answers: Answers): boolean {
@@ -86,7 +88,7 @@ export function describeCondition(form: Form, question: Question): string | unde
   if (!c) return undefined;
   const source = getQuestion(form, c.questionId);
   if (!source) return undefined;
-  const labels = (c.values ?? []).map((v) => source.options?.find((o) => o.id === v)?.label ?? v);
+  const labels = (c.values ?? []).map((v) => optionsOf(source)?.find((o) => o.id === v)?.label ?? v);
   const head = `If "${source.label}" is`;
   if (c.op === 'given') return `${head} given`;
   if (c.op === 'oneOf') return labels.length === 1 ? `${head} ${labels[0]}` : `${head} one of ${labels.join(', ')}`;
@@ -115,7 +117,7 @@ export function findProblems(form: Form): Problem[] {
     } else if (c.op !== 'given') {
       const values = c.values ?? [];
       if (values.length === 0) add('condition-values', `${me} has a condition with no choice selected.`);
-      else if (values.some((v) => !source.options?.some((o) => o.id === v))) {
+      else if (values.some((v) => !optionsOf(source)?.some((o) => o.id === v))) {
         add('condition-option', `${me} waits for a choice of '${source.label}' that no longer exists.`);
       }
     }

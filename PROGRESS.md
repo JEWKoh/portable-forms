@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Updated | 2027-01-01 |
-| Done | Part 2 batches 2.1 to 2.6 and the hardening (D-37 to D-44). Typed text that starts like a placeholder keeps every letter (T-QST-014, D-44). Secret-scan job green on the pull request (L-SEC-01 done). CI was green on 939c4e1 |
-| Now | Waits for CI on the pull request (phone use fixes, T-QST-014, D-44). Part 3A has not been started |
-| Branch | fix-phone-use (from main 5cb5a47) |
-| Next | Part 3: all other inputs (and more rows in the type change table) |
-| Verified | Typecheck, lint, both builds, 1088 tests passed and 60 skipped, both check scripts, e2e in Chromium phone and desktop (127 passed, 7 skipped) with T-QST-014. T-QST-014 fails without the QuestionPanel.tsx change and passes with it. CI at 939c4e1: test, db-tests, e2e, secret-scan green |
-| Not run | CI on the new commit, PostgreSQL and MongoDB tests (no container runtime here), e2e in WebKit (no WebKit browser here), restart.spec.ts (needs PostgreSQL), finger drag in WebKit, QR code with a camera, the iPhone check |
+| Done | Part 3 complete, 20 inputs in core, server, web and device. Phone with a searchable country and the address came in 3.6. F-QST-09 (D-53): a mistake shows when a field is left, Back waits for a complete question |
+| Now | Part 3 is complete on this branch. Waiting for review and CI |
+| Branch | part-3a-simple-inputs |
+| Next | Part 4 |
+| Verified | F-QST-09: `npm run check` green (1956 passed, 60 skipped). e2e Chromium phone and desktop all passed, T-QST-015 to 020 included. Ghost block made static on purpose, T-QST-020 failed. Earlier at 8f7cf38: e2e 173 passed, 1 skipped |
+| Not run | CI on the new commits, PostgreSQL and MongoDB tests (no container runtime), WebKit, restart.spec.ts, the iPhone check. Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
 | Blocked by | none |
 
 ## Open findings
@@ -21,4 +21,5 @@
 - Optional: limit races (retry of an answer id during the over-limit delete, MongoDB order across processes), no counter of failed history writes on the device, unchecked e2e locators: see round 2 of review.md
 - Optional: `device.ts` repeats the order of steps of the server routes
 - Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
-- Nit: `useCommands.ts` holds moves, sections, copy and settings. Split it when Part 3 adds a fourth kind of command
+- Optional: the range of a number and the length of a phone number are checked by code, not by the JSON Schema (`x-min`, `x-max`, D-45, D-51). The server is looser than the page for a shared calling code (+1, +44). The label suggestion of Part 4 ("Mobile", "Address") is not built
+- Optional: the overview reads every response page by page each time the Answers screen opens, and a finger cannot drag a ranking in every browser (the buttons do the same). The calendar has English names only for its buttons, and month and weekday names follow the language of the browser

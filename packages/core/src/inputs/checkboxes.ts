@@ -4,6 +4,7 @@ import type { InputHandler } from './types.js';
 export const checkboxes: InputHandler = {
   type: 'checkboxes',
   hasOptions: true,
+  isList: true,
   isShape: (value) => Array.isArray(value) && value.every((v) => typeof v === 'string'),
   normalise: (value) => ((value as string[]).length === 0 ? undefined : (value as string[])),
   schema: (q) => {

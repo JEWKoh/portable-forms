@@ -10,10 +10,10 @@ function noticeFor(form: Form, question: Question, to: InputType): string[] {
 }
 
 /** The question: "Going from ... to ... removes ...", and Change type or Cancel (F-TYP-02 R2). Nothing changes before the person confirms. */
-export function TypeDialog(props: { form: Form; question: Question; onChange: (next: Form) => void; onClose: () => void }): ReactNode {
+export function TypeDialog(props: { form: Form; question: Question; /** The type to choose first, for example the one the editor suggested. */ initial?: InputType | undefined; onChange: (next: Form) => void; onClose: () => void }): ReactNode {
   const { form, question } = props;
   const types = possibleTypes(form, question.id);
-  const [to, setTo] = useState<InputType | undefined>(types[0]);
+  const [to, setTo] = useState<InputType | undefined>(props.initial !== undefined && types.includes(props.initial) ? props.initial : types[0]);
   const select = useRef<HTMLSelectElement>(null);
   useEffect(() => select.current?.focus(), []);
   if (to === undefined) return null;

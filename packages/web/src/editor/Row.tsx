@@ -9,8 +9,8 @@ export interface RowProps {
   /** The line "If "..." is ...", or a warning when the condition cannot work. */
   tie: { text: string; broken: boolean } | undefined;
   open: boolean;
-  /** What is not filled in, after Publish was pressed. */
-  missing?: string | undefined;
+  /** What is not filled in: the sentence, and whether it shows yet (a field was left). The place is kept while it does not. */
+  missing?: { message: string; shown: boolean } | undefined;
   /** No place before this one: Up is off. */
   first: boolean;
   /** No place after this one: Down is off. */
@@ -30,7 +30,7 @@ export const Row = memo(function Row({ question, number, level, tie, open, missi
     <li className={classes} data-row={question.id} data-level={level} data-type={question.type}>
       <div className="row-line">
         {onDrag ? <span className="row-drag" aria-hidden="true" onPointerDown={(e) => onDrag(question.id, e)} /> : null}
-        <button type="button" className="row-open" aria-expanded={open} aria-describedby={missing ? `missing-${question.id}` : undefined} onClick={() => onOpen(question.id)}>
+        <button type="button" className="row-open" aria-expanded={open} aria-describedby={missing?.shown ? `missing-${question.id}` : undefined} onClick={() => onOpen(question.id)}>
           <span className="row-head">
             <span className="row-num">{number}.</span> <span className="row-label">{question.label}</span>
           </span>{' '}
@@ -51,7 +51,11 @@ export const Row = memo(function Row({ question, number, level, tie, open, missi
           ) : null}
         </span>
       </div>
-      {missing ? <p className="error missing" id={`missing-${question.id}`}>{missing}</p> : null}
+      {missing ? (
+        <div className="slot" data-ghost={missing.message}>
+          {missing.shown ? <p className="error missing" id={`missing-${question.id}`}>{missing.message}</p> : null}
+        </div>
+      ) : null}
       {tie ? <p className={tie.broken ? 'tie broken' : 'tie'}>{tie.text}</p> : null}
     </li>
   );

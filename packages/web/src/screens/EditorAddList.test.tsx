@@ -24,6 +24,21 @@ const WORDS = [
   ['Email', 'Checks that it looks like an email address'],
   ['Single choice', 'People pick one answer'],
   ['Multiple choice', 'People pick one or more answers'],
+  ['Phone', 'With country code'],
+  ['Web address', 'Only links that start with http or https'],
+  ['Number', 'A number, with an optional unit and limits'],
+  ['Yes or no', 'Two buttons, Yes and No'],
+  ['Dropdown', 'A list with a search box, for many options'],
+  ['Star rating', 'People give a number of stars'],
+  ['I agree', 'A box to tick, such as for the terms'],
+  ['Slider', 'Drag along a scale, with a number box'],
+  ['Range slider', 'Two values on one scale, a low and a high'],
+  ['Date', 'A day from a calendar, or typed'],
+  ['Date range', 'A first day and a last day'],
+  ['Time', 'A time of day, such as 09:30'],
+  ['Date and time', 'A day and a time with its time zone'],
+  ['Ranking', 'People put the options in order'],
+  ['Address', 'Singapore or any country'],
 ] as const;
 
 describe('the Add question list (F-ADD-01)', () => {
@@ -35,11 +50,11 @@ describe('the Add question list (F-ADD-01)', () => {
     expect(getButton(view, 'Add question').getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('T-ADD-001: it is a list of five rows and each row is one button with a picture, a name and a help line', async () => {
+  it('T-ADD-001: it is a list of twenty rows and each row is one button with a picture, a name and a help line', async () => {
     const view = await open();
     await click(getButton(view, 'Add question'));
     const rows = items(view);
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(20);
     for (const [i, [name, help]] of WORDS.entries()) {
       const row = rows[i] as HTMLElement;
       const button = row.querySelector(':scope > button') as HTMLButtonElement;

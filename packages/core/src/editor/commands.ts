@@ -2,6 +2,7 @@ import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
 import { MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
+import { holdsOptions, inputSettingsProblem } from '../format/inputLimits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
@@ -19,7 +20,7 @@ const MAX_HELP = 500;
 const MAX_OPTIONS = 50;
 
 function isChoice(type: InputType): boolean {
-  return type === 'radio' || type === 'checkboxes';
+  return holdsOptions(type);
 }
 
 /** The names a question may not take: those of the other questions and those frozen for other question ids (D-21). */
@@ -34,7 +35,7 @@ function usedNames(form: Form, except?: string): Set<string> {
  * Options with their values. A frozen option keeps its value. The others get a value from their label, unique in the question
  * and different from every frozen value of it, also those of deleted options.
  */
-function withValues(options: { id: string; label: string }[], frozen: Record<string, string> | undefined): Option[] {
+export function withValues(options: { id: string; label: string }[], frozen: Record<string, string> | undefined): Option[] {
   const taken = new Set(Object.values(frozen ?? {}));
   return options.map((o) => {
     const kept = frozen !== undefined && Object.hasOwn(frozen, o.id) ? frozen[o.id] : undefined;
@@ -247,10 +248,24 @@ export interface QuestionLimits {
   maxLength?: number | null;
   minChoices?: number | null;
   maxChoices?: number | null;
+  /** Number: unit, smallest and largest (decimal texts) and places. Rating: stars. */
+  unit?: string | null;
+  min?: string | null;
+  max?: string | null;
+  decimals?: number | null;
+  stars?: number | null;
+  /** Slider and range slider: the step. Date, time and date and time: earliest and latest. */
+  step?: string | null;
+  earliest?: string | null;
+  latest?: string | null;
+  /** Phone: the start country. Address: the kind, `sg` or `any`. */
+  country?: string | null;
+  addressKind?: 'sg' | 'any' | null;
 }
 
 type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
 const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country', 'addressKind'] as const;
 
 /** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
 function limitSentence(q: Question): string | undefined {
@@ -265,7 +280,7 @@ function limitSentence(q: Question): string | undefined {
     if (min !== undefined && max !== undefined && min > max) return 'The fewest cannot be above the most.';
     return undefined;
   }
-  return choiceLimitProblem(q.type, q.minChoices, q.maxChoices, 0) ?? textLimitProblem(q.type, q.minLength, q.maxLength);
+  return choiceLimitProblem(q.type, q.minChoices, q.maxChoices, 0) ?? textLimitProblem(q.type, q.minLength, q.maxLength) ?? inputSettingsProblem(q.type, q as unknown as Record<string, unknown>);
 }
 
 /** Sets or removes limits of one question. Refuses a limit that nobody could meet and changes nothing then (F-LIM-04). */
@@ -278,6 +293,12 @@ export function setQuestionLimits(form: Form, id: string, limits: QuestionLimits
     if (value === undefined) continue;
     if (value === null) delete next[key];
     else next[key] = value;
+  }
+  for (const key of SETTING_KEYS) {
+    const value = limits[key];
+    if (value === undefined) continue;
+    if (value === null) delete next[key];
+    else (next as unknown as Record<string, unknown>)[key] = value;
   }
   const problem = limitSentence(next);
   if (problem !== undefined) return fail('E_VALIDATION', id, 'limits', problem);

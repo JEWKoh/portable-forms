@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FORMAT_VERSION } from '@portable-forms/core';
 import { storeContract } from '@portable-forms/core/testing';
 import { assertStep, EXPECTED_STEP, StepError } from '../backend.js';
 import { call, createForm, formBody, ifMatch, makeApp, question } from '../testing/app.js';
@@ -82,7 +83,7 @@ describe.skipIf(!url)('MongoDB', () => {
     const t = await makeApp({ store: backend.store });
     const read = await call(t.app, 'GET', `/api/forms/${old.id}`);
     expect(read.status).toBe(200);
-    expect(read.as<{ formatVersion: number }>().formatVersion).toBe(2);
+    expect(read.as<{ formatVersion: number }>().formatVersion).toBe(FORMAT_VERSION);
     expect((await call(t.app, 'GET', `/api/forms/${old.id}/history`)).as<{ items: unknown[] }>().items).toEqual([]);
     const form = read.as<{ revision: number }>();
     expect((await call(t.app, 'PUT', `/api/forms/${old.id}`, { body: { ...read.as<object>(), title: 'After the upgrade' }, headers: ifMatch(form.revision) })).status).toBe(200);

@@ -32,6 +32,8 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest'] as const;
+
 function fieldsChanged(before: Item, after: Item): string[] {
   if (before.kind === 'container' || after.kind === 'container') {
     return before.kind === 'container' && after.kind === 'container' && before.title !== after.title ? ['title'] : [];
@@ -44,7 +46,9 @@ function fieldsChanged(before: Item, after: Item): string[] {
   const labels = (q: typeof before): unknown => q.options?.map((o) => [o.id, o.label]);
   if (!same(labels(before), labels(after))) out.push('options');
   if (!same(before.condition, after.condition)) out.push('condition');
-  if (before.minChoices !== after.minChoices || before.maxChoices !== after.maxChoices || before.minLength !== after.minLength || before.maxLength !== after.maxLength) out.push('limits');
+  if (before.country !== after.country) out.push('start country');
+  if (before.addressKind !== after.addressKind) out.push('kind');
+  if (before.minChoices !== after.minChoices || before.maxChoices !== after.maxChoices || before.minLength !== after.minLength || before.maxLength !== after.maxLength || SETTING_KEYS.some((key) => before[key] !== after[key])) out.push('limits');
   return out;
 }
 

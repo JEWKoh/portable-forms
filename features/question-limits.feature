@@ -132,8 +132,10 @@ Feature: Add question list and limits per question
   Scenario: A counter runs while typing
     Given a published short text with at most 100 characters
     When a person types 12 characters
-    Then the counter reads "12 of 100 characters"
-    And the counter is a polite live region that speaks after a pause
+    Then the visible counter reads "12 of 100 characters" at once
+    And the visible counter is not a live region
+    And a second element, hidden from the eye, is a polite live region
+    And that element reads "12 of 100 characters" only after 800 ms without typing
 
   @F-LIM-02 @T-LIM-003
   Scenario: Typed and pasted text is never cut

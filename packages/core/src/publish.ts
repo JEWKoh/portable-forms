@@ -3,7 +3,7 @@ import { findProblems } from './conditions.js';
 import { checkForm } from './format/validate.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import type { Problem } from './errors.js';
-import { isUnnamedOption, MIN_OPTIONS, UNNAMED_QUESTION, type Form, type FrozenName, type Version } from './format/types.js';
+import { isUnnamedOption, MIN_OPTIONS, UNNAMED_QUESTION, type Form, type FrozenName, type Question, type Version } from './format/types.js';
 import { jsonSchemaFor } from './answer.js';
 
 function clone<T>(value: T): T {
@@ -52,6 +52,32 @@ export function publishForm(form: Form, now: string): Result<{ form: Form; versi
   });
 }
 
+export interface UnfinishedField {
+  /** `label`, `option:<option id>` or `options` (fewer than two options). */
+  field: string;
+  rule: 'unnamed' | 'options-few' | 'options-unnamed';
+  message: string;
+}
+
+/**
+ * What is not filled in yet in one question, field by field, with the sentence for the field (F-QST-09). A question without a
+ * text would freeze its data name as untitled_question (D-04). A choice needs two options with a text. The draft may have it.
+ */
+export function unfinishedFields(question: Question): UnfinishedField[] {
+  const found: UnfinishedField[] = [];
+  if (question.label === UNNAMED_QUESTION) found.push({ field: 'label', rule: 'unnamed', message: 'Give this question a text before you publish.' });
+  const options = question.options;
+  if (options) {
+    if (options.length < MIN_OPTIONS) {
+      found.push({ field: 'options', rule: 'options-few', message: `Add at least ${MIN_OPTIONS} options.` });
+    } else {
+      const message = options.length > MIN_OPTIONS ? 'Fill in this option or remove it.' : `Fill in this option. At least ${MIN_OPTIONS} are needed.`;
+      for (const o of options) if (isUnnamedOption(o.label)) found.push({ field: `option:${o.id}`, rule: 'options-unnamed', message });
+    }
+  }
+  return found;
+}
+
 /**
  * What nobody filled in yet: a question without a text, whose data name would be frozen as untitled_question (D-04), and a
  * choice with fewer than two options or with an option without a text. Publish waits for it. The draft may have it.
@@ -60,11 +86,14 @@ export function unfinished(form: Form): Problem[] {
   return orderedQuestionIds(form).flatMap((id, i) => {
     const q = getQuestion(form, id);
     const found: Problem[] = [];
-    if (q?.label === UNNAMED_QUESTION) found.push({ path: id, rule: 'unnamed', message: `Question ${i + 1} has no text yet.` });
-    if (q?.options) {
-      const filled = q.options.filter((o) => !isUnnamedOption(o.label)).length;
+    if (!q) return found;
+    const fields = unfinishedFields(q);
+    if (fields.some((f) => f.rule === 'unnamed')) found.push({ path: id, rule: 'unnamed', message: `Question ${i + 1} has no text yet.` });
+    const empty = fields.filter((f) => f.field.startsWith('option')).length;
+    if (empty > 0) {
+      const filled = (q.options?.length ?? 0) - fields.filter((f) => f.rule === 'options-unnamed').length;
       if (filled < MIN_OPTIONS) found.push({ path: id, rule: 'options-few', message: `Question ${i + 1} needs at least ${MIN_OPTIONS} options.` });
-      else if (filled < q.options.length) found.push({ path: id, rule: 'options-unnamed', message: `Question ${i + 1} has an option without a text.` });
+      else found.push({ path: id, rule: 'options-unnamed', message: `Question ${i + 1} has an option without a text.` });
     }
     return found;
   });

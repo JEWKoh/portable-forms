@@ -1,6 +1,6 @@
-/** Form format version 2 (D-03, D-22, openapi.yaml schema Form). */
+/** Form format version 3 (D-03, D-22, D-45, openapi.yaml schema Form). */
 
-export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes'] as const;
+export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking', 'address'] as const;
 export type InputType = (typeof INPUT_TYPES)[number];
 
 export function isInputType(value: unknown): value is InputType {
@@ -38,6 +38,24 @@ export interface Question {
   /** Short text and message box only. Fewest and most characters, counted by code points (D-37, D-38). No most means the cap of the type. */
   minLength?: number;
   maxLength?: number;
+  /** Number only. Text of 1 to 20 characters such as SGD or % (D-45). */
+  unit?: string;
+  /** Number, slider and range slider. Smallest and largest value, as decimal texts so no binary rounding happens (D-45). */
+  min?: string;
+  max?: string;
+  /** Number only. Most places after the point, a whole number from 0 to 10. */
+  decimals?: number;
+  /** Rating only. Whole number from 3 to 10. No value means 5. */
+  stars?: number;
+  /** Slider and range slider only. Decimal text above 0. The largest minus the smallest is a whole number of steps (D-49). */
+  step?: string;
+  /** Date, date range (a day YYYY-MM-DD), time (HH:MM) and date and time (a moment with its offset). Earliest not after latest (D-49). */
+  earliest?: string;
+  latest?: string;
+  /** Phone only. The start country of the country field, two capital letters of the list of countries. Singapore when missing (D-51). */
+  country?: string;
+  /** Address only. `sg` (Singapore, the default when missing) or `any` (any country) (D-52). */
+  addressKind?: 'sg' | 'any';
 }
 
 /**

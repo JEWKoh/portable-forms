@@ -1,6 +1,7 @@
 import { failWith, ok, type Problem, type Result } from '../errors.js';
 import { ID_PATTERN } from '../ids.js';
 import { findUncleanText } from '../text.js';
+import { holdsOptions, inputSettingsProblem } from './inputLimits.js';
 import { MAX_QUESTIONS, MAX_SECTIONS, textLimitProblem } from './limits.js';
 import { migrateForm } from './migrate.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers, MAX_SECTION_TITLE } from './rules.js';
@@ -184,7 +185,7 @@ function validateQuestion(q: Doc, id: string, names: Set<string>, add: Add): voi
   else if (names.has(name)) add(id, 'dataName-unique', 'Two questions have the same data name.');
   else names.add(name);
   const options = q['options'];
-  const choice = type === 'radio' || type === 'checkboxes';
+  const choice = holdsOptions(type);
   if (options !== undefined && !validOptions(options)) add(id, 'options', 'The options must have ids and labels of 1 to 200 characters.');
   else if (choice && (!Array.isArray(options) || options.length === 0)) add(id, 'options', 'A choice question needs at least one option.');
   else if (!choice && options !== undefined) add(id, 'options', 'Only choice questions have options.');
@@ -193,6 +194,8 @@ function validateQuestion(q: Doc, id: string, names: Set<string>, add: Add): voi
   if (limits !== undefined) add(id, 'choiceLimits', limits);
   const chars = textLimitProblem(type, q['minLength'], q['maxLength']);
   if (chars !== undefined) add(id, 'textLimits', chars);
+  const settings = inputSettingsProblem(type, q);
+  if (settings !== undefined) add(id, 'settings', settings);
 }
 
 function countOf(items: Doc, wanted: 'question' | 'container', root: unknown): number {

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { QuestionOverview } from '@portable-forms/core';
 import { sentenceFor, type AnswerRecord, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
 import { hrefFor } from '../route';
+import { loadOverview } from './allAnswers';
 import { exportCsv } from './exportCsv';
+import { Overview } from './Overview';
 
 type Phase = { state: 'loading' } | { state: 'error' } | { state: 'ready' };
 
@@ -22,6 +25,9 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
   const [failed, setFailed] = useState<string>();
   const [confirming, setConfirming] = useState<string>();
   const [exporting, setExporting] = useState(false);
+  const [overview, setOverview] = useState<QuestionOverview[]>([]);
+  // Changes when a response is deleted, so the overview is made again.
+  const [removed, setRemoved] = useState(0);
 
   const load = useCallback(() => {
     setPhase({ state: 'loading' });
@@ -38,6 +44,19 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
   }, [backend, formId, pageSize]);
 
   useEffect(load, [load]);
+
+  // The overview counts every response, not only the page on the screen. If it cannot be made, the list is still there.
+  const ready = phase.state === 'ready';
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    loadOverview(backend, formId)
+      .then((lines) => current && setOverview(lines))
+      .catch(() => current && setOverview([]));
+    return () => {
+      current = false;
+    };
+  }, [backend, formId, removed, ready]);
 
   const showMore = (): void => {
     if (cursor === null) return;
@@ -60,6 +79,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
         setItems((old) => old.filter((a) => a.id !== id));
         setConfirming(undefined);
         setFailed(undefined);
+        setRemoved((n) => n + 1);
       })
       .catch((error: unknown) => setFailed(sentenceFor(error)));
   };
@@ -92,6 +112,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
           {failed}
         </p>
       ) : null}
+      {items.length === 0 ? null : <Overview lines={overview} />}
       {items.length === 0 ? (
         <p>No responses yet.</p>
       ) : (
@@ -102,7 +123,7 @@ export function AnswersPage(props: { backend: FormsBackend; formId: string; page
                 <time dateTime={answer.submittedAt}>{when(answer.submittedAt)}</time>
               </p>
               <dl>
-                {Object.entries(answer.labels ?? {}).flatMap(([name, entry]) => [<dt key={`${name}-q`}>{entry.question}</dt>, <dd key={`${name}-a`}>{entry.answer}</dd>])}
+                {Object.entries(answer.labels ?? {}).flatMap(([name, entry]) => [<dt key={`${name}-q`}>{entry.question}</dt>, <dd key={`${name}-a`} className="lines">{entry.answer}</dd>])}
               </dl>
               {confirming === answer.id ? (
                 <Confirm question="Delete this response?" yes="Yes, delete the response" onYes={() => remove(answer.id)} onCancel={() => setConfirming(undefined)} />

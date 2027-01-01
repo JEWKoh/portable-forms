@@ -1,6 +1,18 @@
-import { orderedQuestionIds, getQuestion, visibleItems, type Answers, type Form } from '@portable-forms/core';
+import { DEFAULT_COUNTRY, decimalSeparatorOf, getQuestion, isCountryCode, orderedQuestionIds, readNumber, readPhone, visibleItems, type AddressValue, type Answers, type Form, type NumberReading } from '@portable-forms/core';
 
-export type Value = string | string[];
+/** A typed text, a list of texts, or the typed parts of an address. */
+export type Value = string | string[] | AddressValue;
+
+/** Nothing typed: no text, or only spaces, in the text, the list or every part. */
+export function isBlank(value: Value): boolean {
+  if (typeof value === 'string') return value.trim() === '';
+  return (Array.isArray(value) ? value : Object.values(value)).every((v) => v.trim() === '');
+}
+
+/** The mistake of one part of an address is kept under the id of the question, a hash and the name of the part. */
+export const partKey = (id: string, part: string): string => `${id}#${part}`;
+/** The id of the question a mistake belongs to. */
+export const questionOf = (key: string): string => key.split('#')[0] as string;
 
 type Listener = () => void;
 
@@ -12,6 +24,8 @@ type Listener = () => void;
  */
 export class AnswerStore {
   private values = new Map<string, Value>();
+  /** The country the person chose for a phone question, by question id. The start country of the question when there is none. */
+  private countries = new Map<string, string>();
   private errors = new Map<string, string>();
   private shown: string[] = [];
   private keyListeners = new Map<string, Set<Listener>>();
@@ -24,8 +38,13 @@ export class AnswerStore {
   constructor(
     readonly form: Form,
     initial: ReadonlyMap<string, Value> = new Map(),
+    /** The language of the browser. It decides whether a comma or a dot is the decimal separator of a typed number (D-46). */
+    readonly locale: string = 'en',
   ) {
-    for (const [id, value] of initial) this.values.set(id, value);
+    for (const [id, value] of initial) {
+      this.values.set(id, value);
+      this.readCountry(id, value);
+    }
     this.shown = this.computeShown();
   }
 
@@ -40,7 +59,7 @@ export class AnswerStore {
       const q = getQuestion(this.form, id);
       const value = this.values.get(id);
       if (!q || value === undefined) continue;
-      if (typeof value === 'string' ? value.trim() !== '' : value.length > 0) out[q.dataName] = value;
+      if (!isBlank(value)) out[q.dataName] = value;
     }
     return out;
   }
@@ -52,17 +71,83 @@ export class AnswerStore {
     const out: Answers = {};
     for (const id of orderedQuestionIds(this.form)) {
       const q = getQuestion(this.form, id);
-      if (q && shown.has(id) && Object.hasOwn(all, q.dataName)) out[q.dataName] = all[q.dataName] as Value;
+      if (!q || !shown.has(id) || !Object.hasOwn(all, q.dataName)) continue;
+      const reading = this.reading(id);
+      const value = all[q.dataName] as Value;
+      if (q.type === 'phone' && typeof value === 'string') {
+        // A possible number goes in its international form. Any other text goes as typed and the check says why it is wrong.
+        out[q.dataName] = readPhone(value, this.countryOf(id)).stored ?? value;
+        continue;
+      }
+      if (q.type === 'address' && typeof value === 'object' && !Array.isArray(value)) {
+        out[q.dataName] = Object.fromEntries(Object.entries(value).filter(([, part]) => part.trim() !== ''));
+        continue;
+      }
+      // A number is sent with a dot, whatever the person typed. A doubtful or wrong text goes as typed, and the check says why.
+      if (q.type === 'rangeSlider' && Array.isArray(value)) out[q.dataName] = value.map((v) => this.dotted(v));
+      else out[q.dataName] = reading?.kind === 'ok' ? reading.text : value;
     }
     return out;
   }
 
+  /** A typed number with a dot, when this language's reading of it is clear. Anything else stays as typed. */
+  private dotted(typed: string): string {
+    const reading = typed.trim() === '' ? undefined : readNumber(typed, this.locale);
+    return reading?.kind === 'ok' ? reading.text : typed;
+  }
+
+  /** How the text of a number or slider question reads in this language. Nothing for another kind of question or an empty box. */
+  reading(id: string): NumberReading | undefined {
+    const typed = this.values.get(id);
+    const type = getQuestion(this.form, id)?.type;
+    if ((type !== 'number' && type !== 'slider') || typeof typed !== 'string' || typed.trim() === '') return undefined;
+    return readNumber(typed, this.locale);
+  }
+
+  /** How a typed text reads in this language. Nothing for an empty text. */
+  readTyped(typed: string): NumberReading | undefined {
+    return typed.trim() === '' ? undefined : readNumber(typed, this.locale);
+  }
+
+  /** The shown number questions whose text is doubtful and waits for the person to say which number is meant. */
+  pendingNumbers(): string[] {
+    return this.shown.filter((id) => this.reading(id)?.kind === 'ask');
+  }
+
+  /** The person chose one of the two readings. The box then holds that number in the way this language writes it, so it is no longer doubtful. */
+  confirmNumber(id: string, text: string): void {
+    this.set(id, text.replace('.', decimalSeparatorOf(this.locale)));
+  }
+
   get = (id: string): Value | undefined => this.values.get(id);
   getError = (id: string): string | undefined => this.errors.get(id);
+
+  /** The country of a phone question: the chosen one, or the start country of the question. */
+  countryOf(id: string): string {
+    const start = getQuestion(this.form, id)?.country;
+    return this.countries.get(id) ?? (isCountryCode(start) ? start : DEFAULT_COUNTRY);
+  }
+
+  /** A number typed with a + and a country code sets the country. A shared code such as +1 keeps the chosen country. */
+  private readCountry(id: string, value: Value): void {
+    if (getQuestion(this.form, id)?.type !== 'phone' || typeof value !== 'string' || !value.trim().startsWith('+')) return;
+    const reading = readPhone(value, this.countryOf(id));
+    if (reading.stored !== undefined) this.countries.set(id, reading.country);
+  }
+
+  /** The person chose a country. The typed number stays as it is and is checked again for the new country. */
+  setCountry(id: string, code: string): void {
+    this.countries.set(id, code);
+    this.wake(id);
+    this.onChange(id);
+  }
   getShown = (): string[] => this.shown;
   /** All values, hidden ones too, for the draft. */
   snapshot(): Map<string, Value> {
-    return new Map(this.values);
+    const out = new Map(this.values);
+    // A phone is kept in its international form, so the country chosen is not lost when the draft is read again.
+    for (const [id, value] of out) if (getQuestion(this.form, id)?.type === 'phone' && typeof value === 'string') out.set(id, readPhone(value, this.countryOf(id)).stored ?? value);
+    return out;
   }
 
   /** Increases when a mistake appears or goes, so the number of mistakes can follow. */
@@ -91,6 +176,7 @@ export class AnswerStore {
 
   set(id: string, value: Value): void {
     this.values.set(id, value);
+    this.readCountry(id, value);
     const next = this.computeShown();
     const changed = next.length !== this.shown.length || next.some((q, i) => q !== this.shown[i]);
     if (changed) this.shown = next;
@@ -107,7 +193,7 @@ export class AnswerStore {
     if (changed.length === 0) return;
     this.errors = new Map(next);
     this.errorCount++;
-    for (const id of changed) this.wake(id);
+    for (const key of changed) this.wake(questionOf(key));
     for (const listener of this.errorListeners) listener();
   }
 
@@ -117,6 +203,7 @@ export class AnswerStore {
 
   clear(): void {
     this.values = new Map();
+    this.countries = new Map();
     this.errors = new Map();
     this.errorCount++;
     this.shown = this.computeShown();

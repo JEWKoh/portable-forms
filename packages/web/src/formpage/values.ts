@@ -1,5 +1,5 @@
 import { getQuestion, orderedQuestionIds, type Answers, type Form } from '@portable-forms/core';
-import type { Value } from './store';
+import { isBlank, type Value } from './store';
 
 /** Values by data name to values by question id, for the answer store. A name that no question has is left out. */
 export function namesToIds(form: Form, values: Answers): Map<string, Value> {
@@ -17,7 +17,7 @@ export function idsToNames(form: Form, values: ReadonlyMap<string, Value>): Answ
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
     const value = values.get(id);
-    if (q && value !== undefined && (typeof value === 'string' ? value !== '' : value.length > 0)) out[q.dataName] = value;
+    if (q && value !== undefined && !isBlank(value)) out[q.dataName] = value;
   }
   return out;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openLimits, openQuestion, publish, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openLimits, openQuestion, publish, settled, unique } from './support';
 
 const WORDS = [
   ['Short text', 'One line, such as a name'],
@@ -7,14 +7,22 @@ const WORDS = [
   ['Email', 'Checks that it looks like an email address'],
   ['Single choice', 'People pick one answer'],
   ['Multiple choice', 'People pick one or more answers'],
+  ['Phone', 'With country code'],
+  ['Web address', 'Only links that start with http or https'],
+  ['Number', 'A number, with an optional unit and limits'],
+  ['Yes or no', 'Two buttons, Yes and No'],
+  ['Dropdown', 'A list with a search box, for many options'],
+  ['Star rating', 'People give a number of stars'],
+  ['I agree', 'A box to tick, such as for the terms'],
+  ['Address', 'Singapore or any country'],
 ] as const;
 
-test('T-ADD-003: the Add question list shows five rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
+test('T-ADD-003: the Add question list shows twenty rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   const group = page.getByRole('group', { name: 'Kinds of question' });
   await expect(group).toBeVisible();
-  await expect(group.locator('li')).toHaveCount(5);
+  await expect(group.locator('li')).toHaveCount(20);
   for (const [name, help] of WORDS) {
     const row = group.locator('li', { hasText: help });
     await expect(row.getByRole('button', { name: `${name} ${help}`, exact: true })).toBeVisible();
@@ -33,7 +41,9 @@ test('T-ADD-004: a row is chosen with the keyboard, and a tap on its help line a
   await page.keyboard.press('Enter');
   await expect(page.locator('section.panel .tag')).toHaveText('Email');
   await expect(page.getByLabel('Question', { exact: true })).toBeFocused();
-  await backToList(page);
+  // The new question has no text, so Back stays (F-QST-09). The draft is saved, and a reload shows the list.
+  await settled(page);
+  await page.reload();
 
   await page.getByRole('button', { name: 'Add question' }).click();
   await page.locator('.kind-help', { hasText: 'People pick one answer' }).click();

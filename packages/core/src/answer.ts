@@ -89,7 +89,7 @@ const MESSAGES: Record<string, string> = {
   maxLength: 'This answer is too long.',
   enum: 'Pick one of the options.',
   type: 'This answer has the wrong form.',
-  pattern: 'This answer does not have the right form. For an email, use name@example.com.',
+  pattern: 'This answer does not have the right form.',
   minItems: 'Choose at least one.',
   maxItems: 'Too many choices.',
   uniqueItems: 'Each choice can be made once.',
@@ -145,19 +145,25 @@ export function validateAnswer(version: Pick<Version, 'form' | 'answerSchema'>, 
   }
   if (hidden.length > 0 && options.hidden !== 'strip') return failWith('E_HIDDEN_ANSWER', hidden);
 
-  const problems = lengthProblems(byName, values);
+  const checked = checkProblems(byName, values);
+  const problems = [...lengthProblems(byName, values), ...checked];
+  const reported = new Set(checked.map((p) => p.path));
   const result = validatorFor(version.answerSchema).validate(values);
   if (result.valid && problems.length === 0) return ok(values);
-  const seen = new Set<string>(problems.map((p) => `${p.path}|length`));
+  const seen = new Set<string>(problems.map((p) => `${p.path}|${p.rule}`));
+  for (const p of problems) if (p.rule === 'length') seen.add(`${p.path}|length`);
   for (const e of result.valid ? [] : result.errors) {
     if (WRAPPERS.has(e.keyword)) continue;
-    const named = e.keyword === 'required' ? /"([^"]+)"/.exec(e.error)?.[1] : e.instanceLocation.split('/')[1];
+    const inside = e.instanceLocation.split('/')[1];
+    const named = e.keyword === 'required' && inside === undefined ? /"([^"]+)"/.exec(e.error)?.[1] : inside;
     const q = named === undefined ? undefined : byName.get(named);
     const path = q?.id ?? named ?? '';
+    // The parts of an address have their own problems from the handler (one for each part). The schema says the same again.
+    if (q?.type === 'address' && reported.has(path)) continue;
     const key = `${path}|${e.keyword}`;
     if (seen.has(key) || ((e.keyword === 'maxLength' || e.keyword === 'minLength') && seen.has(`${path}|length`))) continue;
     seen.add(key);
-    problems.push({ path, rule: e.keyword, message: MESSAGES[e.keyword] ?? e.error });
+    problems.push({ path, rule: e.keyword, message: (q === undefined ? undefined : handlerFor(q.type).message?.(e.keyword, q)) ?? MESSAGES[e.keyword] ?? e.error });
   }
   return failWith('E_VALIDATION', problems);
 }
@@ -170,6 +176,18 @@ function lengthProblems(byName: Map<string, Question>, values: Answers): Problem
     if (!q || (q.type !== 'shortText' && q.type !== 'longText') || typeof value !== 'string') continue;
     const problem = lengthProblem(value, { min: q.minLength, max: q.maxLength ?? TEXT_CAPS[q.type] });
     if (problem) out.push({ path: q.id, rule: 'length', message: lengthMessage(problem) });
+  }
+  return out;
+}
+
+/** Rules the JSON Schema cannot say, such as the range of a number. The sentence is the handler's. Same code in the browser. */
+function checkProblems(byName: Map<string, Question>, values: Answers): Problem[] {
+  const out: Problem[] = [];
+  for (const [name, value] of Object.entries(values)) {
+    const q = byName.get(name);
+    const found = q === undefined ? undefined : handlerFor(q.type).check?.(value, q);
+    if (!q || !found) continue;
+    for (const one of Array.isArray(found) ? found : [found]) out.push({ path: q.id, rule: one.rule, message: one.message });
   }
   return out;
 }

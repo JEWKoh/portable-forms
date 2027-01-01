@@ -1,4 +1,5 @@
-import type { Container, Form, Question } from './types.js';
+import { DEFAULT_STARS } from './inputLimits.js';
+import type { Container, Form, Option, Question } from './types.js';
 
 export function getQuestion(form: Form, id: string): Question | undefined {
   const item = Object.hasOwn(form.items, id) ? form.items[id] : undefined;
@@ -36,9 +37,26 @@ export function orderedQuestionIds(form: Form): string[] {
   return out;
 }
 
+const YES_NO: Option[] = [
+  { id: 'yes', label: 'Yes', value: 'yes' },
+  { id: 'no', label: 'No', value: 'no' },
+];
+
+/**
+ * What a question can be answered with: its own options, or the fixed ones of yes/no and a rating, whose id is their value.
+ * undefined for a question that has none. A condition names these ids.
+ */
+export function optionsOf(question: Question): Option[] | undefined {
+  if (question.type === 'yesNo') return YES_NO;
+  if (question.type === 'rating') {
+    return Array.from({ length: question.stars ?? DEFAULT_STARS }, (_, i) => ({ id: String(i + 1), label: `${i + 1} ${i === 0 ? 'star' : 'stars'}`, value: String(i + 1) }));
+  }
+  return question.options;
+}
+
 /** The values of the options with these ids. An id that is no option of the question is left out. */
 export function optionValues(question: Question, ids: readonly string[] | undefined): string[] {
-  return (question.options ?? []).filter((o) => ids?.includes(o.id) === true).map((o) => o.value);
+  return (optionsOf(question) ?? []).filter((o) => ids?.includes(o.id) === true).map((o) => o.value);
 }
 
 /** Every item id except the root, in the order of reading: a section, then its questions. */

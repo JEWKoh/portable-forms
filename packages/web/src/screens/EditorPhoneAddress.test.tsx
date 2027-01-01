@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getQuestion, setQuestionLimits, type InputType } from '@portable-forms/core';
+import { cleanup, click, getButton, getByLabel, mount, press, settle, text, type as typeInto } from '../testing/dom';
+import { buildForm, must } from '../testing/fixtures';
+import { limitsButton, openEditor, openLimits, openQuestion, savedOrder } from '../testing/editorView';
+import { seeded } from '../testing/backend';
+import { AnswersPage } from './Answers';
+
+afterEach(async () => {
+  await cleanup();
+  vi.useRealTimers();
+});
+
+function build(type: InputType, limits: Parameters<typeof setQuestionLimits>[2] = {}) {
+  const built = buildForm('Lunch order', [{ label: 'Thing', type }, { label: 'Other' }]);
+  const id = built.ids['Thing'] ?? '';
+  return { ...built, id, form: Object.keys(limits).length > 0 ? must(setQuestionLimits(built.form, id, limits)) : built.form };
+}
+
+const section = (view: HTMLElement): HTMLElement => view.querySelector('.limits-section') as HTMLElement;
+
+describe('T-PHC-004: the start country of a phone (F-INP-15)', () => {
+  it('the Limits section shows the fixed most and the field "Start country", Singapore when nothing is set', async () => {
+    const { form } = build('phone');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    expect(text(section(view))).toContain('At most 15 digits with the country code.');
+    const country = getByLabel(view, 'Start country') as HTMLInputElement;
+    expect(country.getAttribute('role')).toBe('combobox');
+    expect(country.value).toBe('Singapore (+65)');
+    const help = (country.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(help).toContain('Shown first. People can choose another country.');
+  });
+
+  it('choosing a country saves it with the question, and the title says "(set)"', async () => {
+    vi.useFakeTimers();
+    const { form, id } = build('phone');
+    const { view, backend } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    const country = getByLabel(view, 'Start country');
+    await typeInto(country, 'malay');
+    await press(country, 'ArrowDown');
+    await press(country, 'Enter');
+    expect((getByLabel(view, 'Start country') as HTMLInputElement).value).toBe('Malaysia (+60)');
+    expect(getQuestion(await savedOrder(backend, form.id), id)?.country).toBe('MY');
+    expect(text(limitsButton(view) as HTMLElement)).toBe('Limits (set)');
+  });
+
+  it('a saved start country is shown in the field', async () => {
+    const { form } = build('phone', { country: 'GB' });
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    expect((getByLabel(view, 'Start country') as HTMLInputElement).value).toBe('United Kingdom (+44)');
+  });
+
+  it('a phone changed to short text says that the start country goes', async () => {
+    const { form } = build('phone', { country: 'MY' });
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await click(getButton(view, 'Change type'));
+    expect(text(view.querySelector('[role="dialog"]') as HTMLElement)).toContain('Going from "Phone" to "Short text" stops checking that the answer looks like a phone number and drops the start country.');
+  });
+});
+
+describe('T-ADR-003: the kind of an address (F-INP-16)', () => {
+  it('the Limits section has two radio buttons, Singapore first and chosen, and the fixed most of each part', async () => {
+    const { form } = build('address');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    const group = view.querySelector('fieldset.limits') as HTMLElement;
+    expect(text(group.querySelector('legend') as HTMLElement)).toBe('Kind of address');
+    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.map((r) => text(r.closest('label') as HTMLElement))).toEqual(['Singapore', 'Any country']);
+    expect(radios.map((r) => r.checked)).toEqual([true, false]);
+    expect(text(section(view))).toContain('200 characters');
+    expect(text(section(view))).not.toContain('5 lines');
+  });
+
+  it('choosing Any country saves the kind, and the parts shown follow', async () => {
+    vi.useFakeTimers();
+    const { form, id } = build('address');
+    const { view, backend } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    await click(getByLabel(view, 'Any country'));
+    expect(getQuestion(await savedOrder(backend, form.id), id)?.addressKind).toBe('any');
+    expect((getByLabel(view, 'Any country') as HTMLInputElement).checked).toBe(true);
+    expect(text(section(view))).toContain('500 characters and 5 lines');
+    expect(text(limitsButton(view) as HTMLElement)).toBe('Limits (set)');
+  });
+
+  it('an address changed to a message box says that the parts become one text, and no other type is offered', async () => {
+    const { form } = build('address');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await click(getButton(view, 'Change type'));
+    const dialog = view.querySelector('[role="dialog"]') as HTMLElement;
+    expect([...dialog.querySelectorAll('option')].map((o) => text(o))).toEqual(['Message box']);
+    expect(text(dialog)).toContain('Going from "Address" to "Message box" turns the parts into one text, with one part on each line.');
+  });
+
+  it('the Add question row "Address" adds an address question', async () => {
+    const { form } = build('shortText');
+    const { view } = await openEditor(form);
+    await click(getButton(view, 'Add question'));
+    const row = [...view.querySelectorAll<HTMLButtonElement>('button.kind-row')].find((b) => b.querySelector('.kind-name')?.textContent === 'Address');
+    await click(row as HTMLElement);
+    expect([...view.querySelectorAll('ol.questions > li')].some((li) => li.getAttribute('data-type') === 'address')).toBe(true);
+  });
+});
+
+describe('T-ADR-003 T-OVW-001: phone and address on the responses page', () => {
+  async function withAnswers() {
+    const { form } = buildForm('Contact', [
+      { label: 'Mobile', type: 'phone' },
+      { label: 'Home', type: 'address' },
+    ]);
+    const { backend } = await seeded(form);
+    const made = await backend.getForm(form.id);
+    await backend.publishForm(form.id, made.revision);
+    const street = ['12 Example Road', '7 Sample Lane', '3 Test Avenue'];
+    for (const [i, lines] of street.entries()) {
+      await backend.sendAnswer(form.id, { id: `answer-0000${i + 1}`, version: 1, values: { mobile: `+6581234${String(500 + i)}`, home: { country: 'SG', lines, unit: '#03-45', postalCode: '123456' } } });
+    }
+    return { backend, form };
+  }
+
+  it('shows the international form and the parts of an address as text, one part on each line', async () => {
+    const { backend, form } = await withAnswers();
+    const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
+    await settle();
+    const first = view.querySelector('ol.answers > li') as HTMLElement;
+    const dds = [...first.querySelectorAll('dd')];
+    expect(dds[0]?.textContent).toBe('+6581234502');
+    expect(dds[1]?.textContent).toBe('3 Test Avenue\n#03-45\n123456\nSingapore');
+    expect(dds[1]?.classList.contains('lines')).toBe(true);
+    expect(first.querySelector('a')).toBeNull();
+  });
+
+  it('the overview says how many answered and lists no number and no address', async () => {
+    const { backend, form } = await withAnswers();
+    const view = await mount(<AnswersPage backend={backend} formId={form.id} />);
+    await settle();
+    const overview = view.querySelector('.overview') as HTMLElement;
+    const lines = [...overview.querySelectorAll('.overview-item')].map((li) => [li.querySelector('h3')?.textContent, li.querySelector('.muted')?.textContent]);
+    expect(lines).toEqual([['Mobile', '3 answers'], ['Home', '3 answers']]);
+    expect(overview.querySelector('.overview-counts')).toBeNull();
+    for (const secret of ['+6581234', 'Example Road', '123456', 'Sample Lane']) expect(overview.textContent).not.toContain(secret);
+  });
+});

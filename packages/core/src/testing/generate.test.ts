@@ -7,7 +7,7 @@ import type { Form, Question } from '../format/types.js';
 import { publishForm } from '../publish.js';
 import { randomAnswers, randomForm } from './generate.js';
 
-const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
 
 function versionOf(form: Form): NonNullable<ReturnType<typeof publishForm> extends infer R ? (R extends { ok: true; value: infer V } ? V : never) : never>['version'] {
   const published = publishForm(form, '2027-01-01T10:00:00.000Z');

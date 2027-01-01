@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { getContainer, getQuestion, jsonSchemaFor, orderedQuestionIds, type Answers, type Form, type Version } from '@portable-forms/core';
 import { check } from './check';
 import { Field } from './Field';
-import { AnswerStore } from './store';
+import { AnswerStore, questionOf } from './store';
 import { idsToNames, namesToIds } from './values';
 
 export type SubmitResult = { ok: true } | { ok: false; message: string };
@@ -18,6 +18,8 @@ export interface FormPageProps {
   readOnly?: boolean;
   /** The sentence of a read-only page. */
   note?: string;
+  /** The language of the browser, for the comma or the dot of a typed number. The default is the language of the browser. */
+  locale?: string;
   /** The title is the first heading of a page, and a second level heading inside a screen that has its own. */
   titleAs?: 'h1' | 'h2';
   /** Receives the checked answers by data name. */
@@ -31,7 +33,7 @@ export interface FormPageProps {
 /** Goes to a field that needs attention, with its question and its message on the screen. */
 const focusFirst = (id: string): void => {
   const field = document.querySelector<HTMLElement>(`[data-question="${id}"]`);
-  field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+  (field?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? field?.querySelector<HTMLElement>('input, textarea'))?.focus({ preventScroll: true });
   field?.scrollIntoView?.({ block: 'center' });
 };
 
@@ -71,7 +73,8 @@ export function FormPage(props: FormPageProps): ReactNode {
   const { form, readOnly = false, titleAs: Title = 'h1', onSubmit, onValuesChange, onFieldRender } = props;
   // First values are read once, when the store is made. A new object of the same values must not empty the page.
   const first = useRef(props.initialValues);
-  const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {})), [form]);
+  const locale = props.locale ?? (typeof navigator === 'undefined' ? 'en' : navigator.language);
+  const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {}), locale), [form, locale]);
   const shown = useSyncExternalStore(store.subscribeShown, store.getShown);
   // The page draws again when a mistake appears or goes, so the spoken number follows.
   useSyncExternalStore(store.subscribeErrors, store.getErrorCount);
@@ -94,10 +97,10 @@ export function FormPage(props: FormPageProps): ReactNode {
       const now = check(store, version);
       const next = new Map(store.errorList());
       const visible = new Set(store.getShown());
-      for (const key of [...next.keys()]) if (!visible.has(key)) next.delete(key);
-      const mine = now.errors.get(id);
-      if (mine === undefined) next.delete(id);
-      else next.set(id, mine);
+      for (const key of [...next.keys()]) if (!visible.has(questionOf(key))) next.delete(key);
+      // The mistakes of an address are one for each part, so all the keys of the question are taken again.
+      for (const key of [...next.keys()]) if (questionOf(key) === id) next.delete(key);
+      for (const [key, mine] of now.errors) if (questionOf(key) === id) next.set(key, mine);
       store.setErrors(next);
     };
     return () => {
@@ -107,7 +110,7 @@ export function FormPage(props: FormPageProps): ReactNode {
 
   useEffect(() => {
     if (focusRound === 0) return;
-    const failing = store.errorList().map(([id]) => id);
+    const failing = store.errorList().map(([key]) => questionOf(key));
     const id = orderedQuestionIds(form).find((q) => failing.includes(q));
     if (id !== undefined) focusFirst(id);
   }, [focusRound, store, form]);
@@ -128,7 +131,7 @@ export function FormPage(props: FormPageProps): ReactNode {
     busy.current = true;
     setSending(true);
     setNotice(undefined);
-    void Promise.resolve(onSubmit?.(store.answersToSend()) ?? { ok: true as const })
+    void Promise.resolve(onSubmit?.(checked.values) ?? { ok: true as const })
       .then((result) => {
         if (!result.ok) setNotice(result.message);
       })
@@ -138,8 +141,9 @@ export function FormPage(props: FormPageProps): ReactNode {
       });
   };
 
-  const mistakes = store.errorList();
-  const total = mistakes.length + general.length;
+  // A question with mistakes in several parts is one answer to check.
+  const mistakes = new Set(store.errorList().map(([key]) => questionOf(key)));
+  const total = mistakes.size + general.length;
   return (
     <form className="page fill" onSubmit={send} noValidate>
       <Title>{form.title}</Title>

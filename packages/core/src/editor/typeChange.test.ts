@@ -9,7 +9,7 @@ import { changeType, possibleTypes, typeChangeLosses, TYPE_CHANGES } from './typ
 const OPTIONS = [1, 2, 3].map((n) => ({ id: `opt-${n}-0001`, label: `Option ${n}`, value: `option_${n}` }));
 
 function formWith(type: InputType, extra: Partial<Question> = {}): Form {
-  const q = question('q-000001', { type, help: 'Some help', required: true, dataName: 'thing', ...(type === 'radio' || type === 'checkboxes' ? { options: OPTIONS } : {}), ...extra });
+  const q = question('q-000001', { type, help: 'Some help', required: true, dataName: 'thing', ...(type === 'radio' || type === 'checkboxes' || type === 'dropdown' ? { options: OPTIONS } : {}), ...extra });
   return withQuestions(emptyForm(), question('q-000000'), q, question('q-000002', { condition: { questionId: 'q-000001', op: 'given' } }));
 }
 
@@ -31,12 +31,14 @@ describe('the table of type changes', () => {
     expect(new Set(pairs).size).toBe(pairs.length);
   });
 
-  it('T-TYP-001: the table holds the five pairs of Part 1', () => {
-    expect(TYPE_CHANGES.map((r) => `${r.from}>${r.to}`).sort()).toEqual(['checkboxes>radio', 'email>shortText', 'longText>shortText', 'radio>checkboxes', 'shortText>longText']);
+  it('T-TYP-001: the table holds the five pairs of Part 1 and the pairs of Part 3', () => {
+    const pairs = TYPE_CHANGES.map((r) => `${r.from}>${r.to}`).sort();
+    expect(pairs).toEqual(expect.arrayContaining(['checkboxes>radio', 'email>shortText', 'longText>shortText', 'radio>checkboxes', 'shortText>longText']));
+    expect(pairs).toEqual(['address>longText', 'checkboxes>radio', 'date>datetime', 'dropdown>radio', 'dropdown>yesNo', 'email>shortText', 'longText>shortText', 'number>rating', 'number>slider', 'phone>shortText', 'radio>checkboxes', 'radio>dropdown', 'radio>yesNo', 'rating>number', 'rating>slider', 'shortText>longText', 'slider>number', 'slider>rating', 'yesNo>dropdown', 'yesNo>radio']);
   });
 
   it('T-TYP-001: possibleTypes lists the targets of a question', () => {
-    expect(possibleTypes(formWith('radio'), 'q-000001')).toEqual(['checkboxes']);
+    expect(possibleTypes(formWith('radio'), 'q-000001')).toEqual(['checkboxes', 'dropdown']);
     expect(possibleTypes(formWith('shortText'), 'q-000001')).toEqual(['longText']);
     expect(possibleTypes(formWith('email'), 'q-000001')).toEqual(['shortText']);
     expect(possibleTypes(formWith('longText'), 'q-000001')).toEqual(['shortText']);
@@ -47,7 +49,7 @@ describe('the table of type changes', () => {
 
 describe('change the type of a question', () => {
   it.each(TYPE_CHANGES.map((r) => [r.from, r.to] as const))('T-TYP-001: %s to %s works once the losses are confirmed', (from, to) => {
-    const result = must(changeType(formWith(from), 'q-000001', to, { confirmed: true }));
+    const result = must(changeType(formWith(from, to === 'yesNo' ? { options: OPTIONS.slice(0, 2) } : {}), 'q-000001', to, { confirmed: true }));
     expect(q1(result.form).type).toBe(to);
   });
 

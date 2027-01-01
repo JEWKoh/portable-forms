@@ -1,20 +1,7 @@
 import { answersToCsv, type CsvEntry, type Form } from '@portable-forms/core';
-import type { AnswerRecord, FormsBackend } from '../backend';
+import type { FormsBackend } from '../backend';
 import { download, fileNameFor } from '../editor/files';
-
-const PAGE = 100;
-
-/** Every answer of the form, newest first, read page by page. */
-async function allAnswers(backend: FormsBackend, formId: string): Promise<AnswerRecord[]> {
-  const out: AnswerRecord[] = [];
-  let cursor: string | undefined;
-  for (;;) {
-    const page = await backend.listAnswers(formId, cursor, PAGE);
-    out.push(...page.items);
-    if (page.nextCursor === null) return out;
-    cursor = page.nextCursor;
-  }
-}
+import { allAnswers } from './allAnswers';
 
 /** Makes the CSV of all answers in the browser and hands it over as a download (F-CSV-01). Each answer is read with the form of its own version. */
 export async function exportCsv(backend: FormsBackend, formId: string, title: string): Promise<void> {
