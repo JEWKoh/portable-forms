@@ -19,13 +19,13 @@ function fakeFetch(replies: Reply[]): { fetch: typeof fetch; calls: Call[] } {
   const fetchFn = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const headers: Record<string, string> = {};
     new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
-    calls.push({ url: String(input), method: init?.method ?? 'GET', headers, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined });
+    calls.push({ url: typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, method: init?.method ?? 'GET', headers, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined });
     const reply = queue.shift() ?? new Error('no reply left');
     if (reply instanceof Error) return Promise.reject(reply);
     const type = reply.problem ? 'application/problem+json' : 'application/json';
     return Promise.resolve(new Response(reply.status === 204 ? null : JSON.stringify(reply.body ?? {}), { status: reply.status, headers: { 'content-type': type } }));
   });
-  return { fetch: fetchFn as unknown as typeof fetch, calls };
+  return { fetch: fetchFn, calls };
 }
 
 const noWait = (): Promise<void> => Promise.resolve();

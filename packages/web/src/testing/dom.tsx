@@ -3,6 +3,14 @@ import { createRoot, type Root } from 'react-dom/client';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** Runs a change inside act, and lets the promises that follow it finish. */
+async function inAct(change: () => void): Promise<void> {
+  await act(async () => {
+    change();
+    await Promise.resolve();
+  });
+}
+
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
 /** Puts a React element on the page and returns its container. `cleanup` removes everything. */
@@ -11,7 +19,7 @@ export async function mount(ui: ReactElement): Promise<HTMLElement> {
   document.body.appendChild(container);
   const root = createRoot(container);
   mounted.push({ root, container });
-  await act(async () => {
+  await inAct(() => {
     root.render(ui);
   });
   return container;
@@ -19,7 +27,7 @@ export async function mount(ui: ReactElement): Promise<HTMLElement> {
 
 export async function cleanup(): Promise<void> {
   for (const { root, container } of mounted.splice(0)) {
-    await act(async () => {
+    await inAct(() => {
       root.unmount();
     });
     container.remove();
@@ -51,7 +59,7 @@ export function byLabel(container: ParentNode, label: string): HTMLElement[] {
   const found = new Set<HTMLElement>();
   for (const l of container.querySelectorAll('label')) {
     if (text(l) !== label && text(l).replace(/ \(required\)$/, '') !== label) continue;
-    const control = l.htmlFor ? document.getElementById(l.htmlFor) : l.querySelector('input, select, textarea');
+    const control = l.htmlFor ? document.getElementById(l.htmlFor) : l.querySelector<HTMLElement>('input, select, textarea');
     if (control) found.add(control);
   }
   for (const el of container.querySelectorAll<HTMLElement>('[aria-label], [aria-labelledby]')) if (nameOf(el) === label) found.add(el);
@@ -81,7 +89,7 @@ export function getButton(container: ParentNode, name: string): HTMLButtonElemen
 }
 
 export async function click(el: HTMLElement): Promise<void> {
-  await act(async () => {
+  await inAct(() => {
     el.click();
   });
 }
@@ -89,9 +97,11 @@ export async function click(el: HTMLElement): Promise<void> {
 /** Types a whole value into a text field the way a browser reports it: one input event. */
 export async function type(el: HTMLElement, value: string): Promise<void> {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  // React watches the value the browser sets. Going through the prototype setter makes React see the change.
+  // eslint-disable-next-line @typescript-eslint/unbound-method
   const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
   if (!setter) throw new Error('not a text field');
-  await act(async () => {
+  await inAct(() => {
     setter.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
