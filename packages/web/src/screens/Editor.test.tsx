@@ -121,6 +121,66 @@ describe('editor: structure for screen readers', () => {
   });
 });
 
+describe('editor: editing after Publish', () => {
+  const dataNameOf = async (backend: { getForm: (id: string) => Promise<Form> }, id: string, label: string): Promise<string | undefined> => {
+    const stored = await backend.getForm(id);
+    return Object.values(stored.items).find((i) => i.kind === 'question' && i.label === label)?.dataName;
+  };
+
+  it('T-DATA-001: after Publish, renaming a published question keeps its data name and the autosave is accepted', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    vi.useFakeTimers();
+    const { view, backend } = await open(form);
+    await click(getButton(view, 'Publish'));
+    await settle();
+    await openQuestion(view, 'Main dish');
+    await typeInto(getByLabel(view, 'Question'), 'Dish');
+    await advance(800);
+    await settle();
+    expect(text(view)).toContain('All changes saved');
+    expect(text(view)).not.toContain('Not saved');
+    expect(await dataNameOf(backend, form.id, 'Dish')).toBe('main_dish');
+  });
+
+  it('T-DATA-001: after Publish, deleting a question and adding one with the same label gets a new data name and is saved', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    vi.useFakeTimers();
+    const { view, backend } = await open(form);
+    await click(getButton(view, 'Publish'));
+    await settle();
+    await openQuestion(view, 'Main dish');
+    await click(getButton(view, 'Delete question'));
+    await click(getButton(view, 'Add question'));
+    await click(getButton(view, 'Short text'));
+    await typeInto(getByLabel(view, 'Question'), 'Main dish');
+    await advance(800);
+    await settle();
+    expect(text(view)).toContain('All changes saved');
+    expect(text(view)).not.toContain('Not saved');
+    expect(await dataNameOf(backend, form.id, 'Main dish')).toBe('main_dish_2');
+  });
+
+  it('T-DATA-001: Undo across a publish cannot bring back a name from before it, and the autosave stays accepted', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    vi.useFakeTimers();
+    const { view, backend } = await open(form);
+    await openQuestion(view, 'Main dish');
+    await typeInto(getByLabel(view, 'Question'), 'Dish');
+    await advance(800);
+    await settle();
+    await click(getButton(view, 'Publish'));
+    await settle();
+    const undo = getButton(view, 'Undo');
+    if (!undo.disabled) await click(undo);
+    await advance(800);
+    await settle();
+    expect(text(view)).toContain('All changes saved');
+    expect(text(view)).not.toContain('Not saved');
+    const stored = await backend.getForm(form.id);
+    expect(Object.values(stored.items).map((i) => (i.kind === 'question' ? i.dataName : ''))).toContain('dish');
+  });
+});
+
 describe('editor: count and limit', () => {
   function formWith(n: number): Form {
     const next = counter('big');
