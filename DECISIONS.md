@@ -123,6 +123,8 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | @types/react-dom | 19.3.0 | MIT | Types. | web |
 | vite | 8.4.6 | MIT | Dev server and build of the web app. | web |
 | @vitejs/plugin-react | 6.4.0 | MIT | JSX transform for Vite. | web |
+| jsdom | 31.3.0 | MIT | A browser DOM for the component tests of the web app (Vitest environment). Dev dependency, not shipped. happy-dom was the other choice. jsdom follows the standards more closely, which matters for labels and focus. | web tests |
+| fake-indexeddb | 6.2.9 | Apache-2.0 | An IndexedDB in memory, so the browser store runs the shared store contract in Node (D-18). Dev dependency, not shipped. | web tests |
 | @playwright/test | 1.66.1 | Apache-2.0 | End-to-end tests in Chromium and WebKit. | e2e |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks in the e2e tests. The licence applies to changes of its own files only. It is a dev dependency and is not shipped. | e2e |
 
