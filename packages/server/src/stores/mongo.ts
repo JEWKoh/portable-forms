@@ -4,7 +4,7 @@ import { StepError, type Backend } from '../backend.js';
 import { loadSteps } from '../migrations.js';
 import { checkCollection, checkId, checkList } from './paging.js';
 
-const NAMES: Record<Collection, string> = { forms: 'pf_forms', versions: 'pf_versions', answers: 'pf_answers' };
+const NAMES: Record<Collection, string> = { forms: 'pf_forms', versions: 'pf_versions', answers: 'pf_answers', history: 'pf_history' };
 
 interface Stored {
   _id: string;
