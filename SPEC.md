@@ -265,7 +265,7 @@ Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
 - Before a question is added to any new screen, its five asks are answered: what is decided with it, who has to answer it, whether it is known already, how a wrong answer is noticed, and how long it is kept and who sees it. A question with no answer to the first ask is removed.
 - Each review of a Part from Part 4 on asks the six review questions. Correctness: does every path through the conditions work, also back and after a reload. Readability: can five people who think aloud answer each question without asking back (marked "not run" when it was not done). Architecture: does the same form work as one page and as a Wizard. Security: is each question needed, and does the server check everything again. Performance: how long until the first field can be used on a slow phone with the longest form. All: which question can go.
 - The decisions D-57 to D-66 in DECISIONS.md.
-- Differences from forms.md that were chosen on purpose are in D-58 and D-66, and in D-64 and D-65.
+- Differences from forms.md that were chosen on purpose are in D-58, D-59, D-60, D-64, D-65 and D-66.
 
 ## Checks on every pull request
 
