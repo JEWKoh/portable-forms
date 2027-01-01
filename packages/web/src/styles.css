@@ -281,6 +281,16 @@ fieldset {
   gap: 0.5rem;
 }
 
+.share-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.share-row button {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Lists */
 ul.forms,
 ol.answers,
@@ -296,6 +306,12 @@ ol.answers > li {
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
   margin: 0.5rem 0;
+}
+
+/* The Delete button under an answer or a form keeps its distance from the text above it. */
+ol.answers > li > button,
+ul.forms > li > button {
+  margin-top: 0.75rem;
 }
 
 .form-main {
@@ -375,6 +391,7 @@ dd {
 
 .row-open {
   flex: 1;
+  min-width: 0;
   justify-content: flex-start;
   text-align: left;
   gap: 0.4rem;
@@ -382,8 +399,25 @@ dd {
   flex-wrap: wrap;
 }
 
+/* Number and label stay together on their own line; a long label wraps inside its own column. */
+.row-head {
+  display: flex;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.row-num {
+  flex: none;
+}
+
+.row-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .row-tag,
 .tag {
+  white-space: nowrap;
   font-size: 0.85rem;
   color: var(--muted);
   border: 1px solid var(--line);
@@ -398,6 +432,11 @@ dd {
 .row-move {
   display: flex;
   gap: 0.25rem;
+  align-self: flex-start;
+}
+
+.row-move button {
+  height: 44px;
 }
 
 .tie {

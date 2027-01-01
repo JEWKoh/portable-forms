@@ -21,7 +21,10 @@ export const Row = memo(function Row({ question, number, level, tie, open, first
     <li className={open ? 'row open' : 'row'} data-row={question.id} data-level={level} data-type={question.type}>
       <div className="row-line">
         <button type="button" className="row-open" aria-expanded={open} onClick={() => onOpen(question.id)}>
-          <span className="row-num">{number}.</span> <span className="row-label">{question.label}</span> <span className="row-tag">{kindName(question.type)}</span>
+          <span className="row-head">
+            <span className="row-num">{number}.</span> <span className="row-label">{question.label}</span>
+          </span>{' '}
+          <span className="row-tag">{kindName(question.type)}</span>
           {question.required ? <span className="row-req"> Required</span> : null}
         </button>
         <span className="row-move">
