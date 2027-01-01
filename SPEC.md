@@ -77,19 +77,21 @@ One Part, one branch and one pull request. It has one set of documents, in `.kir
 - Number: the smallest, the largest and the number of decimals.
 - Star rating: from 3 to 10 stars.
 - Phone and web address: a fixed most, shown in the editor. A phone also has a start country (F-INP-15).
-- Address: a fixed most for each part, shown in the editor, and a kind, Singapore or any country (F-INP-16).
+- Address: a fixed most for each part, shown in the editor, and a start country, as the phone has (F-INP-16, D-52).
 - Slider and range slider: the smallest, the largest and the step.
 - Date, date range, and date and time: the earliest and the latest.
 - Time: the earliest and the latest.
 - "I agree" is never ticked in advance.
-- Slider and range slider also have a number box and start empty, so "not answered" never looks like an answer.
+- Slider and range slider also have a number box and start empty, so "not answered" never looks like an answer. Each is one line (a track) with one thumb, or two for the range slider. The thumb is hollow and the words "Not answered yet" stand beside the track until a value is set. The track takes a press and a drag of a mouse or a finger and moves in the steps of the designer (T-SLD-002, T-RSL-002).
+- The settings of a slider, a range slider, a number, a rating, a phone and an address start open when the question is opened, because the input has no meaning without them (F-LIM-01). The section "Limits" of the other inputs is closed at first, as in Part 2.
+- The line for a mistake under a field of the editor always keeps its height, so nothing under it moves when the mistake comes or goes (T-QST-023, D-53).
 - Dates can always be typed beside the calendar.
 - Ranking works by dragging and with buttons.
 
 **Checks.** The rules are the same in the browser, on the server and in the JSON Schema. The message is in red under the field.
 
 - Phone (F-INP-01, F-INP-15): a country field and a number field. The number has a length that is possible for the country, checked with the package libphonenumber-js (D-51). It is stored as one text in international form, a + and 7 to 15 digits (E.164), for example `+6561234567`. Spaces, hyphens, dots and brackets may be typed and are not stored. Nothing is reformatted while typing. Whether the number is in use is never checked.
-- Address (F-INP-16): an object of fixed parts (D-52). Singapore: block or house number and street, unit number (optional), building name (optional), and a postal code of 6 digits (spaces ignored). Any country: country, address (one box of up to 5 lines) and postal code (optional). When the question is required every part that is not optional is needed. When it is not required the parts are all empty or all complete. Each error stands under its own field. An address is never looked up and never called verified.
+- Address (F-INP-16): an object of fixed parts, built around the country in the answer (D-52). Every address shows a searchable Country field first, the same field as the phone, that starts with the Start country of the question or Singapore. Singapore: `lines` (block or house number and street, required), `unit` (optional), `building` (optional) and `postalCode` (6 digits, spaces ignored, required). Any other country: `lines` (one box of up to 5 lines, required) and `postalCode` (optional). The answer always holds `country`. When the person changes the country, what was typed in `lines` and `postalCode` stays. `unit` and `building` come back when Singapore is chosen again, and they are not sent and not stored for another country. Only the start country with nothing else typed is not answered (it is no answer, so a required question is refused and a question that is not required stays empty). When the question is not required and something more than the start country is typed, every part that is needed must be complete. Each error stands under its own field. A question of the type address has the optional field `country` (the Start country, as for the phone). The old field `addressKind` is still accepted when a form is opened, does nothing, and is not written again: not by the editor, not in the JSON file, not in the history and not by the generator. The format number stays 3. An address is never looked up and never called verified.
 - Web address: only http and https, with a domain. Never `javascript:`, `data:` or `file:`. It is shown as text and never as a link.
 - Number: a plain decimal, no letters, no "1e5". A comma or a dot, as typed in the language of the browser, is understood. A doubtful one such as 1,234 is asked about.
 - Yes/no, dropdown and rating: only a value that exists.
@@ -403,3 +405,4 @@ The order of checks on a request: host and origin, size, content type, rate, JSO
 - The QR code is checked by a test against its source text only. Reading it with a phone camera is a manual check (not run here).
 - The drag needs pointer events. Pick up and place and the up and down buttons do the same without them.
 - A finger drag is tested with real touch events in Chromium only. Playwright cannot send a moving touch in WebKit, so the iPhone browser is a manual check (not run here).
+- Sliding with a finger on the slider and the range slider is tested in Chromium only (T-SLD-002). WebKit cannot get a moving touch from Playwright, so the iPhone browser is a check by the owner on an iPhone (not run here). The number boxes and the keyboard set the same values.

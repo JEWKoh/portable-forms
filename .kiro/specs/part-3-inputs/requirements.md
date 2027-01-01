@@ -52,16 +52,16 @@ Common to every input of this file:
 - R9. THE responses, the JSON file and the CSV SHALL show the international form. The CSV guard of F-CSV-01 stays, so the cell starts with a single quote.
 
 ### F-INP-16: Address
-- R1. THE designer SHALL choose a kind for the question. It is stored in the optional question field `addressKind` (`sg` or `any`, `sg` when missing), allowed on an address only.
-- R2. THE Singapore kind SHALL have four parts: "Block or house number and street" (lines), "Unit number" (optional), "Building name" (optional) and "Postal code" (6 digits, spaces ignored). THE any-country kind SHALL have "Country" (the searchable field of F-INP-15), "Address" (one box of up to 5 lines, with the help "as you would write it on an envelope") and "Postal code" (optional).
+- R1. THE address SHALL show a searchable "Country" field first, the same field as F-INP-15. It SHALL start with the Start country of the question (the optional question field `country`, allowed on phone and address, Singapore when missing). The old field `addressKind` SHALL still be accepted, SHALL do nothing and SHALL NOT be written again (D-52).
+- R2. FOR Singapore THE parts SHALL be "Block or house number and street" (lines, required), "Unit number" (optional), "Building name" (optional) and "Postal code" (6 digits, spaces ignored, required). FOR another country THE parts SHALL be "Address" (one box of up to 5 lines, required, with the help "as you would write it on an envelope") and "Postal code" (optional). WHEN the country changes THE typed lines and postal code SHALL stay, and the unit and the building SHALL come back when Singapore is chosen again and SHALL NOT be sent for another country.
 - R3. THE question SHALL be one question with one label, and its parts SHALL be a group of fields (`fieldset` and `legend`) each with a visible label. Each error SHALL stand under its own field.
-- R4. WHEN the question is required THE system SHALL need every part that is not optional. WHEN it is not required THE parts SHALL be all empty (no answer) or complete.
-- R5. THE answer SHALL be one object with the fixed names `country` (2 capital letters, such as SG), `lines`, `unit`, `building` and `postalCode`. Empty parts are left out. A name outside these five is refused. The JSON Schema says the same, with a fixed most for each part, counted in code points as in Part 2: street 200, unit 20, building 100, postal code of Singapore exactly 6 digits, address of any country 500 with at most 5 lines, postal code of any country 20 (letters, digits, spaces and hyphens). The type of an answer becomes `string`, a list of `string` or this object.
+- R4. WHEN the question is required THE system SHALL need every part that the country needs. WHEN it is not required THE answer SHALL be no answer or complete. Only the start country with nothing else typed is no answer.
+- R5. THE answer SHALL be one object with the fixed names `country` (2 capital letters, such as SG), `lines`, `unit`, `building` and `postalCode`. Empty parts are left out. A name outside these five is refused. The JSON Schema says the same, with a fixed most for each part, counted in code points as in Part 2: street 200, unit 20, building 100, postal code of Singapore exactly 6 digits, address of another country 500 with at most 5 lines, postal code of another country 20 (letters, digits, spaces and hyphens). The type of an answer becomes `string`, a list of `string` or this object.
 - R6. THE responses screen SHALL show the parts as text, one part to a line. THE CSV file SHALL have one column for each part, named with the data name, a dot and the part, such as `home_address.postalCode`.
 - R7. A condition on an address SHALL only be able to ask "is given". The overview SHALL count the answers and never list an address.
 - R8. THE type of an address question MAY only change to the message box, and the notice SHALL say that the parts become one text.
 - R9. THE page SHALL NOT search for an address, call another service or say that an address was verified.
-- R10. Autocomplete tokens: Singapore `address-line1`, `address-line2` and `postal-code` (the building name has none); any country `country`, `street-address` and `postal-code`. The postal code of Singapore SHALL open a numeric keyboard. At 320 px the parts SHALL stand one under the other.
+- R10. Autocomplete tokens: Singapore `address-line1`, `address-line2` and `postal-code` (the building name has none); every address `country` on the country field, and another country `street-address` and `postal-code`. The postal code of Singapore SHALL open a numeric keyboard. At 320 px the parts SHALL stand one under the other.
 
 ## Other inputs (INP 08 to 14)
 
@@ -105,10 +105,10 @@ Common to every input of this file:
 - R3. A question without a limit of its own SHALL show no hint.
 
 ### F-LIM-08: Limits of the new inputs
-- R1. THE "Limits" section, the hint before typing, the refusal of limits nobody could meet and the drop on a type change SHALL work as in Part 2 for: number (smallest, largest, decimals), slider and range slider (smallest, largest, step), rating (3 to 10), date, date range and date and time (earliest, latest), time (earliest, latest), phone and web address (fixed most shown), phone (start country), address (kind, fixed most of each part shown).
+- R1. THE "Limits" section, the hint before typing, the refusal of limits nobody could meet and the drop on a type change SHALL work as in Part 2 for: number (smallest, largest, decimals), slider and range slider (smallest, largest, step), rating (3 to 10), date, date range and date and time (earliest, latest), time (earliest, latest), phone and web address (fixed most shown), phone (start country), address (start country, fixed most of each part shown).
 
 ### F-ADD-03: Add question list
-- R1. EVERY new input SHALL have a picture and one line of help in the list, a row of 44 px or more (T-ADD-002 covers all of them). The phone row reads "Phone" with the line "With country code", the address row "Address" with the line "Singapore or any country".
+- R1. EVERY new input SHALL have a picture and one line of help in the list, a row of 44 px or more (T-ADD-002 covers all of them). The phone row reads "Phone" with the line "With country code", the address row "Address" with the line "With country".
 
 ### F-OVW-01: Overview of the answers per question
 - R1. THE Answers screen SHALL show, for each question, a short overview of its answers: a count per option for choices, yes/no, dropdown, rating and agree, a smallest, a largest and a mean for numbers, and a count of answers for the others. Phone and address show the count only.

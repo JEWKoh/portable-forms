@@ -219,3 +219,10 @@ Feature: Questions and the editor
     Given an empty option field has the focus
     When the designer clicks "Add option"
     Then the option is added
+
+  @F-QST-09 @T-QST-023
+  Scenario: Nothing under a field moves when a mistake comes or goes
+    Given a new single choice question is open on a screen 320 px wide
+    When the designer leaves, types into and clears the question field and each option field
+    Then the mistake line under each field is always one line high
+    And no field or button under it changes its place
