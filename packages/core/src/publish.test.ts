@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { editQuestion } from './editor/commands.js';
 import type { Form, Question, Version } from './format/types.js';
-import { closeForm, publishForm } from './publish.js';
+import { closeForm, frozenNameProblems, publishForm } from './publish.js';
 import { emptyForm, formWithCount, NO, question, surveyForm, withQuestions } from './testing/fixtures.js';
 
 const NOW = '2027-01-01T10:00:00.000Z';
@@ -83,5 +83,14 @@ describe('publish', () => {
 
   it('a condition value of NO keeps meaning (options are ids, not labels)', () => {
     expect(NO).toBe('opt-no-001');
+  });
+
+  it('T-FRM-004: frozenNameProblems names each question whose data name differs from the published form', () => {
+    const first = published(withQuestions(emptyForm(), question('q-000001', { label: 'Your name', dataName: 'your_name' }), question('q-000002', { label: 'Mail', dataName: 'mail' })));
+    const items = { ...first.form.items, 'q-000001': question('q-000001', { label: 'Your name', dataName: 'full_name' }) };
+    expect(frozenNameProblems(first.form, first.form)).toEqual([]);
+    expect(frozenNameProblems(first.form, { ...first.form, items })).toEqual([expect.objectContaining({ path: 'items.q-000001.dataName', rule: 'frozen' })]);
+    const { 'q-000002': _gone, ...rest } = first.form.items;
+    expect(frozenNameProblems(first.form, { ...first.form, items: rest })).toEqual([]);
   });
 });
