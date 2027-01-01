@@ -93,9 +93,10 @@ export function registerFormRoutes(app: FastifyInstance, { store, now }: Context
   app.delete('/api/forms/:formId', async (request, reply) => {
     const id = idParam((request.params as Doc)['formId'], 'form');
     await requireForm(store, id);
+    // The form goes first, so a late answer finds no form. The answer route checks again after it writes.
+    await store.delete('forms', id);
     await deleteAllOfForm(store, 'answers', id);
     await deleteAllOfForm(store, 'versions', id);
-    await store.delete('forms', id);
     return reply.code(204).send();
   });
 

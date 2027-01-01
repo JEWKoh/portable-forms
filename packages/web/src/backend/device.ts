@@ -205,9 +205,9 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
     deleteForm: (id) =>
       guard(async () => {
         await require_(store, id);
+        await store.delete('forms', id);
         await removeAllOf(store, 'answers', id);
         await removeAllOf(store, 'versions', id);
-        await store.delete('forms', id);
       }),
 
     publishForm: (id, revision) =>
@@ -254,7 +254,14 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         if (!checked.ok) throw fromCore(checked.code, checked.problems);
         const doc: AnswerRecord = { id: input.id, formId, version: input.version, submittedAt: stamp(), values: checked.value };
         const made = await store.create('answers', { id: input.id, formId, doc });
-        if (made.created) return doc;
+        if (made.created) {
+          // The form may have been deleted since the first check. Then the answer must not stay.
+          if (!(await store.get('forms', formId))) {
+            await store.delete('answers', input.id);
+            throw new BackendError('E_NOT_FOUND', 'There is no such form.');
+          }
+          return doc;
+        }
         const old = made.record.doc as AnswerRecord;
         if (made.record.formId !== formId || old.version !== input.version || stable(old.values) !== stable(checked.value)) {
           throw conflict('An answer with this id exists with other content.');

@@ -99,7 +99,14 @@ export function registerAnswerRoutes(app: FastifyInstance, { store, now }: Conte
     if (!checked.ok) throw fromCore(checked.code, checked.problems);
     const doc = { id: input.id, formId, version: input.version, submittedAt: now().toISOString(), values: checked.value };
     const made = await store.create('answers', { id: input.id, formId, doc });
-    if (made.created) return reply.code(201).send(made.record.doc);
+    if (made.created) {
+      // The form may have been deleted since the first check. Then the answer must not stay.
+      if (!(await store.get('forms', formId))) {
+        await store.delete('answers', input.id);
+        throw new HttpProblem('E_NOT_FOUND', 'There is no such form.');
+      }
+      return reply.code(201).send(made.record.doc);
+    }
     const stored = answerOf(made.record.doc);
     if (made.record.formId !== formId || stored['version'] !== input.version || !sameContent(stored['values'], checked.value)) {
       throw new HttpProblem('E_CONFLICT', 'An answer with this id exists with other content.');
