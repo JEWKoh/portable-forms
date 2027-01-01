@@ -151,6 +151,22 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await backend.listAnswers(form.id)).items).toHaveLength(1);
   });
 
+  it('T-FRM-007: an answer that arrives while its form is deleted is not left behind', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    const made = await backend.createForm(form);
+    await backend.publishForm(form.id, made.revision);
+    const racing: Store = {
+      ...store,
+      create: async (collection, input) => {
+        if (collection === 'answers') await store.delete('forms', form.id);
+        return store.create(collection, input);
+      },
+    };
+    const other = createDeviceBackend(racing);
+    expect((await failure(other.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Soup' } }))).code).toBe('E_NOT_FOUND');
+    expect((await store.list('answers', { limit: 10 })).items).toEqual([]);
+  });
+
   it('T-FIL-007: a closed form takes no answers', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     const made = await backend.createForm(form);

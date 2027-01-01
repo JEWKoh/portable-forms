@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Form } from '@portable-forms/core';
+import type { Form, Store } from '@portable-forms/core';
 import { call, createForm, formBody, ifMatch, makeApp, publish, question, type TestApp } from './testing/app.js';
 
 interface Problem {
@@ -138,6 +138,44 @@ describe('public form and answers API on the memory store', () => {
     const r = await send(t, id(1), { enjoy: YES }, { formId: OTHER });
     expect(r.status).toBe(409);
     expect(r.as<Problem>().code).toBe('E_CONFLICT');
+  });
+
+  it('T-FRM-007: an answer that arrives while its form is deleted is not left behind', async () => {
+    const inner = (await makeApp()).store;
+    // The form is deleted after the answer passed the checks and before it is written.
+    const racing: Store = {
+      ...inner,
+      create: async (collection, input) => {
+        if (collection === 'answers') await inner.delete('forms', FORM);
+        return inner.create(collection, input);
+      },
+    };
+    const t = await makeApp({ store: racing });
+    await published(t);
+    const r = await send(t, id(1), { enjoy: YES });
+    expect(r.status).toBe(404);
+    expect(r.as<Problem>().code).toBe('E_NOT_FOUND');
+    expect((await inner.list('answers', { limit: 10 })).items).toEqual([]);
+  });
+
+  it('T-FRM-007: deleting a form removes the form first, then its answers and versions', async () => {
+    const t = await makeApp();
+    await published(t);
+    await send(t, id(1), { enjoy: YES });
+    const order: string[] = [];
+    const inner = t.store;
+    const watched: Store = {
+      ...inner,
+      delete: async (collection, key) => {
+        order.push(collection);
+        return inner.delete(collection, key);
+      },
+    };
+    const w = await makeApp({ store: watched });
+    expect((await call(w.app, 'DELETE', `/api/forms/${FORM}`)).status).toBe(204);
+    expect(order[0]).toBe('forms');
+    expect(order).toEqual(expect.arrayContaining(['answers', 'versions']));
+    expect((await inner.list('answers', { limit: 10 })).items).toEqual([]);
   });
 
   it('T-FIL-008: an answer for version 1 is stored with version 1 after version 2 was published', async () => {
