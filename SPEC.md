@@ -154,7 +154,7 @@ Layout (the designer chooses it under "Layout", and it can be changed at any tim
 
 - F-LYT-01: The designer chooses "One long page" or "Wizard: one Page at a time". Changing it loses no question, condition or data name. In a Wizard only the open Page is drawn.
 - F-LYT-02: One long page has two ways to load. "Load all" is the default and draws every question at once, as before. "Load as you scroll" draws the first questions and the next ones before the person reaches the end.
-- F-LYT-03: From 30 questions on, the editor suggests "Load as you scroll" or a Wizard. It never changes the layout by itself.
+- F-LYT-03: From 30 questions on, the editor suggests, in this order: remove a question that nobody needs, split the form into Sections or a Wizard, and only last "Load as you scroll", which helps the phone and not the person (forms.md). It never changes the layout by itself. The number 30 is ours (D-54).
 
 Load as you scroll:
 
@@ -167,10 +167,16 @@ Load as you scroll:
 Wizard:
 
 - F-WIZ-01: Next checks the open Page and shows its mistakes under the fields. Back never checks and never loses anything.
-- F-WIZ-02: Progress is shown in words, such as "Step 2 of 4", with the title. Steps hidden by a condition are not counted.
+- F-WIZ-02: Progress is shown in words, such as "Step 2 of 4", with the title. Steps hidden by a condition are not counted. The step and the title are also in the title of the browser page.
 - F-WIZ-03: After Next and Back the focus goes to the title of the Page.
 - F-WIZ-04: Everything is sent once, at the end, as one response. The server checks the whole form again and trusts no step.
-- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page.
+- F-WIZ-05: Choosing an answer never moves to the next Page or sends the form by itself (WCAG 2.2 3.2.2). Only Next and Send do.
+
+Mistakes on long pages and Wizards:
+
+- F-MSG-01: WHEN Send or Next finds mistakes THE page SHALL show, above the button, a visible line such as "3 answers need checking" with a button "Go to the first one" that moves the focus to it. A hidden part is drawn first (F-LOD-03). The line is also read by a screen reader. The sentence for screen readers that exists today stays.
+- F-MSG-02: A shown mistake goes away as soon as its answer is right. Nothing that was typed is lost.
+- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page. The page says where the answers are kept (in this browser, on this device) and until when (until the form is sent, or until the browser data is cleared).
 - F-CND-09: Conditions work for Sections, Pages and Stages too, and only on earlier questions. What is hidden is not required, not sent and not stored.
 
 Editor:
@@ -190,14 +196,15 @@ Data and limits:
 Also in this Part, unchanged from the earlier plan:
 
 - F-DCL-01: A declaration page: the text, "I agree", and full name and date if wanted. Its wording is frozen with the published version. A scan that holds words like "I declare" suggests this page.
-- F-RVW-01: A Page to check all answers before sending.
-- F-INF-01: Information text and a closing page. An earlier answer can be shown inside a later text.
+- F-RVW-01: A Page to check all answers before sending. Every answer has "Change", and after the change the person comes back to this Page. Whether a completed Stage also shows its answers in a very long form is decided when the requirements file of Part 5 is written.
+- F-INF-01: Information text and a closing page. An earlier answer can be shown inside a later text. The closing Page says that it worked and what happens next, in the designer's words, with the default "Your answer was sent." The help line of an information text says: give the time it takes only if somebody measured it, and say what to have at hand (D-64 for the reference).
 
 Tests:
 
 - F-TST-01: Every layout gives the same response for the same answers.
-- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured and written down.
+- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured on a slow phone or with a throttled CPU, with the longest allowed form, and written down.
 - F-TST-03: The attack tests and axe run on every layout.
+- F-TST-04: A test with a real click shows that a mistake appearing does not move a button between press and release (as D-53 for the editor).
 
 Done when: every F-ID of Part 5 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
@@ -343,13 +350,14 @@ The text of each requirement is in `.kiro/specs/part-5-wizards/requirements.md`,
 |---|---|---|
 | LYT | F-LYT-01 to F-LYT-03 | Choose a layout, load all or load as you scroll, the suggestion from 30 questions |
 | LOD | F-LOD-01 to F-LOD-05 | Load as you scroll: one fetch, what is drawn, whole-form checks, keyboard and print, kept answers |
-| WIZ | F-WIZ-01 to F-WIZ-04 | Next and Back, progress in words, focus, one send |
+| WIZ | F-WIZ-01 to F-WIZ-05 | Next and Back, progress in words, focus, one send, no send by choosing |
+| MSG | F-MSG-01, F-MSG-02 | Count of mistakes with a way to the first, a mistake leaves when right |
 | STG | F-STG-01 | A completed Stage is saved and can be changed |
 | CND | F-CND-09 | Conditions for Sections, Pages and Stages |
 | EDT | F-EDT-01 to F-EDT-04 | Pages and Stages in the editor, split, back to one long page, preview |
 | FMT | F-FMT-01 to F-FMT-04 | Containers in the item map, frozen layout, flat data, limits |
 | DCL, RVW, INF | F-DCL-01, F-RVW-01, F-INF-01 | Declaration Page, Page to check answers, information text and closing Page |
-| TST | F-TST-01 to F-TST-03 | Same response in every layout, 100 questions measured, attack tests and axe |
+| TST | F-TST-01 to F-TST-04 | Same response in every layout, 100 questions measured, attack tests and axe, no moving button |
 
 ## Error codes
 
