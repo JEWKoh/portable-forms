@@ -258,14 +258,15 @@ export interface QuestionLimits {
   step?: string | null;
   earliest?: string | null;
   latest?: string | null;
-  /** Phone: the start country. Address: the kind, `sg` or `any`. */
+  /** Phone and address: the start country. */
   country?: string | null;
+  /** No longer written (D-52). Only `null` is taken, to remove an old value. */
   addressKind?: 'sg' | 'any' | null;
 }
 
 type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
 const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
-const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country', 'addressKind'] as const;
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country'] as const;
 
 /** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
 function limitSentence(q: Question): string | undefined {
@@ -287,7 +288,9 @@ function limitSentence(q: Question): string | undefined {
 export function setQuestionLimits(form: Form, id: string, limits: QuestionLimits): Result<Form> {
   const current = getQuestion(form, id);
   if (!current) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  if (limits.addressKind !== undefined && limits.addressKind !== null) return fail('E_VALIDATION', id, 'limits', 'An address has no kind. Choose a start country.');
   const next: Question = { ...current };
+  if (limits.addressKind === null) delete next.addressKind;
   for (const key of LIMIT_KEYS) {
     const value = limits[key];
     if (value === undefined) continue;

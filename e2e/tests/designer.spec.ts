@@ -294,7 +294,7 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   // The question opens, with the message under its field and the focus in it.
-  await expect(page.getByText('Give this question a text before you publish.')).toBeVisible();
+  await expect(page.getByText('Give this question a text.')).toBeVisible();
   await expect(label).toBeFocused();
   await expectNoAxeViolations(page);
   // The list repeats the refusal under the row. On a phone the open question covers it, but the row is there.
@@ -306,7 +306,7 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   // Typed, cleared and typed again: the placeholder comes back, and nothing has to be deleted.
   await openUnnamed(page);
   await label.fill('Will you come?');
-  await expect(page.getByText('Give this question a text before you publish.')).toHaveCount(0);
+  await expect(page.getByText('Give this question a text.')).toHaveCount(0);
   await label.fill('');
   await expect(label).toHaveAttribute('placeholder', 'Untitled question');
   await label.fill('Will you come?');
@@ -316,10 +316,10 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const second = page.getByLabel('Option 2', { exact: true });
-  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(1);
+  await expect(page.getByText('At least 2 options are needed.')).toHaveCount(1);
   await expect(second).toBeFocused();
   await second.fill('No');
-  await expect(page.getByText('Fill in this option. At least 2 are needed.')).toHaveCount(0);
+  await expect(page.getByText('At least 2 options are needed.')).toHaveCount(0);
   await backToList(page);
   await publish(page);
   await expect(page.getByRole('link', { name: 'Responses' })).toBeVisible();
@@ -360,8 +360,8 @@ test('T-QST-014: a text that starts like a placeholder keeps every letter while 
   await expect(page.getByLabel('Option 1', { exact: true })).toHaveValue('Option 1 with rice');
 });
 
-const NO_TEXT = 'Give this question a text before you publish.';
-const TWO_NEEDED = 'Fill in this option. At least 2 are needed.';
+const NO_TEXT = 'Give this question a text.';
+const TWO_NEEDED = 'At least 2 options are needed.';
 
 /** The sentence of a mistake as the panel shows it: an alert under its field. */
 const sentence = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text });

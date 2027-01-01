@@ -176,7 +176,7 @@ Feature: Questions and the editor
   Scenario: A field is checked when it is left
     Given a new single choice question is open
     When the designer leaves the empty question field
-    Then "Give this question a text before you publish." is shown under it with a red edge
+    Then "Give this question a text." is shown under it with a red edge
     And the option fields show nothing, because none was left
 
   @F-QST-09
@@ -219,3 +219,10 @@ Feature: Questions and the editor
     Given an empty option field has the focus
     When the designer clicks "Add option"
     Then the option is added
+
+  @F-QST-09 @T-QST-023
+  Scenario: Nothing under a field moves when a mistake comes or goes
+    Given a new single choice question is open on a screen 320 px wide
+    When the designer leaves, types into and clears the question field and each option field
+    Then the mistake line under each field is always one line high
+    And no field or button under it changes its place

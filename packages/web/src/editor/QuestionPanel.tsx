@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, suggestControl, UNNAMED_QUESTION, unfinishedFields, type Condition, type Form, type InputType, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
-import { Limits } from './Limits';
+import { Limits, startsOpen } from './Limits';
 import { Mistake } from './Mistake';
 import { TextInput } from './TextInput';
 import { TypeDialog } from './TypeChange';
@@ -40,7 +40,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   const noText = shownAt('label');
   const few = shownAt('options');
   const panel = useRef<HTMLElement>(null);
-  const [limitsOpen, setLimitsOpen] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState<boolean>();
   // "Untitled question" and "Option 1" are shown as placeholders, but not while somebody types exactly that text.
   const [typed, setTyped] = useState<Record<string, string>>({});
   const shown = (id: string, label: string, unnamed: boolean): string => (unnamed && typed[id]?.trim() !== label ? '' : label);
@@ -96,7 +96,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           }}
         />
 
-        <Mistake id="question-missing" message={mistakes.get('label')} shown={noText} />
+        <Mistake keep id="question-missing" message={mistakes.get('label')} shown={noText} />
 
         <label htmlFor={`${uid}-help`}>Help text (optional)</label>
         <TextInput id={`${uid}-help`} value={question.help ?? ''} maxLength={500} onText={(text) => onPatch({ help: text }, `help:${question.id}`)} />
@@ -142,7 +142,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                 <button type="button" aria-label={`Remove option ${i + 1}`} disabled={options.length <= MIN_OPTIONS} onClick={() => setOptions(options.filter((o) => o.id !== option.id).map((o) => ({ id: o.id, label: o.label })))}>
                   Remove
                 </button>
-                <Mistake id={`${uid}-m-${option.id}`} message={mistakes.get(`option:${option.id}`)} shown={shownAt(`option:${option.id}`)} />
+                <Mistake keep id={`${uid}-m-${option.id}`} message={mistakes.get(`option:${option.id}`)} shown={shownAt(`option:${option.id}`)} />
               </div>
             ))}
             <Mistake id={`${uid}-few`} message={mistakes.get('options')} shown={few} />
@@ -167,7 +167,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           </p>
         ) : null}
 
-        <Limits question={question} onLimits={props.onLimits} open={limitsOpen} onOpenChange={setLimitsOpen} />
+        <Limits question={question} onLimits={props.onLimits} open={limitsOpen ?? startsOpen(question)} onOpenChange={setLimitsOpen} />
 
         <ConditionEditor form={form} question={question} order={order} onChange={(condition: Condition | null) => onPatch({ condition })} />
 

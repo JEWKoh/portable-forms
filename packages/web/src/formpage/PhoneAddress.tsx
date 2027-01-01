@@ -1,5 +1,5 @@
 import { useId, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { addressKindOf, type AddressKind } from '@portable-forms/core';
+import { addressStartCountry } from '@portable-forms/core';
 import { CountryField } from './CountryField';
 import type { Parts } from './parts';
 import { partKey, type AnswerStore } from './store';
@@ -46,16 +46,19 @@ interface PartWords {
   kind?: 'country' | 'box';
 }
 
-/** The parts of each kind of address, in the words of UIUX.md and with the tokens of the HTML standard. */
-const PARTS: Record<AddressKind, readonly PartWords[]> = {
+const COUNTRY: PartWords = { part: 'country', label: 'Country', token: 'country', kind: 'country' };
+
+/** The parts of an address of Singapore and of another country, in the words of UIUX.md and with the tokens of the HTML standard (D-52). */
+const PARTS: Record<'sg' | 'other', readonly PartWords[]> = {
   sg: [
+    COUNTRY,
     { part: 'lines', label: 'Block or house number and street', token: 'address-line1' },
     { part: 'unit', label: 'Unit number, optional', token: 'address-line2' },
     { part: 'building', label: 'Building name, optional', token: undefined },
     { part: 'postalCode', label: 'Postal code', token: 'postal-code', inputMode: 'numeric' },
   ],
-  any: [
-    { part: 'country', label: 'Country', token: 'country', kind: 'country' },
+  other: [
+    COUNTRY,
     { part: 'lines', label: 'Address', token: 'street-address', help: 'as you would write it on an envelope', kind: 'box' },
     { part: 'postalCode', label: 'Postal code, optional', token: 'postal-code' },
   ],
@@ -101,12 +104,15 @@ function AddressPart(props: { words: PartWords; question: Parts['question']; sto
 
 /**
  * An address: one group named by the question, and each part has its own visible label and its own mistake under it (F-INP-16).
- * The kind of the question says which parts there are. Nothing here says that an address exists, and no address is searched.
+ * The Country comes first and starts with the start country of the question. The country says which parts there are, and the fields
+ * follow it at once. Every typed part is kept when the country changes, so the unit and the building come back with Singapore; they
+ * are not sent for another country. Nothing here says that an address exists, and no address is searched.
  */
 export function AddressField(p: Parts): ReactNode {
   const { question, store } = p;
   const groupId = useId();
   const typed = partsOf(p.value);
+  const country = typed['country'] ?? addressStartCountry(question);
   return (
     <div className="field" data-question={question.id}>
       <fieldset className="compound" aria-describedby={question.help ? `${p.id}-help` : undefined}>
@@ -115,8 +121,8 @@ export function AddressField(p: Parts): ReactNode {
           {p.mark}
         </legend>
         {p.help}
-        {PARTS[addressKindOf(question)].map((words) => (
-          <AddressPart key={words.part} words={words} question={question} store={store} groupId={groupId} text={typed[words.part] ?? ''} onText={(text) => store.set(question.id, { ...typed, [words.part]: text })} />
+        {PARTS[country === 'SG' ? 'sg' : 'other'].map((words) => (
+          <AddressPart key={words.part} words={words} question={question} store={store} groupId={groupId} text={words.part === 'country' ? country : (typed[words.part] ?? '')} onText={(text) => store.set(question.id, { ...typed, [words.part]: text })} />
         ))}
         {p.mistake}
       </fieldset>

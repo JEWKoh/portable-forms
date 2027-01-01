@@ -29,18 +29,23 @@ describe('T-ADR-003: the input types', () => {
   });
 });
 
-describe('T-PHC-004: the start country and the kind of an address are settings of their own type', () => {
+describe('T-PHC-004: the start country is a setting of phone and address, and the old kind of an address is ignored', () => {
   const bad = (q: Question): string[] => validateForm(form(q)).map((p) => p.rule);
 
   it('good settings pass', () => {
     expect(validateForm(form(question('q-000001', { type: 'phone', country: 'MY' })))).toEqual([]);
+    expect(validateForm(form(question('q-000001', { type: 'address', country: 'MY' })))).toEqual([]);
+    expect(validateForm(form(question('q-000001', { type: 'address', country: 'SG' })))).toEqual([]);
+    // The old field is still accepted when a form is opened (D-52).
     expect(validateForm(form(question('q-000001', { type: 'address', addressKind: 'any' })))).toEqual([]);
     expect(validateForm(form(question('q-000001', { type: 'address', addressKind: 'sg' })))).toEqual([]);
   });
 
   it.each([
     [question('q-000001', { type: 'shortText', country: 'SG' })],
-    [question('q-000001', { type: 'address', country: 'SG' })],
+    [question('q-000001', { type: 'address', country: 'XX' })],
+    [question('q-000001', { type: 'address', country: 'sg' })],
+    [question('q-000001', { type: 'url', country: 'SG' })],
     [question('q-000001', { type: 'phone', country: 'XX' })],
     [question('q-000001', { type: 'phone', country: 'sg' })],
     [question('q-000001', { type: 'phone', country: 'SGP' })],
@@ -63,20 +68,38 @@ describe('T-PHC-004: the start country and the kind of an address are settings o
     expect(q1(must(setQuestionLimits(form(question('q-000001', { type: 'phone', country: 'MY' })), 'q-000001', { country: null }))).country).toBeUndefined();
     expect(setQuestionLimits(phone, 'q-000001', { country: 'XX' }).ok).toBe(false);
     expect(setQuestionLimits(form(question('q-000001')), 'q-000001', { country: 'SG' }).ok).toBe(false);
-    expect(q1(must(setQuestionLimits(form(question('q-000001', { type: 'address' })), 'q-000001', { addressKind: 'any' }))).addressKind).toBe('any');
+    const address = form(question('q-000001', { type: 'address' }));
+    expect(q1(must(setQuestionLimits(address, 'q-000001', { country: 'MY' }))).country).toBe('MY');
+    expect(q1(must(setQuestionLimits(form(question('q-000001', { type: 'address', country: 'MY' })), 'q-000001', { country: null }))).country).toBeUndefined();
+    expect(setQuestionLimits(address, 'q-000001', { country: 'XX' }).ok).toBe(false);
+    // The editor no longer writes the kind of an address (D-52).
+    expect(setQuestionLimits(address, 'q-000001', { addressKind: 'any' }).ok).toBe(false);
     expect(setQuestionLimits(phone, 'q-000001', { addressKind: 'any' }).ok).toBe(false);
   });
 
-  it('the format number stays 3 and the JSON file keeps both settings', () => {
-    const f = form(question('q-000001', { type: 'phone', dataName: 'mobile', country: 'MY' }), question('q-000002', { type: 'address', dataName: 'home', addressKind: 'any' }));
+  it('the format number stays 3 and the JSON file keeps the start country of both', () => {
+    const f = form(question('q-000001', { type: 'phone', dataName: 'mobile', country: 'MY' }), question('q-000002', { type: 'address', dataName: 'home', country: 'MY' }));
     const text = exportForm(f);
     const doc = JSON.parse(text) as { formatVersion: number; items: Record<string, Record<string, unknown>> };
     expect(doc.formatVersion).toBe(3);
     expect(doc.items['q-000001']).toMatchObject({ country: 'MY' });
-    expect(doc.items['q-000002']).toMatchObject({ addressKind: 'any' });
+    expect(doc.items['q-000002']).toMatchObject({ country: 'MY' });
+    expect(doc.items['q-000002']).not.toHaveProperty('addressKind');
     const back = parseImport(text, { ids: counter('import') });
     expect(back.ok).toBe(true);
     if (back.ok) for (const id of ['q-000001', 'q-000002']) expect(back.form.items[id], id).toEqual(f.items[id]);
+  });
+
+  it('a file with the old addressKind is opened, and nothing writes it again', () => {
+    const f = form(question('q-000001', { type: 'address', dataName: 'home', country: 'MY' }));
+    const doc = JSON.parse(exportForm(f)) as { items: Record<string, Record<string, unknown>> };
+    (doc.items['q-000001'] as Record<string, unknown>)['addressKind'] = 'any';
+    const back = parseImport(JSON.stringify(doc), { ids: counter('import') });
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(q1(back.form).country).toBe('MY');
+    const written = JSON.parse(exportForm(back.form)) as { items: Record<string, unknown> };
+    expect(written.items['q-000001']).not.toHaveProperty('addressKind');
   });
 
   it.each([
@@ -85,13 +108,15 @@ describe('T-PHC-004: the start country and the kind of an address are settings o
     ['q-000003', 'addressKind', 'sg'],
     ['q-000001', 'addressKind', 'any'],
     ['q-000002', 'country', 'GB'],
+    ['q-000002', 'country', 'XX'],
+    ['q-000002', 'country', 'gb'],
     ['q-000002', 'addressKind', 'galaxy'],
   ])('a file that gives %s the field %s of %j is refused with the place and the reason', (place, key, value) => {
     const f = form(question('q-000001', { type: 'phone', dataName: 'mobile' }), question('q-000002', { type: 'address', dataName: 'home' }), question('q-000003', { type: 'shortText', dataName: 'name' }));
     const doc = JSON.parse(exportForm(f)) as { items: Record<string, Record<string, unknown>> };
     (doc.items[place] as Record<string, unknown>)[key] = value;
     const r = parseImport(JSON.stringify(doc), { ids: counter('import') });
-    if (place === 'q-000001' && key === 'country' && value === 'SG') {
+    if (key === 'country' && ((place === 'q-000001' && value === 'SG') || (place === 'q-000002' && value === 'GB'))) {
       expect(r.ok).toBe(true);
       return;
     }
@@ -102,12 +127,15 @@ describe('T-PHC-004: the start country and the kind of an address are settings o
     }
   });
 
-  it('the history says the start country and the kind in words', () => {
+  it('the history says the start country of a phone and of an address in words, and says nothing of the old kind', () => {
     const was = form(question('q-000001', { type: 'phone', label: 'Mobile' }), question('q-000002', { type: 'address', label: 'Address' }));
-    const now = must(setQuestionLimits(must(setQuestionLimits(was, 'q-000001', { country: 'MY' })), 'q-000002', { addressKind: 'any' }));
-    expect(diffForms(was, now).changed.map((c) => c.fields)).toEqual([['start country'], ['kind']]);
-    expect(describeChanges(was, now)).toEqual(['2 changed', 'Start country of "Mobile" changed from Singapore to Malaysia.', 'Kind of "Address" changed from Singapore to Any country.']);
-    expect(describeChanges(now, was)).toEqual(['2 changed', 'Start country of "Mobile" changed from Malaysia to Singapore.', 'Kind of "Address" changed from Any country to Singapore.']);
+    const now = must(setQuestionLimits(must(setQuestionLimits(was, 'q-000001', { country: 'MY' })), 'q-000002', { country: 'MY' }));
+    expect(diffForms(was, now).changed.map((c) => c.fields)).toEqual([['start country'], ['start country']]);
+    expect(describeChanges(was, now)).toEqual(['2 changed', 'Start country of "Mobile" changed from Singapore to Malaysia.', 'Start country of "Address" changed from Singapore to Malaysia.']);
+    expect(describeChanges(now, was)).toEqual(['2 changed', 'Start country of "Mobile" changed from Malaysia to Singapore.', 'Start country of "Address" changed from Malaysia to Singapore.']);
+    const old = form(question('q-000002', { type: 'address', label: 'Address', addressKind: 'any' }));
+    expect(diffForms(was, old).changed.filter((c) => c.fields.includes('kind'))).toEqual([]);
+    expect(diffForms(form(question('q-000002', { type: 'address', label: 'Address' })), old).changed).toEqual([]);
   });
 });
 
@@ -120,6 +148,8 @@ describe('T-ADR-003: the type change', () => {
     const changed = q1(must(changeType(f, 'q-000001', 'longText', { confirmed: true })).form);
     expect(changed.type).toBe('longText');
     expect(changed.addressKind).toBeUndefined();
+    const withCountry = q1(must(changeType(form(question('q-000001', { type: 'address', country: 'MY' })), 'q-000001', 'longText', { confirmed: true })).form);
+    expect(withCountry.country).toBeUndefined();
     for (const to of ['shortText', 'phone', 'radio', 'email'] as const) expect(changeType(f, 'q-000001', to, { confirmed: true }).ok, to).toBe(false);
   });
 
@@ -163,6 +193,12 @@ describe('T-ADR-003: conditions, responses, CSV and overview', () => {
     expect(lines[1]).toBe('a-000001,2027-01-01T10:00:00.000Z,1,12 Example Road,,,123456,SG,');
   });
 
+  it('an address of another country has no unit and no building, and the columns stay the same', () => {
+    const lines = answersToCsv([entry({ home_address: { country: 'MY', lines: '1 Example Lane', postalCode: '50000' } })]).slice(1).split('\r\n');
+    expect(lines[0]).toBe('_id,_submitted_at,_version,home_address.lines,home_address.unit,home_address.building,home_address.postalCode,home_address.country,note');
+    expect(lines[1]).toBe('a-000001,2027-01-01T10:00:00.000Z,1,1 Example Lane,,,50000,MY,');
+  });
+
   it('a part that starts like a formula gets the single quote, and a part with a line break is quoted', () => {
     const lines = answersToCsv([entry({ home_address: { country: 'GB', lines: '=1+1\nSecond line', postalCode: '@x' } })]).slice(1);
     expect(lines).toContain("\"'=1+1\nSecond line\"");
@@ -199,8 +235,26 @@ describe('T-INP-002: random forms with a phone and an address', () => {
       if (!published.ok) continue;
       const r = validateAnswer(published.value.version, randomAnswers(f, seed));
       expect(r.ok, `answers ${seed} ${JSON.stringify(!r.ok && r.problems)}`).toBe(true);
+      for (const item of Object.values(f.items)) if (item.kind === 'question') expect(item.addressKind, `kind ${seed}`).toBeUndefined();
     }
     expect(types.has('phone')).toBe(true);
     expect(types.has('address')).toBe(true);
+  });
+
+  it('generated address questions have a start country sometimes, and their answers are in that country', () => {
+    let withCountry = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const f = randomForm(seed);
+      const published = publishForm(f, '2027-01-01T00:00:00.000Z');
+      if (!published.ok) continue;
+      const answers = randomAnswers(f, seed);
+      for (const item of Object.values(f.items)) {
+        if (item.kind !== 'question' || item.type !== 'address' || item.country === undefined) continue;
+        withCountry += 1;
+        const given = answers[item.dataName] as { country?: string } | undefined;
+        if (given !== undefined) expect(given.country, `country ${seed}`).toBe(item.country);
+      }
+    }
+    expect(withCountry).toBeGreaterThan(0);
   });
 });

@@ -55,8 +55,8 @@ Refers to `SPEC.md`. One branch and one pull request hold the whole Part. Order 
 | Task | Type | Description | F-IDs |
 |---|---|---|---|
 | K-3.6.1 | docs | Baseline (`npm run check` green), SPEC.md, UIUX.md, D-51, D-52, SECURITY.md, `openapi.yaml`, requirements, design, tasks, scenarios in `features/inputs-simple.feature` and `features/inputs-address.feature` | F-INP-15, F-INP-16 |
-| K-3.6.2 | test | Phone handler tables with the package, pattern `^\+[0-9]{7,15}$`, the address handler for both kinds, schema equality, the widened answer type | F-INP-01, F-INP-15, F-INP-16 |
-| K-3.6.3 | feat | `libphonenumber-js` in core, phone and address handlers, `country` and `addressKind` in the format, type change rows, history words, JSON file, CSV columns, conditions, overview, server size limits | F-INP-15, F-INP-16, F-TYP-04, F-CSV-02 |
+| K-3.6.2 | test | Phone handler tables with the package, pattern `^\+[0-9]{7,15}$`, the address handler for both shapes (country in the answer, D-52), schema equality, the widened answer type | F-INP-01, F-INP-15, F-INP-16 |
+| K-3.6.3 | feat | `libphonenumber-js` in core, phone and address handlers, `country` (phone and address) in the format, `addressKind` read and ignored, type change rows, history words, JSON file, CSV columns, conditions, overview, server size limits | F-INP-15, F-INP-16, F-TYP-04, F-CSV-02 |
 | K-3.6.4 | test | Web: country field, number paste, address groups, Limits fields, Add question rows, Answers screen | F-INP-15, F-INP-16, F-ADD-03 |
 | K-3.6.5 | feat | Web code for the tests of K-3.6.4 | same |
 | K-3.6.6 | test | e2e in both modes with axe, T-SEC-010 and T-SEC-011 for both inputs, three rules broken on purpose | F-ATK-01 |

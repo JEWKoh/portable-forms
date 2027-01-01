@@ -56,10 +56,10 @@ export function inputSettingsProblem(type: unknown, q: Doc): string | undefined 
   return placeProblem ?? dayLimitsProblem(type, q);
 }
 
-/** The start country of a phone and the kind of an address. Each belongs to its own type (D-51, D-52). */
+/** The start country of a phone and of an address, and the old kind of an address, which is read and ignored (D-51, D-52). */
 function placeSettingsProblem(type: unknown, q: Doc): string | undefined {
   if (q['country'] !== undefined) {
-    if (type !== 'phone') return 'Only a phone question has a start country.';
+    if (type !== 'phone' && type !== 'address') return 'Only a phone or an address question has a start country.';
     if (!isCountryCode(q['country'])) return 'The start country must be a country of the list, in two capital letters like SG.';
   }
   if (q['addressKind'] !== undefined) {

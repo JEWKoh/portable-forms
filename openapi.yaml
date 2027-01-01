@@ -434,7 +434,7 @@ components:
         Format 3 also has slider, rangeSlider, date, dateRange, time, datetime and ranking. A slider answer is a decimal text inside min and max and on a step from min (defaults 0, 100 and 1). A rangeSlider answer is a list of two such texts, the lower first.
         A date answer is a real calendar day as YYYY-MM-DD. A dateRange answer is a list of two days, the end not before the start. A time answer is HH:MM from 00:00 to 23:59. A datetime answer is YYYY-MM-DDTHH:MM with Z or an offset such as +08:00.
         A ranking holds options like radio, at least two with a text to publish, and its answer is a list with every option value exactly once, in the order chosen.
-        An address answer is an object, see AddressValue. The question has the kind addressKind. Nothing is looked up and no address is called verified.
+        An address answer is an object built around its country, see AddressValue. The question may have the start country `country`, as a phone does. The old field addressKind is still read and does nothing. Nothing is looked up and no address is called verified.
     Condition:
       type: object
       required: [questionId, op]
@@ -496,11 +496,12 @@ components:
         country:
           type: string
           pattern: '^[A-Z]{2}$'
-          description: Format 3. Only on phone. The start country of the country field, a code that libphonenumber-js knows. Singapore (SG) when missing.
+          description: Format 3. Only on phone and address. The start country of the country field, a code that libphonenumber-js knows. Singapore (SG) when missing.
         addressKind:
           type: string
           enum: [sg, any]
-          description: Format 3. Only on address. sg (Singapore, the default when missing) has the parts lines, unit, building and postalCode, and any has country, lines and postalCode.
+          deprecated: true
+          description: Format 3, optional and ignored. Only on address. It was the kind of an address before the country was part of the answer. It is still accepted when a form is opened or sent, changes nothing and is not written again by the editor, the JSON file, the history or the generator.
         unit:
           type: string
           minLength: 1
@@ -658,15 +659,24 @@ components:
         values: { $ref: '#/components/schemas/AnswerValues' }
       additionalProperties: false
     AddressValue:
-      type: object
-      description: The answer to an address question. Empty parts are left out. A name outside these five is refused. The kind sg needs lines and a postalCode of 6 digits and sets country to SG. The kind any needs country and lines. A question that is not required takes all parts empty (no answer) or all non-optional parts given.
-      properties:
-        country: { type: string, pattern: '^[A-Z]{2}$' }
-        lines: { type: string, minLength: 1, maxLength: 500, description: 'Up to 200 characters for kind sg, up to 500 characters and 5 lines for kind any.' }
-        unit: { type: string, minLength: 1, maxLength: 20 }
-        building: { type: string, minLength: 1, maxLength: 100 }
-        postalCode: { type: string, minLength: 1, maxLength: 20, description: 'Exactly 6 digits for kind sg (typed spaces are not stored). Up to 20 letters, digits, spaces and hyphens for kind any.' }
-      additionalProperties: false
+      description: The answer to an address question. It always holds `country`, and the parts depend on it. Empty parts are left out. A name outside the parts of the country is refused. With country SG the answer needs lines and a postalCode of 6 digits, and may have unit and building. With another country it needs lines, may have a postalCode, and has no unit and no building (they are dropped). A value that holds only the start country of the question is no answer. A question that is not required takes that (no answer) or all needed parts given.
+      oneOf:
+        - type: object
+          required: [country, lines, postalCode]
+          properties:
+            country: { type: string, enum: [SG] }
+            lines: { type: string, minLength: 1, maxLength: 200, description: Block or house number and street. }
+            unit: { type: string, minLength: 1, maxLength: 20 }
+            building: { type: string, minLength: 1, maxLength: 100 }
+            postalCode: { type: string, pattern: '^[0-9]{6}$', description: Exactly 6 digits. Typed spaces are not stored. }
+          additionalProperties: false
+        - type: object
+          required: [country, lines]
+          properties:
+            country: { type: string, pattern: '^[A-Z]{2}$', description: A country code of the list other than SG. }
+            lines: { type: string, minLength: 1, maxLength: 500, description: Up to 500 characters and 5 lines. }
+            postalCode: { type: string, minLength: 1, maxLength: 20 }
+          additionalProperties: false
     AnswerValues:
       type: object
       description: Keyed by the data name of each visible question. Text for text, email, phone, url and number (the phone in international form without the typed spaces, a number with a dot), and for radio, dropdown, yes/no (yes or no), rating (1 to the number of stars) and agree (true). A list of option values for checkboxes, and every option value once in the order chosen for ranking. A list of two texts for rangeSlider (lower first) and dateRange (start first). Slider holds a decimal text, date a day YYYY-MM-DD, time HH:MM and datetime YYYY-MM-DDTHH:MM with Z or an offset. Radio holds one option value, for example `18_or_over`. An address holds an object of fixed parts (AddressValue). An object or a number in place of a text, and a text or list in place of an address, is refused.

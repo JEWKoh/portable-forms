@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getQuestion, setQuestionLimits, type InputType } from '@portable-forms/core';
-import { cleanup, click, getButton, getByLabel, mount, press, settle, text, type as typeInto } from '../testing/dom';
+import { cleanup, click, getButton, getByLabel, mount, press, select, settle, text, type as typeInto } from '../testing/dom';
 import { buildForm, must } from '../testing/fixtures';
 import { limitsButton, openEditor, openLimits, openQuestion, savedOrder } from '../testing/editorView';
 import { seeded } from '../testing/backend';
@@ -66,32 +66,63 @@ describe('T-PHC-004: the start country of a phone (F-INP-15)', () => {
   });
 });
 
-describe('T-ADR-003: the kind of an address (F-INP-16)', () => {
-  it('the Limits section has two radio buttons, Singapore first and chosen, and the fixed most of each part', async () => {
+describe('T-ADR-003: the start country of an address (F-INP-16, D-52)', () => {
+  it('the settings are open at once and show the field "Start country", Singapore when nothing is set, and no radio buttons for a kind', async () => {
+    const { form } = build('address');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    expect(limitsButton(view)?.getAttribute('aria-expanded')).toBe('true');
+    const country = getByLabel(view, 'Start country') as HTMLInputElement;
+    expect(country.getAttribute('role')).toBe('combobox');
+    expect(country.value).toBe('Singapore (+65)');
+    const help = (country.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(help).toContain('Shown first. People can choose another country.');
+    expect(view.querySelector('.limits-section input[type="radio"]')).toBeNull();
+    expect(text(section(view))).not.toContain('Kind of address');
+  });
+
+  it('shows the fixed most of each part, for Singapore and for another country', async () => {
     const { form } = build('address');
     const { view } = await openEditor(form);
     await openQuestion(view, 'Thing');
     await openLimits(view);
-    const group = view.querySelector('fieldset.limits') as HTMLElement;
-    expect(text(group.querySelector('legend') as HTMLElement)).toBe('Kind of address');
-    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-    expect(radios.map((r) => text(r.closest('label') as HTMLElement))).toEqual(['Singapore', 'Any country']);
-    expect(radios.map((r) => r.checked)).toEqual([true, false]);
     expect(text(section(view))).toContain('200 characters');
-    expect(text(section(view))).not.toContain('5 lines');
+    expect(text(section(view))).toContain('500 characters and 5 lines');
   });
 
-  it('choosing Any country saves the kind, and the parts shown follow', async () => {
+  it('choosing a country saves it with the question, and the title says "(set)"', async () => {
     vi.useFakeTimers();
     const { form, id } = build('address');
     const { view, backend } = await openEditor(form);
     await openQuestion(view, 'Thing');
     await openLimits(view);
-    await click(getByLabel(view, 'Any country'));
-    expect(getQuestion(await savedOrder(backend, form.id), id)?.addressKind).toBe('any');
-    expect((getByLabel(view, 'Any country') as HTMLInputElement).checked).toBe(true);
-    expect(text(section(view))).toContain('500 characters and 5 lines');
+    const country = getByLabel(view, 'Start country');
+    await typeInto(country, 'malay');
+    await press(country, 'ArrowDown');
+    await press(country, 'Enter');
+    expect((getByLabel(view, 'Start country') as HTMLInputElement).value).toBe('Malaysia (+60)');
+    const saved = getQuestion(await savedOrder(backend, form.id), id);
+    expect(saved?.country).toBe('MY');
+    expect(saved?.addressKind).toBeUndefined();
     expect(text(limitsButton(view) as HTMLElement)).toBe('Limits (set)');
+  });
+
+  it('a saved start country is shown in the field', async () => {
+    const { form } = build('address', { country: 'GB' });
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await openLimits(view);
+    expect((getByLabel(view, 'Start country') as HTMLInputElement).value).toBe('United Kingdom (+44)');
+  });
+
+  it('the settings of a phone are open at once too, the start country before the fixed most', async () => {
+    const { form } = build('phone');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    expect(limitsButton(view)?.getAttribute('aria-expanded')).toBe('true');
+    const country = getByLabel(view, 'Start country');
+    const most = [...section(view).querySelectorAll('p')].find((p) => p.textContent?.includes('At most 15 digits')) as HTMLElement;
+    expect(country.compareDocumentPosition(most) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('an address changed to a message box says that the parts become one text, and no other type is offered', async () => {
@@ -102,6 +133,20 @@ describe('T-ADR-003: the kind of an address (F-INP-16)', () => {
     const dialog = view.querySelector('[role="dialog"]') as HTMLElement;
     expect([...dialog.querySelectorAll('option')].map((o) => text(o))).toEqual(['Message box']);
     expect(text(dialog)).toContain('Going from "Address" to "Message box" turns the parts into one text, with one part on each line.');
+  });
+
+  it('an address with a start country changed to a message box drops the start country', async () => {
+    vi.useFakeTimers();
+    const { form, id } = build('address', { country: 'MY' });
+    const { view, backend } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    await click(getButton(view, 'Change type'));
+    const dialog = view.querySelector('[role="dialog"]') as HTMLElement;
+    await select(getByLabel(dialog, 'New type'), 'Message box');
+    await click(getButton(dialog, 'Change type'));
+    const saved = getQuestion(await savedOrder(backend, form.id), id);
+    expect(saved?.type).toBe('longText');
+    expect(saved?.country).toBeUndefined();
   });
 
   it('the Add question row "Address" adds an address question', async () => {

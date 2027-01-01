@@ -27,8 +27,7 @@ New optional fields of a question, each allowed on its own types only (anything 
 | `step` | slider, range slider | Decimal text above 0, and (max - min) is a whole number of steps |
 | `stars` | rating | Whole number from 3 to 10, default 5 |
 | `earliest`, `latest` | date, date range (days), time (HH:MM), date and time (moment with offset) | Earliest not after latest |
-| `country` | phone | Two capital letters of a country the package knows, SG when missing (D-51) |
-| `addressKind` | address | `sg` or `any`, `sg` when missing (D-52) |
+| `country` | phone, address | Two capital letters of a country the package knows, SG when missing (D-51, D-52). `addressKind` of the first build is still read, does nothing and is not written |
 
 Decimal values are kept as texts, so no rounding of a binary number happens. Comparison uses a small exact decimal helper in core.
 
@@ -62,7 +61,7 @@ The server checks the shape first (text or list of texts), then the handler, the
 - The CSV guard keeps the quote before a negative number. A spreadsheet then shows `'-5` as text. A number column that should stay numeric is a later choice (D-47).
 - A calendar built by hand, with no package (D-48), unless it fails axe or the keyboard tests.
 - The phone with a country and libphonenumber-js, which changes the stored phone value and the phone check of D-45 and D-47 (D-51).
-- The address as one object with a kind, which widens the type of an answer (D-52).
+- The address as one object built around its country, which widens the type of an answer (D-52).
 
 ## 5. Tests
 
@@ -87,7 +86,7 @@ The server checks the shape first (text or list of texts), then the handler, the
 | T-PHC-002 | F-INP-15 | core, web | A pasted or typed number with a code sets the country. +1 keeps the chosen country. A change of country with a typed number checks the number again and keeps the text |
 | T-PHC-003 | F-INP-15 | web | The country field finds a country by name, ISO code and calling code, shows no flag, works with the keyboard, and the message names the country with its example |
 | T-PHC-004 | F-INP-15 | core, web | The start country is set in the editor, is allowed on a phone only, is kept by the JSON file and is said in the history |
-| T-ADR-001 | F-INP-16 | core | Both kinds: each part missing, a postal code with a space, a too long part, required against not required, an unknown part name, the same results from the server and the schema |
+| T-ADR-001 | F-INP-16 | core | Both shapes (Singapore and another country): each part missing, a postal code with a space, a too long part, required against not required, an unknown part name, the same results from the server and the schema |
 | T-ADR-002 | F-INP-16 | web | One group with a legend, a visible label for each part, each error under its own field, autocomplete tokens and keyboards, fields stacked at 320 px |
 | T-ADR-003 | F-INP-16 | core | Conditions only "is given", the type change only to the message box with a notice, the CSV column for each part with the guard, the overview counts only |
 | T-A11Y-001 | NF-A11Y-01 | e2e | axe and keyboard on each new control |
@@ -100,7 +99,7 @@ Only what is new. The rules are in `SPEC.md` (Part 3, "Checks" and "Phone and ad
 - The page never changes what was typed. It keeps the typed text, derives the stored value, and changes only the country field when the text starts with `+` (or holds a country code) and a country is found. With a shared code the chosen country stays when it is one of the countries of the code and the number fits it.
 - The country list, its search and its names (`Intl.DisplayNames` of the browser, calling code and ISO code as search words) are one web component shared by the phone, the address and, as its base, the dropdown of F-INP-05. No flag images are used.
 - The server has only the stored number, not the country, so it accepts a number that fits any country of its calling code. The page is stricter for a country that shares its code with one that allows other lengths (D-51).
-- An address handler checks the kind of the question, each part by its own rule and its own message, and the group (required, or all empty, or complete). Parts have fixed most lengths, and the whole object stays inside the body limit and the 5000 characters of an answer text for its parts together.
+- An address handler checks the country of the answer, each part by its own rule and its own message, and the group (required, or all empty, or complete). Parts have fixed most lengths, and the whole object stays inside the body limit and the 5000 characters of an answer text for its parts together.
 - `optionsOf`, conditions and the overview read an address only as given or not given. `csv.ts` asks the handler for the columns of a question, so a question can give more than one column.
 
 ## 5b. Mistakes when a field is left (F-QST-09, D-53)

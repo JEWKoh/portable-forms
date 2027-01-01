@@ -6,7 +6,6 @@ import type { CheckProblem, InputHandler, JsonSchema } from './types.js';
 /** The fixed parts of an address, in the order of the form (D-52). */
 export const ADDRESS_PARTS = ['country', 'lines', 'unit', 'building', 'postalCode'] as const;
 export type AddressPart = (typeof ADDRESS_PARTS)[number];
-export type AddressKind = 'sg' | 'any';
 
 /** The fixed most of each part, counted by code points. The designer cannot change them. */
 export const ADDRESS_MOST = { sgLines: 200, unit: 20, building: 100, anyLines: 500, postalCode: 20 } as const;
@@ -15,13 +14,12 @@ const MOST_NAMES = 10;
 const SG_POSTAL = /^[0-9]{6}$/;
 const SG_POSTAL_SENTENCE = 'Enter a postal code of 6 digits, like 238801.';
 
-/** The parts each kind has, and the ones that are not optional. */
-const KINDS: Record<AddressKind, { parts: readonly AddressPart[]; required: readonly AddressPart[] }> = {
-  sg: { parts: ['country', 'lines', 'unit', 'building', 'postalCode'], required: ['lines', 'postalCode'] },
-  any: { parts: ['country', 'lines', 'postalCode'], required: ['country', 'lines'] },
-};
+/** The parts of an address of Singapore and of another country. The shape follows the country of the answer (D-52). */
+const SG_PARTS: readonly AddressPart[] = ['country', 'lines', 'unit', 'building', 'postalCode'];
+const OTHER_PARTS: readonly AddressPart[] = ['country', 'lines', 'postalCode'];
 
-export const addressKindOf = (q: Pick<Question, 'addressKind'>): AddressKind => (q.addressKind === 'any' ? 'any' : 'sg');
+/** The start country of the question: a valid code, Singapore when missing. Any old addressKind is ignored. */
+export const addressStartCountry = (q: Pick<Question, 'country'>): string => (q.country !== undefined && isCountryCode(q.country) ? q.country : 'SG');
 
 /** The sentence for a part that a kind does not have, or that no kind has. */
 const NO_SUCH_PART = 'This part does not exist.';
@@ -34,25 +32,32 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-/** Trims each part, drops the empty ones, joins line breaks to one form, and takes the spaces out of a Singapore postal code. */
-function tidyParts(value: Raw, kind: AddressKind): Raw | undefined {
+/**
+ * Trims each part, drops the empty ones, joins line breaks to one form. The country of the answer is the one given or the start
+ * country. For a country other than Singapore the unit and the building are dropped, and for Singapore the spaces of the postal
+ * code are taken out. The start country typed alone is not an answer.
+ */
+function tidyParts(value: Raw, start: string): Raw | undefined {
+  const given = value['country']?.trim();
+  const country = given === undefined || given === '' ? start : given;
+  const sg = country === 'SG';
   const entries: [string, string][] = [];
   for (const [name, text] of Object.entries(value)) {
     let part = name === 'lines' ? text.replace(/\r\n?/g, '\n').trim() : text.trim();
-    if (name === 'postalCode' && kind === 'sg') part = part.replace(/\s+/g, '');
+    if (name === 'postalCode' && sg) part = part.replace(/\s+/g, '');
+    if (!sg && (name === 'unit' || name === 'building')) continue;
     // A name that is no part is kept even when empty, so it is refused and not silently dropped.
     if (part !== '' || !(ADDRESS_PARTS as readonly string[]).includes(name)) entries.push([name, part]);
   }
   const only = entries.length === 1 ? entries[0] : undefined;
-  if (entries.length === 0 || (kind === 'sg' && only?.[0] === 'country' && only[1] === 'SG')) return undefined;
-  if (kind === 'sg' && !entries.some(([name]) => name === 'country')) entries.unshift(['country', 'SG']);
+  if (entries.length === 0 || (only?.[0] === 'country' && only[1] === start)) return undefined;
+  if (!entries.some(([name]) => name === 'country')) entries.unshift(['country', start]);
   return Object.fromEntries(entries);
 }
 
 const tooLong = (most: number): string => `Use at most ${most} characters.`;
 
 function sgProblems(value: Raw, add: (part: string, message: string) => void): void {
-  if (value['country'] !== undefined && value['country'] !== 'SG') add('country', 'A Singapore address has the country Singapore.');
   const lines = value['lines'];
   if (lines === undefined) add('lines', 'Enter the block or house number and street.');
   else if (codePoints(lines) > ADDRESS_MOST.sgLines) add('lines', tooLong(ADDRESS_MOST.sgLines));
@@ -66,8 +71,7 @@ function sgProblems(value: Raw, add: (part: string, message: string) => void): v
 
 function anyProblems(value: Raw, add: (part: string, message: string) => void): void {
   const country = value['country'];
-  if (country === undefined) add('country', 'Choose a country.');
-  else if (!isCountryCode(country)) add('country', 'Choose a country from the list.');
+  if (country !== undefined && !isCountryCode(country)) add('country', 'Choose a country from the list.');
   const lines = value['lines'];
   if (lines === undefined) add('lines', 'Enter the address.');
   else if (codePoints(lines) > ADDRESS_MOST.anyLines) add('lines', tooLong(ADDRESS_MOST.anyLines));
@@ -76,12 +80,13 @@ function anyProblems(value: Raw, add: (part: string, message: string) => void): 
   if (postal !== undefined && codePoints(postal) > ADDRESS_MOST.postalCode) add('postalCode', tooLong(ADDRESS_MOST.postalCode));
 }
 
-function partProblems(value: Raw, kind: AddressKind): { part: string; message: string }[] {
+function partProblems(value: Raw, start: string): { part: string; message: string }[] {
   const out: { part: string; message: string }[] = [];
   const add = (part: string, message: string): void => void out.push({ part, message });
-  if (kind === 'sg') sgProblems(value, add);
+  const sg = (value['country'] ?? start) === 'SG';
+  if (sg) sgProblems(value, add);
   else anyProblems(value, add);
-  const known = KINDS[kind].parts as readonly string[];
+  const known = (sg ? SG_PARTS : OTHER_PARTS) as readonly string[];
   for (const name of Object.keys(value)) if (!known.includes(name)) add(name, NO_SUCH_PART);
   const order = (part: string): number => {
     const i = (ADDRESS_PARTS as readonly string[]).indexOf(part);
@@ -93,22 +98,23 @@ function partProblems(value: Raw, kind: AddressKind): { part: string; message: s
 /**
  * Every broken part of what a person typed, each with its own sentence, for the page to show under the field of the part.
  * Empty parts count as missing. The answer check on the server gives the same problems (the rule is the part). A page that is
- * not required calls this only when some part is filled.
+ * not required calls this only when some part is filled. The start country alone is no answer and has no problem.
  */
-export function addressProblems(value: Raw, question: Pick<Question, 'addressKind'>): { part: string; message: string }[] {
-  const kind = addressKindOf(question);
-  return partProblems(tidyParts(value, kind) ?? {}, kind);
+export function addressProblems(value: Raw, question: Pick<Question, 'country'>): { part: string; message: string }[] {
+  const start = addressStartCountry(question);
+  const tidy = tidyParts(value, start);
+  if (tidy === undefined && value['country']?.trim() === start) return [];
+  return partProblems(tidy ?? {}, start);
 }
 
 const text = (maxLength: number, extra: JsonSchema = {}): JsonSchema => ({ type: 'string', minLength: 1, maxLength, ...extra });
 
-function schemaOf(kind: AddressKind): JsonSchema {
-  const required = [...KINDS[kind].required];
-  if (kind === 'sg') {
-    return {
+const SCHEMA: JsonSchema = {
+  oneOf: [
+    {
       type: 'object',
       additionalProperties: false,
-      required,
+      required: ['country', 'lines', 'postalCode'],
       properties: {
         country: { type: 'string', enum: ['SG'] },
         lines: text(ADDRESS_MOST.sgLines),
@@ -116,22 +122,22 @@ function schemaOf(kind: AddressKind): JsonSchema {
         building: text(ADDRESS_MOST.building),
         postalCode: { type: 'string', pattern: SG_POSTAL.source },
       },
-    };
-  }
-  return {
-    type: 'object',
-    additionalProperties: false,
-    required,
-    properties: {
-      country: { type: 'string', enum: countryList().map((c) => c.code) },
-      lines: text(ADDRESS_MOST.anyLines, { pattern: `^(?:[^\\n]*\\n){0,${ADDRESS_MOST_LINES - 1}}[^\\n]*$` }),
-      postalCode: text(ADDRESS_MOST.postalCode),
     },
-  };
-}
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['country', 'lines'],
+      properties: {
+        country: { type: 'string', enum: countryList().map((c) => c.code).filter((code) => code !== 'SG') },
+        lines: text(ADDRESS_MOST.anyLines, { pattern: `^(?:[^\\n]*\\n){0,${ADDRESS_MOST_LINES - 1}}[^\\n]*$` }),
+        postalCode: text(ADDRESS_MOST.postalCode),
+      },
+    },
+  ],
+};
 
 /**
- * An address: one object of fixed parts (D-52). The kind of the question says which parts it has. Empty parts are left out.
+ * An address: one object of fixed parts (D-52). The country of the answer says which parts it has. Empty parts are left out.
  * A name outside the parts is kept by `normalise` and refused by the rules, so a client hears which name is wrong.
  */
 export const address: InputHandler = {
@@ -139,11 +145,11 @@ export const address: InputHandler = {
   hasOptions: false,
   isList: false,
   isShape: (value) => isPlainObject(value) && Object.keys(value).length <= MOST_NAMES && Object.values(value).every((v) => typeof v === 'string'),
-  normalise: (value, q) => tidyParts(value as Raw, addressKindOf(q)),
-  schema: (q) => schemaOf(addressKindOf(q)),
+  normalise: (value, q) => tidyParts(value as Raw, addressStartCountry(q)),
+  schema: () => SCHEMA,
   oneOfSchema: () => undefined,
   check: (value, q) => {
-    const problems = partProblems(value as Raw, addressKindOf(q));
+    const problems = partProblems(value as Raw, addressStartCountry(q));
     const out: CheckProblem[] = problems.map((p) => ({ rule: p.part, message: p.message }));
     return out.length === 0 ? undefined : out;
   },
