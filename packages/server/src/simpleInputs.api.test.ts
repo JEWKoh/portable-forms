@@ -75,7 +75,8 @@ describe('the simple inputs on the server', () => {
 
   it('T-AGR-001: a required "I agree" that is missing is refused', async () => {
     const t = await ready();
-    const { terms: _terms, ...rest } = GOOD;
+    const rest: Record<string, string> = { ...GOOD };
+    delete rest['terms'];
     const r = await send(t, rest);
     expect(r.status).toBe(422);
     expect(r.as<Problem>().problems?.[0]).toMatchObject({ path: 'q-aaaa-0007', rule: 'required' });
