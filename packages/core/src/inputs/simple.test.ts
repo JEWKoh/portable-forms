@@ -35,6 +35,7 @@ function schemaSays(q: Question, value: unknown): boolean {
 describe('T-INP-001: every simple input gives the same result from validateAnswer and from the JSON Schema', () => {
   const table: [InputType, Partial<Question>, unknown][] = [
     ['phone', {}, '+65 6123-4567'],
+    ['phone', {}, '6123 4567'],
     ['phone', {}, '12345'],
     ['phone', {}, '555-CALL-NOW'],
     ['url', {}, 'https://example.org/a?b=1'],
@@ -71,16 +72,16 @@ describe('T-INP-001: every simple input gives the same result from validateAnswe
 describe('T-PHN-001: phone', () => {
   it.each([
     ['+65 6123-4567', '+6561234567'],
-    ['(02) 1234.5678', '0212345678'],
-    ['  0212345678  ', '0212345678'],
+    ['  +6561234567  ', '+6561234567'],
     ['+1 (202) 555-0143', '+12025550143'],
-    ['1234567', '1234567'],
-    ['123456789012345', '123456789012345'],
+    ['+44.7400.123456', '+447400123456'],
+    ['+1234567', '+1234567'],
+    ['+60 12-345 6789', '+60123456789'],
   ])('%j is stored as %j', (typed, stored) => {
     expect(check(make('phone'), typed)).toEqual({ ok: true, value: stored });
   });
 
-  it.each(['12345', '+1234567890123456', '555-CALL-NOW', '+', '++6512345678', '65+12345678', '12 34 x5678', '١٢٣٤٥٦٧٨', '<script>', '{"$gt":""}', '__proto__', '+65 6123 4567 ext 5'])('%j is refused with a sentence', (typed) => {
+  it.each(['12345', '0212345678', '1234567', '+12345', '+1234567890123456', '+658123456', '+999123456789', '555-CALL-NOW', '+', '++6512345678', '65+12345678', '12 34 x5678', '١٢٣٤٥٦٧٨', '<script>', '{"$gt":""}', '__proto__', '+65 6123 4567 ext 5'])('%j is refused with a sentence', (typed) => {
     const r = check(make('phone'), typed);
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/phone/i);
