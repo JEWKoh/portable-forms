@@ -1,4 +1,4 @@
-import { addQuestion, editQuestion, type Form, type InputType, type Result } from '@portable-forms/core';
+import { addQuestion, addSection, editQuestion, moveItem, type Form, type InputType, type Result } from '@portable-forms/core';
 import { createBlankForm } from '../forms';
 
 /** Unwraps a core result in a test. A refusal fails the test with its message. */
@@ -54,4 +54,20 @@ export function survey(): Built {
     { label: 'Tell us more', type: 'longText', when: { label: 'What went wrong?', op: 'given' } },
     { label: 'Email', type: 'email' },
   ]);
+}
+
+/** The questions with these labels go into new sections, in order, each with its title. The other questions stay in the top container. */
+export function sectioned(built: Built, sections: { title?: string; labels: string[] }[], idPrefix = 'sec'): Form {
+  const next = counter(idPrefix);
+  let form = built.form;
+  for (const section of sections) {
+    const added = must(addSection(form, section.title === undefined ? { id: next() } : { id: next(), title: section.title }));
+    form = added.form;
+    for (const [index, label] of section.labels.entries()) {
+      const id = built.ids[label];
+      if (!id) throw new Error(`No question "${label}"`);
+      form = must(moveItem(form, id, { containerId: added.id, index }));
+    }
+  }
+  return form;
 }
