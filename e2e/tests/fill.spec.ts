@@ -12,7 +12,7 @@ async function contactForm(page: Page): Promise<Published> {
   await createForm(page, unique('Event feedback'));
   await addQuestion(page, 'Short text', 'Your name', { required: true });
   await addQuestion(page, 'Email', 'Your email', { required: true });
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { required: true, options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { required: true, options: ['Soup', 'Salad'] });
   const editor = page.url();
   return { link: await publish(page), editor };
 }

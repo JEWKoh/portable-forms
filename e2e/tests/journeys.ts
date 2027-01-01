@@ -73,7 +73,7 @@ export async function exportThenOpen(page: Page): Promise<void> {
   const title = unique('Lunch order');
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name', { required: true });
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
   await settled(page);
 
   const first = await downloaded(page, () => page.getByRole('button', { name: 'Save as file' }).click());

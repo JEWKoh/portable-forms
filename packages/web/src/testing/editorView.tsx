@@ -62,3 +62,15 @@ export function reachable(root: ParentNode): HTMLElement[] {
   const all = [...root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')];
   return all.filter((el) => !el.closest('[inert]') && !el.closest('[hidden]') && !(el as HTMLButtonElement).disabled && el.getAttribute('tabindex') !== '-1');
 }
+
+/** The button that opens the Limits section of the open question. Its name is "Limits", or "Limits (set)" when something is set. */
+export function limitsButton(view: HTMLElement): HTMLButtonElement | undefined {
+  return [...view.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((b) => /^Limits( \(set\))?$/.test((b.textContent ?? '').trim()));
+}
+
+/** Opens the Limits section of the open question. It is closed at first (F-LIM-01). */
+export async function openLimits(view: HTMLElement): Promise<void> {
+  const button = limitsButton(view);
+  if (!button) throw new Error('The open question has no Limits section.');
+  if (button.getAttribute('aria-expanded') !== 'true') await click(button);
+}

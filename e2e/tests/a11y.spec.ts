@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEVICE_URL } from '../urls';
-import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations, openQuestion, publish, settled, showOnlyWhen, unique } from './support';
+import { addQuestion, backToList, createForm, downloaded, expectNoAxeViolations, openLimits, openQuestion, publish, settled, showOnlyWhen, unique } from './support';
 
 /** Walks every screen and every state of Part 1 and asks axe about each one. */
 async function walk(page: Page): Promise<void> {
@@ -22,7 +22,7 @@ async function walk(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Add question' }).click();
   await expect(page.getByRole('group', { name: 'Kinds of question' })).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: 'Choose one', exact: true }).click();
+  await page.getByRole('button', { name: 'Single choice', exact: true }).click();
   await page.getByLabel('Question', { exact: true }).fill('Did you enjoy it?');
   await page.getByLabel('Answer is required').check();
   await page.getByLabel('Option 1', { exact: true }).fill('Yes');
@@ -109,7 +109,7 @@ async function walkPart2(page: Page): Promise<void> {
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name');
   await addQuestion(page, 'Email', 'Your email');
-  await addQuestion(page, 'Choose several', 'Toppings', { options: ['Cheese', 'Ham'] });
+  await addQuestion(page, 'Multiple choice', 'Toppings', { options: ['Cheese', 'Ham'] });
   await settled(page);
 
   // Sections: the title field, and a held question with the places lit.
@@ -139,6 +139,7 @@ async function walkPart2(page: Page): Promise<void> {
   await page.getByRole('dialog', { name: 'Change type' }).getByRole('button', { name: 'Cancel' }).click();
   await backToList(page);
   await openQuestion(page, 'Toppings');
+  await openLimits(page);
   await expect(page.getByRole('group', { name: 'Number of choices' })).toBeVisible();
   await page.getByLabel('Most choices').fill('1');
   await expectNoAxeViolations(page);

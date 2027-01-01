@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { editQuestion, getQuestion } from '@portable-forms/core';
 import { cleanup, click, getButton, getByLabel, optionTexts, press, select, text, type as typeInto } from '../testing/dom';
 import { buildForm, must } from '../testing/fixtures';
-import { openEditor, openQuestion, rowFor, savedOrder } from '../testing/editorView';
+import { openEditor, openLimits, openQuestion, rowFor, savedOrder } from '../testing/editorView';
 
 afterEach(async () => {
   await cleanup();
@@ -29,8 +29,8 @@ describe('change the type of a question (F-TYP-01, F-TYP-02)', () => {
       await click(getButton(dialog(view), 'Cancel'));
       return names;
     };
-    expect(await offered('Days')).toEqual(['Choose one']);
-    expect(await offered('Main')).toEqual(['Choose several']);
+    expect(await offered('Days')).toEqual(['Single choice']);
+    expect(await offered('Main')).toEqual(['Multiple choice']);
     expect(await offered('Mail')).toEqual(['Short text']);
     expect(await offered('Story')).toEqual(['Short text']);
   });
@@ -42,14 +42,14 @@ describe('change the type of a question (F-TYP-01, F-TYP-02)', () => {
     await click(getButton(view, 'Change type'));
     expect(text(dialog(view))).toContain('Nothing is lost.');
     await click(getButton(dialog(view), 'Change type'));
-    expect(tagOf(view, 'Main')).toBe('Choose several');
+    expect(tagOf(view, 'Main')).toBe('Multiple choice');
     expect(view.querySelector('[role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(getButton(view, 'Change type'));
     expect(getQuestion(form, ids['Main'] ?? '')?.options).toHaveLength(2);
   });
 
   it.each([
-    ['Days', 'Choose one', 'Going from "Choose several" to "Choose one" removes the limits on the number of choices.'],
+    ['Days', 'Single choice', 'Going from "Multiple choice" to "Single choice" removes the limits on the number of choices.'],
     ['Story', 'Short text', 'Going from "Message box" to "Short text" limits answers to 500 characters instead of 5000.'],
     ['Mail', 'Short text', 'Going from "Email" to "Short text" stops checking that the answer looks like an email address.'],
   ])('T-TYP-002: %s to %s says what is lost and changes only after Change type', async (label, to, notice) => {
@@ -68,7 +68,7 @@ describe('change the type of a question (F-TYP-01, F-TYP-02)', () => {
     expect(tagOf(view, label)).toBe(to);
   });
 
-  it('T-TYP-002: after choose several to choose one the limits are gone from the question', async () => {
+  it('T-TYP-002: after multiple choice to single choice the limits are gone from the question', async () => {
     const { form } = days();
     const { view } = await openEditor(form);
     await openQuestion(view, 'Days');
@@ -76,7 +76,8 @@ describe('change the type of a question (F-TYP-01, F-TYP-02)', () => {
     await click(getButton(dialog(view), 'Change type'));
     await click(getButton(view, 'Change type'));
     await click(getButton(dialog(view), 'Change type'));
-    expect(tagOf(view, 'Days')).toBe('Choose several');
+    expect(tagOf(view, 'Days')).toBe('Multiple choice');
+    await openLimits(view);
     expect(view.querySelector('#choices-min')).not.toBeNull();
     expect((view.querySelector('#choices-min') as HTMLInputElement).value).toBe('');
   });
@@ -102,6 +103,7 @@ describe('limits on the number of choices (F-TYP-03)', () => {
     const { form, ids } = days();
     const { view, backend } = await openEditor(form);
     await openQuestion(view, 'Days');
+    await openLimits(view);
     expect((getByLabel(view, 'Fewest choices') as HTMLInputElement).value).toBe('1');
     expect((getByLabel(view, 'Most choices') as HTMLInputElement).value).toBe('2');
     await typeInto(getByLabel(view, 'Fewest choices'), '2');
@@ -115,6 +117,7 @@ describe('limits on the number of choices (F-TYP-03)', () => {
     const { form } = days();
     const { view } = await openEditor(form);
     await openQuestion(view, 'Days');
+    await openLimits(view);
     await typeInto(getByLabel(view, 'Most choices'), '9');
     expect(view.querySelector('[role="alert"].error')?.textContent).toBeTruthy();
   });
@@ -123,9 +126,71 @@ describe('limits on the number of choices (F-TYP-03)', () => {
     const { form } = days();
     const { view } = await openEditor(form);
     await openQuestion(view, 'Days');
+    await openLimits(view);
     await typeInto(getByLabel(view, 'Most choices'), '3');
     await click(getButton(view, 'Remove option 3'));
     expect(text(view)).toContain('The largest number of choices is now 2, because there are 2 options.');
     expect((getByLabel(view, 'Most choices') as HTMLInputElement).value).toBe('2');
+  });
+});
+
+describe('limits and a change of type (F-TYP-04)', () => {
+  function limited() {
+    const built = days();
+    const set = (id: string, limits: Record<string, number>) => ({ ...(built.form.items[id] as object), ...limits });
+    const storyId = built.ids['Story'] ?? '';
+    const form = { ...built.form, items: { ...built.form.items, [storyId]: set(storyId, { minLength: 3, maxLength: 1200 }) } } as typeof built.form;
+    return { ...built, form };
+  }
+
+  it('T-LIM-006: multiple choice to single choice names the limits on choices, drops them on Change type, and Undo brings them back', async () => {
+    const { form } = days();
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Days');
+    await click(getButton(view, 'Change type'));
+    await select(getByLabel(dialog(view), 'New type'), 'Single choice');
+    expect(text(dialog(view))).toContain('Going from "Multiple choice" to "Single choice" removes the limits on the number of choices.');
+    await click(getButton(dialog(view), 'Change type'));
+    expect(tagOf(view, 'Days')).toBe('Single choice');
+    await click(getButton(view, 'Undo'));
+    expect(tagOf(view, 'Days')).toBe('Multiple choice');
+    await openQuestion(view, 'Days');
+    await openLimits(view);
+    expect((getByLabel(view, 'Fewest choices') as HTMLInputElement).value).toBe('1');
+    expect((getByLabel(view, 'Most choices') as HTMLInputElement).value).toBe('2');
+  });
+
+  it('T-LIM-006: a most of 1200 is named on the way to short text, the fewest stays, and Undo brings the most back', async () => {
+    const { form } = limited();
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Story');
+    await click(getButton(view, 'Change type'));
+    expect(text(dialog(view))).toContain('Going from "Message box" to "Short text" removes the most of 1200 characters, because short text takes 500.');
+    await click(getButton(dialog(view), 'Change type'));
+    expect(tagOf(view, 'Story')).toBe('Short text');
+    await openLimits(view);
+    expect((getByLabel(view, 'Fewest characters') as HTMLInputElement).value).toBe('3');
+    expect((getByLabel(view, 'Most characters') as HTMLInputElement).value).toBe('');
+    await click(getButton(view, 'Undo'));
+    expect(tagOf(view, 'Story')).toBe('Message box');
+    await openQuestion(view, 'Story');
+    await openLimits(view);
+    expect((getByLabel(view, 'Most characters') as HTMLInputElement).value).toBe('1200');
+    expect((getByLabel(view, 'Fewest characters') as HTMLInputElement).value).toBe('3');
+  });
+
+  it('T-LIM-006: short text to message box loses nothing and keeps the fewest and the most', async () => {
+    const built = buildForm('Lunch order', [{ label: 'Name' }]);
+    const id = built.ids['Name'] ?? '';
+    const form = { ...built.form, items: { ...built.form.items, [id]: { ...(built.form.items[id] as object), minLength: 3, maxLength: 100 } } } as typeof built.form;
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Name');
+    await click(getButton(view, 'Change type'));
+    expect(text(dialog(view))).toContain('Nothing is lost.');
+    await click(getButton(dialog(view), 'Change type'));
+    expect(tagOf(view, 'Name')).toBe('Message box');
+    await openLimits(view);
+    expect((getByLabel(view, 'Fewest characters') as HTMLInputElement).value).toBe('3');
+    expect((getByLabel(view, 'Most characters') as HTMLInputElement).value).toBe('100');
   });
 });

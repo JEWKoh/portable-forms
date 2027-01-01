@@ -23,7 +23,7 @@ test('T-STO-002: on a device, create, publish, fill and read answers with the sa
   const title = unique('Lunch order');
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name', { required: true });
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
   const editor = page.url();
   const link = await publish(page);
   await expect(page.getByText('The link works in this browser only')).toBeVisible();

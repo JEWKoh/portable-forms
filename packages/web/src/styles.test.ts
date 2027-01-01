@@ -70,3 +70,19 @@ describe('moving and focus rules (F-MOV-03, F-MOV-04, F-A11Y-01)', () => {
     expect(rule('[hidden]')).toMatch(/display:\s*none\s*!important/);
   });
 });
+
+describe('the Add question list and the Limits section (F-ADD-01, F-LIM-01)', () => {
+  it('T-ADD-001: a row of the Add question list is a whole-row button of 44 px at least', () => {
+    expect(rule('.kind-row')).toMatch(/min-height:\s*44px/);
+    expect(rule('.kind-row')).toMatch(/width:\s*100%/);
+  });
+
+  it('T-ADD-001: the picture of a row has a fixed size, so the text does not move', () => {
+    expect(rule('.kind-icon')).toMatch(/width:\s*\d+px/);
+    expect(rule('.kind-icon')).toMatch(/flex:\s*none/);
+  });
+
+  it('T-LIM-005: the button that opens Limits is 44 px high', () => {
+    expect(rule('.limits-toggle')).toMatch(/min-height:\s*44px/);
+  });
+});

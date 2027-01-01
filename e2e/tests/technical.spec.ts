@@ -123,7 +123,7 @@ test.describe('with a question open on a phone', () => {
     test.skip(!testInfo.project.name.endsWith('-phone'), 'the question covers the list on a phone only');
     await createForm(page, unique('Lunch order'));
     await addQuestion(page, 'Short text', 'Your name');
-    await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+    await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
     await openQuestion(page, 'Choose your lunch');
     await expect(page.getByRole('region', { name: 'Question details' })).toBeVisible();
 

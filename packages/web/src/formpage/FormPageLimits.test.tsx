@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Form, Question } from '@portable-forms/core';
+import { cleanup, click, getButton, mount, text, type as typeInto, wait } from '../testing/dom';
+import { buildForm } from '../testing/fixtures';
+import { FormPage } from './FormPage';
+
+afterEach(async () => {
+  await cleanup();
+  vi.useRealTimers();
+});
+
+function limited(limits: Partial<Pick<Question, 'minLength' | 'maxLength'>>, over: { type?: 'shortText' | 'longText'; required?: boolean } = {}): Form {
+  const built = buildForm('Lunch order', [{ label: 'Name', type: over.type ?? 'shortText', ...(over.required ? { required: true } : {}) }]);
+  const id = built.ids['Name'] ?? '';
+  return { ...built.form, items: { ...built.form.items, [id]: { ...(built.form.items[id] as Question), ...limits } } };
+}
+
+const field = (view: HTMLElement): HTMLElement => view.querySelector('.field') as HTMLElement;
+const control = (view: HTMLElement): HTMLInputElement => field(view).querySelector('input, textarea') as HTMLInputElement;
+const hint = (view: HTMLElement): HTMLElement | null => field(view).querySelector('.hint');
+const counter = (view: HTMLElement): HTMLElement | null => field(view).querySelector('.counter');
+const mistake = (view: HTMLElement): string => field(view).querySelector('.error')?.textContent ?? '';
+const ok = () => ({ ok: true as const });
+
+describe('the fill page says the limit before typing (F-LIM-02)', () => {
+  it.each([
+    [{ maxLength: 100 }, 'At most 100 characters'],
+    [{ minLength: 3 }, 'At least 3 characters'],
+    [{ minLength: 3, maxLength: 100 }, 'Between 3 and 100 characters'],
+  ])('T-LIM-003: limits %j give the hint "%s" before anything is typed', async (limits, sentence) => {
+    const view = await mount(<FormPage form={limited(limits)} onSubmit={ok} />);
+    expect(control(view).value).toBe('');
+    expect(hint(view)?.textContent).toBe(sentence);
+  });
+
+  it('T-LIM-003: the hint belongs to the field, so a screen reader reads it with the label', async () => {
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    const ids = (control(view).getAttribute('aria-describedby') ?? '').split(/\s+/);
+    expect(ids).toContain(hint(view)?.id);
+    expect(hint(view)?.id).toBeTruthy();
+  });
+
+  it('T-LIM-003: the message box has the hint too', async () => {
+    const view = await mount(<FormPage form={limited({ maxLength: 2000 }, { type: 'longText' })} onSubmit={ok} />);
+    expect(hint(view)?.textContent).toBe('At most 2000 characters');
+    expect(field(view).querySelector('textarea')).not.toBeNull();
+  });
+
+  it('T-LIM-004: a question with no limits of the designer shows no hint and no counter, as in Part 1', async () => {
+    const view = await mount(<FormPage form={limited({})} onSubmit={ok} />);
+    expect(hint(view)).toBeNull();
+    expect(counter(view)).toBeNull();
+    expect(field(view).textContent).not.toMatch(/characters/);
+  });
+
+  it('T-LIM-003: the field has no maxlength attribute, so the browser never cuts what is typed or pasted', async () => {
+    const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={ok} />);
+    expect(control(view).hasAttribute('maxlength')).toBe(false);
+  });
+});
+
+describe('the counter (F-LIM-02)', () => {
+  it('T-LIM-003: it reads "12 of 100 characters" after a pause, in a polite live region', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    expect(counter(view)?.getAttribute('aria-live')).toBe('polite');
+    await typeInto(control(view), 'abcdefghijkl');
+    await wait(800, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).toBe('12 of 100 characters');
+  });
+
+  it('T-LIM-003: the live region does not speak on every key, it follows the text after 800 ms without typing', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 100 })} onSubmit={ok} />);
+    await typeInto(control(view), 'abc');
+    await wait(300, (ms) => vi.advanceTimersByTimeAsync(ms));
+    await typeInto(control(view), 'abcd');
+    await wait(500, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).not.toBe('4 of 100 characters');
+    await wait(400, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).toBe('4 of 100 characters');
+  });
+
+  it('T-LIM-003: the count is by code points, so three emoji are 3', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={ok} />);
+    await typeInto(control(view), '😀😀😀');
+    await wait(800, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).toBe('3 of 10 characters');
+  });
+
+  it('T-LIM-003: the counter is text on its own line, not only a colour', async () => {
+    vi.useFakeTimers();
+    const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={ok} />);
+    await typeInto(control(view), 'abcdefghijkl');
+    await wait(800, (ms) => vi.advanceTimersByTimeAsync(ms));
+    expect(counter(view)?.textContent).toBe('12 of 10 characters');
+    expect(counter(view)?.tagName).toBe('P');
+  });
+});
+
+describe('typed and pasted text is never cut (F-LIM-02)', () => {
+  it('T-LIM-003: 12 characters pasted into a field with a most of 10 all stay, and Send says 2 characters too many', async () => {
+    const onSubmit = vi.fn(ok);
+    const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={onSubmit} />);
+    await typeInto(control(view), 'abcdefghijkl');
+    expect(control(view).value).toBe('abcdefghijkl');
+    await click(getButton(view, 'Send'));
+    expect(control(view).value).toBe('abcdefghijkl');
+    expect(mistake(view)).toBe('2 characters too many');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('T-LIM-002: the mistake says by how much under the fewest, and one is singular', async () => {
+    const view = await mount(<FormPage form={limited({ minLength: 3, maxLength: 10 })} onSubmit={ok} />);
+    await typeInto(control(view), 'a');
+    await click(getButton(view, 'Send'));
+    expect(mistake(view)).toBe('2 more characters needed');
+    await typeInto(control(view), 'ab');
+    await click(getButton(view, 'Send'));
+    expect(mistake(view)).toBe('1 more character needed');
+  });
+
+  it('T-LIM-002: one over says "1 character too many", and text inside the limits is sent', async () => {
+    const onSubmit = vi.fn(ok);
+    const view = await mount(<FormPage form={limited({ minLength: 3, maxLength: 10 })} onSubmit={onSubmit} />);
+    await typeInto(control(view), 'abcdefghijk');
+    await click(getButton(view, 'Send'));
+    expect(mistake(view)).toBe('1 character too many');
+    await typeInto(control(view), 'abcde');
+    await click(getButton(view, 'Send'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({ name: 'abcde' });
+  });
+
+  it('T-LIM-002: an optional question with a fewest may stay empty, but a short answer is refused', async () => {
+    const onSubmit = vi.fn(ok);
+    const view = await mount(<FormPage form={limited({ minLength: 3 })} onSubmit={onSubmit} />);
+    await click(getButton(view, 'Send'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await typeInto(control(view), 'a');
+    await click(getButton(view, 'Send'));
+    expect(mistake(view)).toBe('2 more characters needed');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-LIM-003: the page counts emoji as the server does: three fit a most of 3, four do not', async () => {
+    const onSubmit = vi.fn(ok);
+    const view = await mount(<FormPage form={limited({ maxLength: 3 })} onSubmit={onSubmit} />);
+    await typeInto(control(view), '😀😀😀😀');
+    await click(getButton(view, 'Send'));
+    expect(mistake(view)).toBe('1 character too many');
+    await typeInto(control(view), '😀😀😀');
+    await click(getButton(view, 'Send'));
+    expect(onSubmit).toHaveBeenCalledWith({ name: '😀😀😀' });
+  });
+
+  it('T-LIM-003: the mistake is linked to the field and the field says it is invalid', async () => {
+    const view = await mount(<FormPage form={limited({ maxLength: 3 })} onSubmit={ok} />);
+    await typeInto(control(view), 'abcd');
+    await click(getButton(view, 'Send'));
+    expect(control(view).getAttribute('aria-invalid')).toBe('true');
+    const ids = (control(view).getAttribute('aria-describedby') ?? '').split(/\s+/);
+    expect(ids).toContain(field(view).querySelector('.error')?.id);
+    expect(text(field(view))).toContain('1 character too many');
+  });
+});

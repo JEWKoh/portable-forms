@@ -19,7 +19,7 @@ test.describe('at exactly 720 px', () => {
   test('T-LAY-003: the list and the open question are side by side, nothing scrolls sideways and every button is at least 44 px', async ({ page }) => {
     await createForm(page, unique('Lunch order'));
     await addQuestion(page, 'Short text', 'Your name');
-    await addQuestion(page, 'Choose several', 'Toppings', { options: ['Cheese', 'Ham'] });
+    await addQuestion(page, 'Multiple choice', 'Toppings', { options: ['Cheese', 'Ham'] });
     await noSideScroll(page);
     await openQuestion(page, 'Toppings');
 
@@ -99,7 +99,7 @@ test('T-FOC-003: every control the Tab key reaches shows a focus ring of at leas
 
   await createForm(page, unique('Lunch order'));
   await addQuestion(page, 'Short text', 'Your name');
-  await addQuestion(page, 'Choose several', 'Toppings', { options: ['Cheese', 'Ham'] });
+  await addQuestion(page, 'Multiple choice', 'Toppings', { options: ['Cheese', 'Ham'] });
   await openQuestion(page, 'Toppings');
   await page.getByLabel('Question', { exact: true }).focus();
   expect(await missingRings(page)).toEqual([]);

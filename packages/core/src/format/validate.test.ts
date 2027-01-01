@@ -253,3 +253,44 @@ describe('format 2: closing date, answer limit, choice limits', () => {
     expect(problems(boxes({ maxChoices: 1 }, 'radio'))).toContain('q-000001:choiceLimits');
   });
 });
+
+describe('limits on text questions (F-LIM-01, F-LIM-03)', () => {
+  const formWith = (type: 'shortText' | 'longText' | 'email' | 'radio' | 'checkboxes', extra: Record<string, unknown>): unknown => {
+    const options = type === 'radio' || type === 'checkboxes' ? { options: [{ id: 'opt-1-0001', label: 'A', value: 'a' }, { id: 'opt-2-0001', label: 'B', value: 'b' }] } : {};
+    return withQuestions(emptyForm(), question('q-000001', { type, ...options, ...extra }));
+  };
+  const onQuestion = (form: unknown): string[] => problems(form).filter((p) => p.startsWith('q-000001'));
+
+  it.each([
+    ['shortText', { minLength: 3, maxLength: 100 }],
+    ['shortText', { maxLength: 500 }],
+    ['shortText', { minLength: 1 }],
+    ['longText', { minLength: 10, maxLength: 5000 }],
+  ] as const)('T-LIM-001: %s with %j is valid', (type, extra) => {
+    expect(problems(formWith(type, extra))).toEqual([]);
+    expect(parseForm(formWith(type, extra)).ok).toBe(true);
+  });
+
+  it.each([
+    ['shortText', { maxLength: 501 }],
+    ['shortText', { minLength: 501 }],
+    ['shortText', { minLength: 10, maxLength: 5 }],
+    ['shortText', { maxLength: 0 }],
+    ['shortText', { minLength: 2.5 }],
+    ['shortText', { maxLength: '10' }],
+    ['longText', { maxLength: 5001 }],
+  ] as const)('T-LIM-001: %s with %j is refused at the question', (type, extra) => {
+    expect(onQuestion(formWith(type, extra)).length).toBeGreaterThan(0);
+    expect(parseForm(formWith(type, extra)).ok).toBe(false);
+  });
+
+  it.each(['email', 'radio', 'checkboxes'] as const)('T-LIM-001: a %s question with minLength or maxLength is refused', (type) => {
+    expect(onQuestion(formWith(type, { minLength: 1 })).length).toBeGreaterThan(0);
+    expect(onQuestion(formWith(type, { maxLength: 10 })).length).toBeGreaterThan(0);
+  });
+
+  it('T-LIM-004: a form made with Part 1, with no limits at all, is valid', () => {
+    expect(problems(surveyForm())).toEqual([]);
+    expect(problems(formWith('shortText', {}))).toEqual([]);
+  });
+});

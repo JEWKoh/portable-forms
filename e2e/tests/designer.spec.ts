@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, openLimits, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
 
 test('T-E2E-01: create a form, add three questions, publish and get the share link', async ({ page }) => {
   await page.goto('/#/');
@@ -18,7 +18,7 @@ test('T-E2E-01: create a form, add three questions, publish and get the share li
   await expectNoAxeViolations(page);
 
   await addQuestion(page, 'Short text', 'Your name', { required: true });
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
   await addQuestion(page, 'Email', 'Email');
   await expect(page.locator('ol.questions > li')).toHaveCount(3);
   await expectNoAxeViolations(page);
@@ -38,7 +38,7 @@ test('T-E2E-01: create a form, add three questions, publish and get the share li
 
 test('T-E2E-02: a condition shows and hides a question, and the typed text comes back', async ({ page }) => {
   await createForm(page, unique('Event feedback'));
-  await addQuestion(page, 'Choose one', 'Did you enjoy it?', { options: ['Yes', 'No'] });
+  await addQuestion(page, 'Single choice', 'Did you enjoy it?', { options: ['Yes', 'No'] });
   await addQuestion(page, 'Short text', 'What went wrong?');
   await showOnlyWhen(page, 'What went wrong?', 'Did you enjoy it?', 'is one of', ['No']);
   await expect(page.locator('.tie', { hasText: 'If "Did you enjoy it?" is No' })).toBeVisible();
@@ -59,7 +59,7 @@ test('T-E2E-02: a condition shows and hides a question, and the typed text comes
 
 test('T-CND-008: a deleted earlier question blocks publishing until the condition is fixed', async ({ page }) => {
   await createForm(page, unique('Event feedback'));
-  await addQuestion(page, 'Choose one', 'Did you enjoy it?', { options: ['Yes', 'No'] });
+  await addQuestion(page, 'Single choice', 'Did you enjoy it?', { options: ['Yes', 'No'] });
   await addQuestion(page, 'Short text', 'What went wrong?');
   await showOnlyWhen(page, 'What went wrong?', 'Did you enjoy it?', 'is one of', ['No']);
   await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
@@ -208,7 +208,7 @@ test('T-CPY-002: a copy from the list opens as a new draft with the same questio
   const title = unique('Lunch order');
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name');
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
   await settled(page);
   const original = page.url();
 
@@ -252,10 +252,11 @@ test('T-TYP-005: a change of type says what it loses first, Cancel changes nothi
 
 test('T-TYP-006: limits on the number of choices are set in the editor and held on the fill page', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
-  await addQuestion(page, 'Choose several', 'Toppings', { options: ['Cheese', 'Ham'] });
+  await addQuestion(page, 'Multiple choice', 'Toppings', { options: ['Cheese', 'Ham'] });
   await openQuestion(page, 'Toppings');
   await page.getByRole('button', { name: 'Add option' }).click();
   await page.getByLabel('Option 3', { exact: true }).fill('Olives');
+  await openLimits(page);
   await page.getByLabel('Fewest choices').fill('2');
   await page.getByLabel('Most choices').fill('2');
   await expectNoAxeViolations(page);

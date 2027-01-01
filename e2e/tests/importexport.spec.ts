@@ -12,7 +12,7 @@ test('T-IMP-007: a wrong file is refused with a place and a reason, and nothing 
   const title = unique('Lunch order');
   await createForm(page, title);
   await addQuestion(page, 'Short text', 'Your name');
-  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await addQuestion(page, 'Single choice', 'Choose your lunch', { options: ['Soup', 'Salad'] });
   await expect(page.getByText('All changes saved')).toBeVisible();
   const saved = await downloaded(page, () => page.getByRole('button', { name: 'Save as file' }).click());
   const good = JSON.parse(saved.bytes.toString('utf8')) as { title: string; items: Record<string, { kind: string; label?: string }> };

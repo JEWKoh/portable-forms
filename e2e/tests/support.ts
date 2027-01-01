@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export type Kind = 'Short text' | 'Message box' | 'Email' | 'Choose one' | 'Choose several';
+export type Kind = 'Short text' | 'Message box' | 'Email' | 'Single choice' | 'Multiple choice';
 
 /** A title that no other test uses, so tests share one server without meeting each other's forms. */
 export function unique(name: string): string {
@@ -55,6 +55,24 @@ export async function addQuestion(page: Page, kind: Kind, label: string, options
 export async function openQuestion(page: Page, label: string): Promise<void> {
   await page.locator('li[data-row] .row-open', { hasText: label }).click();
   await expect(page.getByLabel('Question', { exact: true })).toHaveValue(label);
+}
+
+/** Opens the Limits section of the open question. It is closed at first, and stays open once opened. */
+export async function openLimits(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: /^Limits( \(set\))?$/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Fails with the name and size of every element of the locator that is smaller than 44 px in height or width. */
+export async function expectTargets44(locator: Locator): Promise<void> {
+  const small: string[] = [];
+  for (const el of await locator.all()) {
+    const box = await el.boundingBox();
+    if (box && (box.width < 43.5 || box.height < 43.5)) small.push(`${((await el.textContent()) ?? '').trim().slice(0, 30)} ${Math.round(box.width)}x${Math.round(box.height)}`);
+  }
+  expect(small).toEqual([]);
 }
 
 /** Makes a question depend on an earlier question. The choices are the labels of the options that must be set. */

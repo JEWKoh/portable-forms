@@ -212,3 +212,30 @@ describe('restore (F-RST-01, F-RST-02)', () => {
     expect(queryButton(view, 'Restore')).toBeUndefined();
   });
 });
+
+describe('history names a changed limit (F-LIM-05)', () => {
+  it('T-LIM-007: a change of the most of a question reads Limits of "Name" changed', async () => {
+    const s = await story(['Name', 'Other']);
+    const name = s.ids['Name'] ?? '';
+    await s.save((f) => ({ ...f, items: { ...f.items, [name]: { ...(f.items[name] as object), maxLength: 50 } } }) as Form);
+    const view = await mount(<HistoryPage backend={s.backend} formId={s.form.id} />);
+    await settle();
+    const first = view.querySelector('ol.history > li') as HTMLElement;
+    expect(text(first)).toContain('Limits of "Name" changed');
+  });
+
+  it('T-LIM-007: limits of three questions read Limits of 3 questions changed', async () => {
+    const s = await story(['A', 'B', 'C']);
+    await s.save((f) => {
+      const items = { ...f.items };
+      for (const label of ['A', 'B', 'C']) {
+        const id = s.ids[label] ?? '';
+        items[id] = { ...(items[id] as object), minLength: 2 } as Form['items'][string];
+      }
+      return { ...f, items };
+    });
+    const view = await mount(<HistoryPage backend={s.backend} formId={s.form.id} />);
+    await settle();
+    expect(text(view.querySelector('ol.history > li') as HTMLElement)).toContain('Limits of 3 questions changed');
+  });
+});
