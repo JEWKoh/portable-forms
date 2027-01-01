@@ -171,13 +171,13 @@ Wizard:
 - F-WIZ-03: After Next and Back the focus goes to the title of the Page.
 - F-WIZ-04: Everything is sent once, at the end, as one response. The server checks the whole form again and trusts no step.
 - F-WIZ-05: Choosing an answer never moves to the next Page or sends the form by itself (WCAG 2.2 3.2.2). Only Next and Send do.
+- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page. The page says where the answers are kept (in this browser, on this device) and until when (until the form is sent, or until the browser data is cleared).
+- F-CND-09: Conditions work for Sections, Pages and Stages too, and only on earlier questions. What is hidden is not required, not sent and not stored.
 
 Mistakes on long pages and Wizards:
 
 - F-MSG-01: WHEN Send or Next finds mistakes THE page SHALL show, above the button, a visible line such as "3 answers need checking" with a button "Go to the first one" that moves the focus to it. A hidden part is drawn first (F-LOD-03). The line is also read by a screen reader. The sentence for screen readers that exists today stays.
 - F-MSG-02: A shown mistake goes away as soon as its answer is right. Nothing that was typed is lost.
-- F-STG-01: A completed Stage is saved on this device. It can be opened again and changed until the form is sent. After a reload the person continues at the same Page. The page says where the answers are kept (in this browser, on this device) and until when (until the form is sent, or until the browser data is cleared).
-- F-CND-09: Conditions work for Sections, Pages and Stages too, and only on earlier questions. What is hidden is not required, not sent and not stored.
 
 Editor:
 
