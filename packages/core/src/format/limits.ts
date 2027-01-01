@@ -22,3 +22,25 @@ export function countLabel(form: Form): string | undefined {
   const n = questionCount(form);
   return n >= COUNT_SHOWN_FROM ? `${n} of ${MAX_QUESTIONS} questions` : undefined;
 }
+
+/** The most characters a text question takes when the designer sets no most (D-37). */
+export const TEXT_CAPS = { shortText: 500, longText: 5000 } as const;
+
+function isWhole(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
+/** The sentence for a broken limit on characters, or undefined when the limits are fine. Short text and message box only. */
+export function textLimitProblem(type: unknown, min: unknown, max: unknown): string | undefined {
+  if (min === undefined && max === undefined) return undefined;
+  if (type !== 'shortText' && type !== 'longText') return 'Only short text and a message box have limits on characters.';
+  const cap = TEXT_CAPS[type];
+  if ((min !== undefined && !isWhole(min)) || (max !== undefined && !isWhole(max))) {
+    if (max !== undefined && typeof max === 'number' && Number.isInteger(max) && max < 1) return 'The most must be at least 1.';
+    return 'Limits on characters are whole numbers of 1 or more.';
+  }
+  if (max !== undefined && (max as number) > cap) return `The most cannot be above ${cap}.`;
+  if (min !== undefined && (min as number) > cap) return `The fewest cannot be above ${cap}.`;
+  if (min !== undefined && max !== undefined && (min as number) > (max as number)) return 'The fewest cannot be above the most.';
+  return undefined;
+}

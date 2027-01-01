@@ -1,7 +1,7 @@
 import { fail, ok, type Result } from '../errors.js';
 import { getQuestion } from '../format/access.js';
 import type { Form, InputType, Question } from '../format/types.js';
-import { handlerFor } from '../inputs/index.js';
+import { TEXT_CAPS } from '../format/limits.js';
 
 /** The pairs a question may change between (D-24). Part 3 adds rows. */
 export const TYPE_CHANGES: readonly { from: InputType; to: InputType }[] = [
@@ -13,7 +13,7 @@ export const TYPE_CHANGES: readonly { from: InputType; to: InputType }[] = [
 ];
 
 /** A rule that stops protecting future answers after a change. It is said before, and the designer confirms it. */
-export type Loss = { kind: 'choiceLimits'; min?: number; max?: number } | { kind: 'textLimit'; from: number; to: number } | { kind: 'emailCheck' };
+export type Loss = { kind: 'choiceLimits'; min?: number; max?: number } | { kind: 'textLimit'; from: number; to: number } | { kind: 'textRange'; min?: number; max?: number } | { kind: 'emailCheck' };
 
 function allowed(from: InputType, to: unknown): to is InputType {
   return TYPE_CHANGES.some((row) => row.from === from && row.to === to);
@@ -25,8 +25,13 @@ export function possibleTypes(form: Form, id: string): InputType[] {
   return q ? TYPE_CHANGES.filter((row) => row.from === q.type).map((row) => row.to) : [];
 }
 
-function maxLength(q: Question, type: InputType): number {
-  return handlerFor(type).schema(q)['maxLength'] as number;
+/** Limits on characters that the short text cannot hold (above its cap). */
+function rangeLoss(q: Question): Loss[] {
+  const cap = TEXT_CAPS.shortText;
+  const loss: { kind: 'textRange'; min?: number; max?: number } = { kind: 'textRange' };
+  if (q.minLength !== undefined && q.minLength > cap) loss.min = q.minLength;
+  if (q.maxLength !== undefined && q.maxLength > cap) loss.max = q.maxLength;
+  return loss.min === undefined && loss.max === undefined ? [] : [loss];
 }
 
 function lossesOf(q: Question, to: InputType): Loss[] {
@@ -37,7 +42,7 @@ function lossesOf(q: Question, to: InputType): Loss[] {
     if (q.maxChoices !== undefined) loss.max = q.maxChoices;
     return [loss];
   }
-  if (q.type === 'longText' && to === 'shortText') return [{ kind: 'textLimit', from: maxLength(q, q.type), to: maxLength(q, to) }];
+  if (q.type === 'longText' && to === 'shortText') return [{ kind: 'textLimit', from: TEXT_CAPS.longText, to: TEXT_CAPS.shortText }, ...rangeLoss(q)];
   if (q.type === 'email' && to === 'shortText') return [{ kind: 'emailCheck' }];
   return [];
 }
@@ -66,6 +71,13 @@ export function changeType(form: Form, id: string, to: InputType, options: { con
   if (to !== 'checkboxes') {
     delete next.minChoices;
     delete next.maxChoices;
+  }
+  if (to === 'shortText') {
+    const drop = losses.find((l) => l.kind === 'textRange');
+    if (drop?.kind === 'textRange') {
+      if (drop.min !== undefined) delete next.minLength;
+      if (drop.max !== undefined) delete next.maxLength;
+    }
   }
   return ok({ form: { ...form, items: { ...form.items, [id]: next } }, losses });
 }

@@ -44,7 +44,7 @@ function fieldsChanged(before: Item, after: Item): string[] {
   const labels = (q: typeof before): unknown => q.options?.map((o) => [o.id, o.label]);
   if (!same(labels(before), labels(after))) out.push('options');
   if (!same(before.condition, after.condition)) out.push('condition');
-  if (before.minChoices !== after.minChoices || before.maxChoices !== after.maxChoices) out.push('limits');
+  if (before.minChoices !== after.minChoices || before.maxChoices !== after.maxChoices || before.minLength !== after.minLength || before.maxLength !== after.maxLength) out.push('limits');
   return out;
 }
 

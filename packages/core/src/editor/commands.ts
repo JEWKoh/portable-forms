@@ -1,7 +1,7 @@
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
-import { MAX_QUESTIONS, questionCount } from '../format/limits.js';
+import { MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
@@ -240,4 +240,47 @@ function editSettings(next: Form, patch: FormPatch): Result<Form> {
     else next.maxAnswers = patch.maxAnswers;
   }
   return ok(next);
+}
+
+export interface QuestionLimits {
+  /** A number sets the limit, null removes it, a missing key leaves it as it was. */
+  minLength?: number | null;
+  maxLength?: number | null;
+  minChoices?: number | null;
+  maxChoices?: number | null;
+}
+
+type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
+const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
+
+/** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
+function limitSentence(q: Question): string | undefined {
+  if (q.type === 'checkboxes') {
+    const count = q.options?.length ?? 0;
+    const { minChoices: min, maxChoices: max } = q;
+    if ((min !== undefined && !Number.isInteger(min)) || (max !== undefined && !Number.isInteger(max))) return choiceLimitProblem(q.type, min, max, count);
+    if (max !== undefined && max < 1) return 'The most must be at least 1.';
+    if (min !== undefined && min < 1) return 'The fewest must be at least 1.';
+    if (max !== undefined && max > count) return `The most cannot be above the number of options (${count}).`;
+    if (min !== undefined && min > count) return `The fewest cannot be above the number of options (${count}).`;
+    if (min !== undefined && max !== undefined && min > max) return 'The fewest cannot be above the most.';
+    return undefined;
+  }
+  return choiceLimitProblem(q.type, q.minChoices, q.maxChoices, 0) ?? textLimitProblem(q.type, q.minLength, q.maxLength);
+}
+
+/** Sets or removes limits of one question. Refuses a limit that nobody could meet and changes nothing then (F-LIM-04). */
+export function setQuestionLimits(form: Form, id: string, limits: QuestionLimits): Result<Form> {
+  const current = getQuestion(form, id);
+  if (!current) return fail('E_NOT_FOUND', id, 'exists', 'The question does not exist.');
+  const next: Question = { ...current };
+  for (const key of LIMIT_KEYS) {
+    const value = limits[key];
+    if (value === undefined) continue;
+    if (value === null) delete next[key];
+    else next[key] = value;
+  }
+  const problem = limitSentence(next);
+  if (problem !== undefined) return fail('E_VALIDATION', id, 'limits', problem);
+  return ok(withItems(form, { [id]: next }));
 }

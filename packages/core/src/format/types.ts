@@ -35,6 +35,9 @@ export interface Question {
   /** Checkboxes only. Fewest and most choices an answer may hold (D-22). */
   minChoices?: number;
   maxChoices?: number;
+  /** Short text and message box only. Fewest and most characters, counted by code points (D-37, D-38). No most means the cap of the type. */
+  minLength?: number;
+  maxLength?: number;
 }
 
 /**

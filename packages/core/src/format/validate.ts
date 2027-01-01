@@ -1,7 +1,7 @@
 import { failWith, ok, type Problem, type Result } from '../errors.js';
 import { ID_PATTERN } from '../ids.js';
 import { findUncleanText } from '../text.js';
-import { MAX_QUESTIONS, MAX_SECTIONS } from './limits.js';
+import { MAX_QUESTIONS, MAX_SECTIONS, textLimitProblem } from './limits.js';
 import { migrateForm } from './migrate.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers, MAX_SECTION_TITLE } from './rules.js';
 import { isInputType, type Form } from './types.js';
@@ -191,6 +191,8 @@ function validateQuestion(q: Doc, id: string, names: Set<string>, add: Add): voi
   if (q['condition'] !== undefined && !validCondition(q['condition'])) add(id, 'condition', 'The condition is not well formed.');
   const limits = choiceLimitProblem(type, q['minChoices'], q['maxChoices'], Array.isArray(options) ? options.length : 0);
   if (limits !== undefined) add(id, 'choiceLimits', limits);
+  const chars = textLimitProblem(type, q['minLength'], q['maxLength']);
+  if (chars !== undefined) add(id, 'textLimits', chars);
 }
 
 function countOf(items: Doc, wanted: 'question' | 'container', root: unknown): number {
