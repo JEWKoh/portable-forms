@@ -7,7 +7,7 @@
 | Now | Part 1 waits for the first green db-tests job and a webkit e2e run |
 | Branch | part-1-start-to-end, PR #1 https://github.com/JEWKoh/portable-forms/pull/1 |
 | Next | Part 2 full editor (first review Part 1 on five axes) |
-| Verified | cdbe5f7 on Node 24: typecheck, lint, build, npm test (445 passed, 51 skipped), npm audit 0 vulnerabilities, both check scripts; Playwright chromium phone and desktop: 44 passed, 4 skipped (restart, no PF_TEST_POSTGRES_URL) |
+| Verified | 9fbef60 on Node 24: typecheck, lint, build, npm test (449 passed, 51 skipped), npm audit 0 vulnerabilities, both check scripts; Playwright chromium phone and desktop: 44 passed, 4 skipped (restart, no PF_TEST_POSTGRES_URL) |
 | Not run | PostgreSQL and MongoDB tests (51 skipped), webkit e2e, restart e2e, CI itself, Node 26, T-STO-008 on an iPhone |
 | Blocked by | none |
 
