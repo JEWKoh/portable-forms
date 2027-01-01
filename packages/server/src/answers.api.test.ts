@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Form, Version } from '@portable-forms/core';
+import type { Form } from '@portable-forms/core';
 import { call, createForm, formBody, ifMatch, makeApp, publish, question, type TestApp } from './testing/app.js';
 
 interface Problem {

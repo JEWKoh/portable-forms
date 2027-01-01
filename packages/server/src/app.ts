@@ -3,6 +3,7 @@ import { findUncleanText, type Store } from '@portable-forms/core';
 import type { ServerConfig } from './config.js';
 import { RequestLog } from './logging.js';
 import { HttpProblem, PROBLEMS, problemBody, toProblem, type ProblemCode } from './problem.js';
+import { registerAnswerRoutes } from './routes/answers.js';
 import { registerFormRoutes } from './routes/forms.js';
 
 export const BODY_LIMIT = 256 * 1024;
@@ -56,6 +57,7 @@ export function createApp(options: AppOptions): FastifyInstance {
 
   app.get('/api/health', () => ({ status: 'ok', step: options.step ?? 0 }));
   registerFormRoutes(app, { store, now });
+  registerAnswerRoutes(app, { store, now });
   void config;
   return app;
 }
