@@ -4,7 +4,7 @@ Scope: the whole branch `part-1-start-to-end` (core, server, web, e2e, documents
 
 ## What was run
 
-Locally on Node 24: typecheck, lint, build (server and device mode), all vitest tests, `npm audit --audit-level=high`, the two framework scripts. The e2e tests, PostgreSQL tests and MongoDB tests did not run here (no browsers, no databases). One e2e test without a browser (T-TEC-03) ran through Playwright and passed, which also proved that both web servers of `e2e/playwright.config.ts` start.
+Locally on Node 24: typecheck, lint, build (server and device mode), all vitest tests, `npm audit --audit-level=high`, the two check scripts. The e2e tests, PostgreSQL tests and MongoDB tests did not run here (no browsers, no databases). One e2e test without a browser (T-TEC-03) ran through Playwright and passed, which also proved that both web servers of `e2e/playwright.config.ts` start.
 
 ## Findings
 
@@ -24,7 +24,7 @@ Locally on Node 24: typecheck, lint, build (server and device mode), all vitest 
 
 - Optional: the server-mode build and the device-mode build both write to `packages/web/dist`, so the last build wins on a developer machine. The e2e config builds its own device copy into `e2e/.build/device` so it does not depend on the order.
 - Optional: the e2e package now depends on `pg`, only to empty the test database before the restart tests. Recorded in `DECISIONS.md` (D-20).
-- Fixed (Required): two lines of the documents matched text of the private framework word for word (a Gherkin step used 18 times and one sentence of `SECURITY.md`). Both were reworded and a search of all tracked files for sentences of 45 characters or more from the framework now finds only the supplied `LIFECYCLE.md`.
+- Fixed (Required): two lines of the documents matched the text of an outside source word for word (a Gherkin step used 18 times and one sentence of `SECURITY.md`). Both were reworded and a search of all tracked files for sentences of 45 characters or more from that source now finds only the supplied `LIFECYCLE.md`.
 
 ### Security
 

@@ -2,11 +2,9 @@
 
 Design a form once, store it as JSON, and use it on the web and on a phone.
 
-Status: Part 1 (start to end) is written. The seven Parts are listed in [SPEC.md](SPEC.md).
-
 ## Contents
 
-[About](#about) | [Features](#features) | [Preview](#preview) | [Tech stack](#tech-stack) | [Project structure](#project-structure) | [Getting started](#getting-started) | [Usage](#usage) | [Configuration](#configuration) | [Tests](#tests) | [Security](#security) | [Known limitations](#known-limitations) | [License](#license)
+[About](#about) | [Features](#features) | [Tech stack](#tech-stack) | [Project structure](#project-structure) | [Getting started](#getting-started) | [Usage](#usage) | [Configuration](#configuration) | [Tests](#tests) | [Security](#security) | [Known limitations](#known-limitations) | [License](#license)
 
 ## About
 
@@ -21,10 +19,6 @@ A person designs a form, publishes it and shares a link. Others fill it in on a 
 - Answers newest first, with the question and option labels. One answer can be deleted.
 - Two ways to run: a server with PostgreSQL or MongoDB, or on the device only, where forms and answers stay in the browser.
 - Phone layout (a list of rows, a tap opens the question) and wide layout (list and question side by side). Everything works with the keyboard.
-
-## Preview
-
-There are no screenshots yet. The on-device version is meant to open at <https://jewkoh.github.io/portable-forms/>. That address works after the first merge to `main`, when the workflow publishes it.
 
 ## Tech stack
 
