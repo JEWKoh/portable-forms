@@ -532,6 +532,27 @@ dd {
   }
 }
 
+/* The hidden attribute must win over display rules set by classes. */
+[hidden] {
+  display: none !important;
+}
+
+.fill-section {
+  margin: 1.25rem 0;
+}
+
+.fill-section > h2,
+.fill-section > h3 {
+  margin: 0 0 0.5rem;
+}
+
+.preview {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem;
+  margin: 0.75rem 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

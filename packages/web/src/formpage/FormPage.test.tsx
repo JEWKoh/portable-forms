@@ -86,16 +86,18 @@ describe('form page: one component from JSON alone (F-PRV-01)', () => {
     await choose(view, 'Did you enjoy it?', 'No');
     expect(headings()).toEqual(['Your day', 'Problems']);
     const order = [...view.querySelectorAll('h2, .field')].map((e) => (e.tagName === 'H2' ? `# ${e.textContent}` : e.querySelector('label, legend')?.textContent?.replace(/ \(required\)$/, '')));
-    expect(order).toEqual(['# Your day', 'Did you enjoy it?', '# Problems', 'What went wrong?', 'Email']);
+    // Sections are added at the end of the top container, so the question that stayed outside comes first.
+    expect(order).toEqual(['Email', '# Your day', 'Did you enjoy it?', '# Problems', 'What went wrong?']);
   });
 
   it('T-TYP-003: limits on the number of choices are said in words after Send', async () => {
     const { form, ids } = buildForm('Lunch order', [{ label: 'Days', type: 'checkboxes', options: ['Mon', 'Tue', 'Wed'] }]);
     const limited: Form = must(editQuestion(form, ids['Days'] ?? '', { minChoices: 2, maxChoices: 2 }));
     const view = await mount(<FormPage form={limited} onSubmit={() => ({ ok: true })} />);
+    await choose(view, 'Days', 'Mon');
     await click(getButton(view, 'Send'));
     expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at least 2.');
-    for (const day of ['Mon', 'Tue', 'Wed']) await choose(view, 'Days', day);
+    for (const day of ['Tue', 'Wed']) await choose(view, 'Days', day);
     await click(getButton(view, 'Send'));
     expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at most 2.');
   });

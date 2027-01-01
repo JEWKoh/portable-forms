@@ -1,4 +1,4 @@
-import type { Value } from './store';
+import type { Value } from '../formpage/store';
 
 const PREFIX = 'pf-draft';
 

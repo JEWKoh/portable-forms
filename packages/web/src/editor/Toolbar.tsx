@@ -12,6 +12,7 @@ export interface ToolbarProps {
   deleteButton: RefObject<HTMLButtonElement | null>;
   onPublish: () => void;
   onClose: () => void;
+  onPreview: () => void;
   onDelete: () => void;
 }
 
@@ -34,6 +35,9 @@ export function Toolbar(props: ToolbarProps): ReactNode {
           Close form
         </button>
       ) : null}
+      <button type="button" onClick={props.onPreview}>
+        Preview
+      </button>
       <a className="button" href={hrefFor({ name: 'answers', id: form.id })}>
         Answers
       </a>

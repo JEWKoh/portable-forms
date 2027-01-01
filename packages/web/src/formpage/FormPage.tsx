@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { getContainer, getQuestion, jsonSchemaFor, orderedQuestionIds, type Answers, type Form, type Version } from '@portable-forms/core';
+import { check } from './check';
+import { Field } from './Field';
+import { AnswerStore } from './store';
+import { idsToNames, namesToIds } from './values';
+
+export type SubmitResult = { ok: true } | { ok: false; message: string };
+
+export interface FormPageProps {
+  /** The JSON of a form, or the copy inside a version. */
+  form: Form;
+  /** The schema of the version. Made from the form when it is not given. */
+  answerSchema?: Version['answerSchema'];
+  /** First values by data name. */
+  initialValues?: Answers;
+  /** Nothing can be sent. The questions still work, so a person can try the conditions. */
+  readOnly?: boolean;
+  /** The title is the first heading of a page, and a second level heading inside a screen that has its own. */
+  titleAs?: 'h1' | 'h2';
+  /** Receives the checked answers by data name. */
+  onSubmit?: (answers: Answers) => Promise<SubmitResult> | SubmitResult;
+  /** Every value by data name after each change, hidden questions included. */
+  onValuesChange?: (values: Answers) => void;
+  /** Called on each draw of a field. The render counter test uses it. */
+  onFieldRender?: ((id: string) => void) | undefined;
+}
+
+const focusFirst = (id: string): void => document.querySelector<HTMLElement>(`[data-question="${id}"] input, [data-question="${id}"] textarea`)?.focus();
+
+/** The shown questions in reading order, each section with its title above the questions that are shown. A section with none shows nothing. */
+function Body(props: { form: Form; shown: readonly string[]; store: AnswerStore; onRender: ((id: string) => void) | undefined; level: 'h2' | 'h3' }): ReactNode {
+  const { form, store } = props;
+  const shown = new Set(props.shown);
+  const Heading = props.level;
+  const field = (id: string): ReactNode => {
+    const question = getQuestion(form, id);
+    return question ? <Field key={id} question={question} store={store} onRender={props.onRender} /> : null;
+  };
+  return (
+    <>
+      {(getContainer(form, form.root)?.children ?? []).map((id) => {
+        if (getQuestion(form, id)) return shown.has(id) ? field(id) : null;
+        const section = getContainer(form, id);
+        const inside = (section?.children ?? []).filter((c) => shown.has(c));
+        if (!section || inside.length === 0) return null;
+        if (section.title === undefined) return inside.map(field);
+        return (
+          <section key={id} className="fill-section" aria-label={section.title}>
+            <Heading>{section.title}</Heading>
+            {inside.map(field)}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * The form as a respondent sees it (D-28). It knows the JSON of the form and nothing else: no server, no editor, no storage.
+ * Each field reads its own value from the answer store, so a key press draws one field (D-17, NF-PERF-01).
+ */
+export function FormPage(props: FormPageProps): ReactNode {
+  const { form, readOnly = false, titleAs: Title = 'h1', onSubmit, onValuesChange, onFieldRender } = props;
+  // First values are read once, when the store is made. A new object of the same values must not empty the page.
+  const first = useRef(props.initialValues);
+  const store = useMemo(() => new AnswerStore(form, namesToIds(form, first.current ?? {})), [form]);
+  const shown = useSyncExternalStore(store.subscribeShown, store.getShown);
+  // The page draws again when a mistake appears or goes, so the summary follows.
+  useSyncExternalStore(store.subscribeErrors, store.getErrorCount);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string>();
+  const [attempted, setAttempted] = useState(false);
+  const [general, setGeneral] = useState<string[]>([]);
+  const [focusRound, setFocusRound] = useState(0);
+  const attemptedRef = useRef(false);
+  const busy = useRef(false);
+  const changeRef = useRef(onValuesChange);
+  changeRef.current = onValuesChange;
+  const version: Pick<Version, 'form' | 'answerSchema'> = useMemo(() => ({ form, answerSchema: props.answerSchema ?? jsonSchemaFor(form) }), [form, props.answerSchema]);
+
+  useEffect(() => {
+    store.onChange = (id) => {
+      changeRef.current?.(idsToNames(form, store.snapshot()));
+      if (!attemptedRef.current) return;
+      // A mistake of the changed question goes when its value is valid. Others stay. Hidden ones go.
+      const now = check(store, version);
+      const next = new Map(store.errorList());
+      const visible = new Set(store.getShown());
+      for (const key of [...next.keys()]) if (!visible.has(key)) next.delete(key);
+      const mine = now.errors.get(id);
+      if (mine === undefined) next.delete(id);
+      else next.set(id, mine);
+      store.setErrors(next);
+    };
+    return () => {
+      store.onChange = () => undefined;
+    };
+  }, [store, form, version]);
+
+  useEffect(() => {
+    if (focusRound === 0) return;
+    const failing = store.errorList().map(([id]) => id);
+    const id = orderedQuestionIds(form).find((q) => failing.includes(q));
+    if (id !== undefined) focusFirst(id);
+  }, [focusRound, store, form]);
+
+  const send = (event: FormEvent): void => {
+    event.preventDefault();
+    if (readOnly || busy.current) return;
+    attemptedRef.current = true;
+    setAttempted(true);
+    const checked = check(store, version);
+    store.setErrors(checked.errors);
+    setGeneral(checked.general);
+    if (checked.errors.size > 0 || checked.general.length > 0) {
+      setNotice(undefined);
+      setFocusRound((n) => n + 1);
+      return;
+    }
+    busy.current = true;
+    setSending(true);
+    setNotice(undefined);
+    void Promise.resolve(onSubmit?.(store.answersToSend()) ?? { ok: true as const })
+      .then((result) => {
+        if (!result.ok) setNotice(result.message);
+      })
+      .finally(() => {
+        busy.current = false;
+        setSending(false);
+      });
+  };
+
+  const mistakes = store.errorList();
+  const total = mistakes.length + general.length;
+  return (
+    <form className="page fill" onSubmit={send} noValidate>
+      <Title>{form.title}</Title>
+      {form.description ? <p className="lead">{form.description}</p> : null}
+      {attempted && total > 0 ? (
+        <div className="summary problem" role="alert">
+          <p>{`Please check ${total} ${total === 1 ? 'answer' : 'answers'} before sending.`}</p>
+          <ul>
+            {mistakes.map(([id]) => (
+              <li key={id}>
+                <button type="button" className="link" onClick={() => focusFirst(id)}>
+                  {getQuestion(form, id)?.label ?? ''}
+                </button>
+              </li>
+            ))}
+            {general.map((g) => (
+              <li key={g}>{g}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {orderedQuestionIds(form).length === 0 ? <p>This form has no questions.</p> : null}
+      <Body form={form} shown={shown} store={store} onRender={onFieldRender} level={Title === 'h1' ? 'h2' : 'h3'} />
+      {notice ? (
+        <p className="problem" role="alert">
+          {notice}
+        </p>
+      ) : null}
+      {readOnly ? (
+        <p className="muted">This is a preview. Nothing is sent.</p>
+      ) : (
+        <div className="actions">
+          <button type="submit" className="primary" disabled={sending}>
+            {sending ? 'Sending...' : 'Send'}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}

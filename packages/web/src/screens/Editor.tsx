@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { editForm, findProblems, orderedQuestionIds, type Form } from '@portable-forms/core';
 import { sentenceFor, type FormsBackend } from '../backend';
 import { Confirm, LoadError, Skeleton } from '../components';
+import { Preview } from '../editor/Preview';
 import { Messages } from '../editor/Messages';
 import { QuestionList } from '../editor/QuestionList';
 import { QuestionPanel } from '../editor/QuestionPanel';
@@ -34,6 +35,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
   const [titleError, setTitleError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const commands = useCommands(editor, formRef, addButton);
@@ -104,6 +106,7 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
         deleteButton={deleteButton}
         onPublish={() => void publishing.change('publish')}
         onClose={() => void publishing.change('close')}
+        onPreview={() => setPreviewing(true)}
         onDelete={() => setConfirmDelete(true)}
       />
 
@@ -123,7 +126,8 @@ function EditorOpen(props: { backend: FormsBackend; initial: Form; onReload: () 
 
       {form.status !== 'draft' ? <SharePanel form={form} device={backend.mode === 'device'} /> : null}
 
-      <div className="workspace" inert={busy}>
+      {previewing ? <Preview form={form} onBack={() => setPreviewing(false)} /> : null}
+      <div className="workspace" inert={busy} hidden={previewing}>
         <QuestionList
           form={form}
           order={order}
