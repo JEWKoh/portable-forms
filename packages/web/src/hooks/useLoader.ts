@@ -19,7 +19,7 @@ export function useLoader<T>(load: () => Promise<T>, deps: readonly unknown[]): 
     return () => {
       current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what the load depends on
+    // The caller lists what the load depends on.
   }, [round, ...deps]);
 
   const reload = useCallback(() => setRound((n) => n + 1), []);
