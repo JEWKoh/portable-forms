@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ADDRESS_MOST, ADDRESS_MOST_LINES, addressKindOf, DEFAULT_COUNTRY, DEFAULT_SLIDER, fixedMostOf, MAX_DECIMALS, MAX_STARS, MAX_UNIT, MIN_STARS, TEXT_CAPS, type Question, type QuestionLimits } from '@portable-forms/core';
 import { ChoiceLimits } from './ChoiceLimits';
 import { CountryField } from '../formpage/CountryField';
@@ -223,14 +223,13 @@ function Fields(props: { question: Question; onLimits: OnLimits }): ReactNode {
 }
 
 /** The closed section "Limits" of a question: characters, choices, the settings of a number or a rating. Open or closed is not saved with the form (F-LIM-01). */
-export function Limits(props: { question: Question; onLimits: OnLimits }): ReactNode {
-  const { question } = props;
-  const [open, setOpen] = useState(false);
+export function Limits(props: { question: Question; onLimits: OnLimits; open: boolean; onOpenChange: (open: boolean) => void }): ReactNode {
+  const { question, open } = props;
   const region = useId();
   if (!hasLimits(question)) return null;
   return (
     <div className="limits-section">
-      <button type="button" className="limits-toggle" aria-expanded={open} aria-controls={region} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="limits-toggle" aria-expanded={open} aria-controls={region} onClick={() => props.onOpenChange(!open)}>
         {isSet(question) ? 'Limits (set)' : 'Limits'}
       </button>
       <div id={region} hidden={!open}>

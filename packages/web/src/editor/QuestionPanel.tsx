@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, suggestControl, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
+import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, suggestControl, UNNAMED_QUESTION, unfinishedFields, type Condition, type Form, type InputType, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
 import { Limits } from './Limits';
+import { Mistake } from './Mistake';
 import { TextInput } from './TextInput';
 import { TypeDialog } from './TypeChange';
 
@@ -12,8 +13,12 @@ export interface PanelProps {
   order: string[];
   /** The panel cannot be reached, because a held question is being placed. */
   inert: boolean;
-  /** Publish was pressed and something here is not filled in. */
-  missing: boolean;
+  /** The fields of this question that were left, or that Publish or Back asked for, by the names of core (`label`, `option:<id>`, `options`). */
+  visited: ReadonlySet<string>;
+  /** A field was left. */
+  onLeave: (field: string) => void;
+  /** Back was pressed while something is not filled in or a limit is refused. */
+  onBlocked: () => void;
   onPatch: (patch: QuestionPatch, key?: string) => void;
   /** Sets limits. Returns the sentence when core refuses them. */
   onLimits: (limits: QuestionLimits, key: string) => string | undefined;
@@ -29,8 +34,13 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   const { form, question, order, onPatch } = props;
   const uid = useId();
   const options = question.options;
-  const noText = props.missing && question.label === UNNAMED_QUESTION;
-  const noOption = (label: string): boolean => props.missing && isUnnamedOption(label);
+  // What is missing comes from core. A field shows its mistake when it was left (or asked for), not while it is typed into.
+  const mistakes = new Map(unfinishedFields(question).map((f) => [f.field, f.message]));
+  const shownAt = (field: string): boolean => mistakes.has(field) && props.visited.has(field);
+  const noText = shownAt('label');
+  const few = shownAt('options');
+  const panel = useRef<HTMLElement>(null);
+  const [limitsOpen, setLimitsOpen] = useState(false);
   // "Untitled question" and "Option 1" are shown as placeholders, but not while somebody types exactly that text.
   const [typed, setTyped] = useState<Record<string, string>>({});
   const shown = (id: string, label: string, unnamed: boolean): string => (unnamed && typed[id]?.trim() !== label ? '' : label);
@@ -52,9 +62,19 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   }, [changing]);
 
   return (
-    <section className="panel" aria-label="Question details" inert={props.inert}>
+    <section className="panel" aria-label="Question details" inert={props.inert} ref={panel}>
       <div inert={changing}>
-        <button type="button" className="back" onClick={props.onBack}>
+        <button
+          type="button"
+          className="back"
+          onClick={() => {
+            // A refused limit keeps its field with aria-invalid. The draft may be unfinished, but the person is not let out of it unseen.
+            const refused = panel.current?.querySelector('.limit [aria-invalid="true"]') != null;
+            if (mistakes.size === 0 && !refused) return props.onBack();
+            if (refused) setLimitsOpen(true);
+            props.onBlocked();
+          }}
+        >
           Back to the list
         </button>
         <h2>
@@ -69,17 +89,14 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           invalid={noText}
           describedBy={noText ? 'question-missing' : undefined}
           maxLength={200}
+          onBlur={() => props.onLeave('label')}
           onText={(text) => {
             setTyped((before) => ({ ...before, [question.id]: text }));
             onPatch({ label: text.trim() === '' ? UNNAMED_QUESTION : text }, `label:${question.id}`);
           }}
         />
 
-        {noText ? (
-          <p className="error missing" id="question-missing">
-            Give this question a text before you publish.
-          </p>
-        ) : null}
+        <Mistake id="question-missing" message={mistakes.get('label')} shown={noText} />
 
         <label htmlFor={`${uid}-help`}>Help text (optional)</label>
         <TextInput id={`${uid}-help`} value={question.help ?? ''} maxLength={500} onText={(text) => onPatch({ help: text }, `help:${question.id}`)} />
@@ -111,8 +128,9 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                   value={shown(option.id, option.label, isUnnamedOption(option.label))}
                   placeholder={isUnnamedOption(option.label) ? option.label : `Option ${i + 1}`}
                   maxLength={200}
-                  invalid={noOption(option.label)}
-                  describedBy={noOption(option.label) ? `${uid}-m-${option.id}` : undefined}
+                  invalid={shownAt(`option:${option.id}`)}
+                  describedBy={shownAt(`option:${option.id}`) ? `${uid}-m-${option.id}` : undefined}
+                  onBlur={() => props.onLeave(`option:${option.id}`)}
                   onText={(text) => {
                     setTyped((before) => ({ ...before, [option.id]: text }));
                     setOptions(
@@ -124,19 +142,11 @@ export function QuestionPanel(props: PanelProps): ReactNode {
                 <button type="button" aria-label={`Remove option ${i + 1}`} disabled={options.length <= MIN_OPTIONS} onClick={() => setOptions(options.filter((o) => o.id !== option.id).map((o) => ({ id: o.id, label: o.label })))}>
                   Remove
                 </button>
-                {noOption(option.label) ? (
-                  <p className="error missing" id={`${uid}-m-${option.id}`}>
-                    {options.length > MIN_OPTIONS ? 'Fill in this option or remove it.' : `Fill in this option. At least ${MIN_OPTIONS} are needed.`}
-                  </p>
-                ) : null}
+                <Mistake id={`${uid}-m-${option.id}`} message={mistakes.get(`option:${option.id}`)} shown={shownAt(`option:${option.id}`)} />
               </div>
             ))}
-            {props.missing && options.length < MIN_OPTIONS ? (
-              <p className="error missing" id={`${uid}-few`}>
-                {`Add at least ${MIN_OPTIONS} options.`}
-              </p>
-            ) : null}
-            <button type="button" id="add-option" aria-describedby={props.missing && options.length < MIN_OPTIONS ? `${uid}-few` : undefined} onClick={() => setOptions([...options.map((o) => ({ id: o.id, label: o.label })), { label: `Option ${options.length + 1}` }])}>
+            <Mistake id={`${uid}-few`} message={mistakes.get('options')} shown={few} />
+            <button type="button" id="add-option" aria-describedby={few ? `${uid}-few` : undefined} onClick={() => setOptions([...options.map((o) => ({ id: o.id, label: o.label })), { label: `Option ${options.length + 1}` }])}>
               Add option
             </button>
           </fieldset>
@@ -157,7 +167,7 @@ export function QuestionPanel(props: PanelProps): ReactNode {
           </p>
         ) : null}
 
-        <Limits question={question} onLimits={props.onLimits} />
+        <Limits question={question} onLimits={props.onLimits} open={limitsOpen} onOpenChange={setLimitsOpen} />
 
         <ConditionEditor form={form} question={question} order={order} onChange={(condition: Condition | null) => onPatch({ condition })} />
 

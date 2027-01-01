@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from "react";
 
 /**
  * A text field that keeps exactly what was typed, even when the saved value is the trimmed form of it.
@@ -31,7 +31,10 @@ export function TextInput(props: {
       placeholder={props.placeholder}
       aria-invalid={props.invalid ? true : undefined}
       aria-describedby={props.describedBy}
-      onBlur={props.onBlur}
+      onBlur={(e) => {
+        // The window lost the focus: the field still has it, and nobody has left it.
+        if (document.activeElement !== e.currentTarget) props.onBlur?.();
+      }}
       onChange={(e) => {
         setDraft(e.target.value);
         props.onText(e.target.value);

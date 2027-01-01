@@ -45,6 +45,9 @@ describe('the open question marks a field when it is left (F-QST-09)', () => {
 
   it('T-QST-022: leaving an empty option marks that option only, with the sentence for two options', async () => {
     const { view } = await withNewChoice();
+    // The question text is right, so leaving it marks nothing. Option 2 must have the focus before it can be left.
+    await typeInto(field(view, 'Question'), 'Will you come?');
+    act(() => field(view, 'Option 2').focus());
     await leave(field(view, 'Option 2'));
     expect(alerts(view)).toBe('Fill in this option. At least 2 are needed.');
     expect(invalid(view)).toEqual([field(view, 'Option 2')]);

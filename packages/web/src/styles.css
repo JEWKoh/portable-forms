@@ -269,12 +269,34 @@ fieldset {
   margin-bottom: 0.25rem;
 }
 
-.option .missing {
+.option .slot {
   grid-column: 1 / -1;
 }
 
-.row .missing {
-  margin: 0 0 0.25rem 0.75rem;
+/* The place of a mistake. The block is there while the field is a mistake and is as high as the sentence (hidden copy),
+   so the sentence, put over it when the field is left, moves nothing and a press on the next control still hits it. */
+.slot {
+  position: relative;
+  margin: 0.25rem 0 0;
+}
+
+.slot::before {
+  content: attr(data-ghost);
+  visibility: hidden;
+  display: block;
+  font-weight: 600;
+}
+
+.slot > .missing {
+  margin: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.row .slot {
+  margin: 0.25rem 0 0.25rem 0.75rem;
 }
 
 .field .help {

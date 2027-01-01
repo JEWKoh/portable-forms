@@ -25,8 +25,8 @@ export interface TreeProps extends TreeHandlers {
   mode: MoveMode | undefined;
   sections: Sections;
   neighbours: ReadonlyMap<string, Neighbours>;
-  /** What is not filled in, by question, after Publish was pressed. */
-  missing: ReadonlyMap<string, string>;
+  /** What is not filled in, by question: the sentence, and whether it shows yet. The open question keeps the place for it. */
+  missing: ReadonlyMap<string, { message: string; shown: boolean }>;
 }
 
 /**
