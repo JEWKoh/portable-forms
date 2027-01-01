@@ -8,6 +8,7 @@ interface Extra {
   version?: number;
   restoredFrom?: string;
   summary?: string[];
+  before?: Form;
 }
 
 /**
@@ -79,7 +80,7 @@ export function registerHistoryRoutes(app: FastifyInstance, context: Context): v
     const done = await store.replace('forms', id, revision, { ...next, revision: revision + 1, updatedAt: now().toISOString() });
     if (!done.ok) throw new HttpProblem(done.reason === 'conflict' ? 'E_CONFLICT' : 'E_NOT_FOUND', 'The form was saved by someone else since you opened it.');
     const stored = readForm(done.record);
-    await keepHistory(context, request, stored, 'restore', { restoredFrom: entryId });
+    await keepHistory(context, request, stored, 'restore', { restoredFrom: entryId, before: current });
     return reply.code(200).header('etag', `"${stored.revision}"`).send(stored);
   });
 }

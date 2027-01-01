@@ -142,7 +142,7 @@ describe('history API on the memory store', () => {
     expect(restore.status).toBe(404);
   });
 
-  it('T-HIS-004: a form made with Part 1 (format 1, no history) opens and has an empty history, the first save adds the first entry', async () => {
+  it('T-HIS-004: a form made with Part 1 (format 1, no history) opens and has an empty history, the first save adds its earlier state and the first entry', async () => {
     const t = await clocked();
     await t.store.create('forms', { id: FORM, doc: { ...formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]), revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
     const read = await call(t.app, 'GET', `/api/forms/${FORM}`);
@@ -152,7 +152,7 @@ describe('history API on the memory store', () => {
     expect(empty.status).toBe(200);
     expect(empty.as<Page<Summary>>()).toEqual({ items: [], nextCursor: null });
     await save(t, read.as<Form>(), { title: 'Renamed' });
-    expect((await history(t)).items.map((e) => e.kind)).toEqual(['edit']);
+    expect((await history(t)).items.map((e) => e.kind)).toEqual(['edit', 'edit']);
   });
 
   it('T-HIS-011: the first save of a form made before Part 2 keeps its earlier state as the first entry, and the words name only the change', async () => {

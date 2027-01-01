@@ -50,7 +50,7 @@ export async function restoreOlder(page: Page): Promise<void> {
   // Cancel changes nothing, Restore asks first.
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   const confirm = page.getByRole('group', { name: 'Please confirm' });
-  await expect(confirm).toContainText('This replaces the draft. Published versions and answers stay. You can go back from the history.');
+  await expect(confirm).toContainText('This replaces the draft, including its closing date and answer limit. Published versions and answers stay. You can go back from the history.');
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toHaveCount(0);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();

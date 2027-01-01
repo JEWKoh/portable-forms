@@ -171,7 +171,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
   }
 
   /** Keeps the state of a form after its write has stood (F-HIS-01). A failure is not the designer's, so the save stands (R5). */
-  async function keepHistory(form: Form, kind: HistoryKind, extra: { version?: number; restoredFrom?: string; summary?: string[] } = {}): Promise<void> {
+  async function keepHistory(form: Form, kind: HistoryKind, extra: { version?: number; restoredFrom?: string; summary?: string[]; before?: Form } = {}): Promise<void> {
     try {
       await recordHistory(store, form.id, form, kind, { now: stamp(), ids: newId, ...extra });
     } catch {
@@ -218,7 +218,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
       throw conflict('The form was saved from another place since you opened it.');
     }
     const stored = readForm(done.record);
-    if (changed.version) await keepHistory(stored, 'publish', { version: changed.version.version });
+    if (changed.version) await keepHistory(stored, 'publish', { version: changed.version.version, before: form });
     return stored;
   }
 
@@ -274,7 +274,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const done = await store.replace('forms', sent.id, revision, withRevision(next, revision + 1, stamp()));
         if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
         const saved = readForm(done.record);
-        await keepHistory(saved, 'edit');
+        await keepHistory(saved, 'edit', { before: stored });
         return saved;
       }),
 
@@ -333,7 +333,7 @@ export function createDeviceBackend(store: Store, now: () => Date = () => new Da
         const done = await store.replace('forms', formId, revision, withRevision(next, revision + 1, stamp()));
         if (!done.ok) throw done.reason === 'conflict' ? conflict('The form was saved from another place since you opened it.') : new BackendError('E_NOT_FOUND', 'There is no such form.');
         const stored = readForm(done.record);
-        await keepHistory(stored, 'restore', { restoredFrom: entryId });
+        await keepHistory(stored, 'restore', { restoredFrom: entryId, before: current });
         return stored;
       }),
 

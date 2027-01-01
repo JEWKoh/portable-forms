@@ -97,7 +97,8 @@ Feature: History and restore
     Given a stored form made before the history existed
     When the designer opens the history
     Then the screen says "No changes are kept yet."
-    And the first save adds the first entry
+    And the first save adds two entries: the stored state as it was, and the change
+    And the words of the change name only what changed
 
   @F-HIS-04
   Scenario: More entries than one page

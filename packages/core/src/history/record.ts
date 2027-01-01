@@ -2,6 +2,7 @@ import type { IdFn } from '../editor/commands.js';
 import type { Form } from '../format/types.js';
 import type { Store, StoredRecord } from '../store/types.js';
 import { nextEntry, type NextEntry } from './entry.js';
+import { snapshotOf } from './snapshot.js';
 import { entriesToDelete } from './retention.js';
 import type { HistoryEntry, HistoryKind } from './types.js';
 
@@ -12,6 +13,11 @@ export interface RecordOptions {
   version?: number;
   restoredFrom?: string;
   summary?: string[];
+  /**
+   * The form as stored before this write. When the form has no history yet (it was made before Part 2) this state is kept
+   * as the first entry, so the write can be undone and its words name only the change.
+   */
+  before?: Form;
 }
 
 const PAGE = 1000;
@@ -43,6 +49,12 @@ async function prune(store: Store, formId: string): Promise<void> {
   for (const id of entriesToDelete(entries)) await store.delete('history', id);
 }
 
+/** The entry for a form that had no history: its stored state, closed, dated by its last save. */
+function baseline(before: Form, formId: string, now: string, ids: IdFn): HistoryEntry {
+  const at = before.updatedAt ?? before.createdAt ?? now;
+  return { id: ids(), formId, kind: 'edit', startedAt: at, at, summary: ['State before the history began'], closed: true, form: snapshotOf(before) };
+}
+
 /**
  * Keeps the state of a form after a write (F-HIS-01): the one function both backends call (D-25).
  * Replaces the open edit entry or makes a new one, closes what must be closed, then removes entries beyond the retention.
@@ -51,9 +63,15 @@ async function prune(store: Store, formId: string): Promise<void> {
 export async function recordHistory(store: Store, formId: string, form: Form, kind: HistoryKind, options: RecordOptions): Promise<HistoryEntry> {
   const newest = await store.list('history', { limit: 2, formId });
   const [latest, before] = newest.items;
-  const input = { latest: latest?.doc as HistoryEntry | undefined, previous: before?.doc as HistoryEntry | undefined, form, now: options.now, kind, ids: options.ids };
+  let first: HistoryEntry | undefined;
+  if (!latest && options.before) {
+    first = baseline(options.before, formId, options.now, options.ids);
+    await store.create('history', { id: first.id, formId, doc: first });
+  }
+  const input = { latest: (first ?? latest?.doc) as HistoryEntry | undefined, previous: before?.doc as HistoryEntry | undefined, form, now: options.now, kind, ids: options.ids };
   const next = nextEntry({ ...input, ...(options.version !== undefined && { version: options.version }), ...(options.restoredFrom !== undefined && { restoredFrom: options.restoredFrom }), ...(options.summary !== undefined && { summary: options.summary }) });
   const entry = await write(store, formId, latest, next, options.ids);
-  await prune(store, formId);
+  // A replaced entry changes no count, so only a new entry can push the history over the retention.
+  if (next.action === 'create' || entry.id !== next.entry.id || first) await prune(store, formId);
   return entry;
 }

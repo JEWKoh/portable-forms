@@ -119,7 +119,7 @@ export function registerFormRoutes(app: FastifyInstance, context: Context): void
     const done = await store.replace('forms', id, revision, docOf(next, revision + 1, now().toISOString()));
     if (!done.ok) throw new HttpProblem(done.reason === 'conflict' ? 'E_CONFLICT' : 'E_NOT_FOUND', 'The form was saved by someone else since you opened it.');
     const saved = readForm(done.record);
-    await keepHistory(context, request, saved, 'edit');
+    await keepHistory(context, request, saved, 'edit', { before: stored });
     return send(reply, 200, saved);
   });
 
@@ -155,7 +155,7 @@ export function registerFormRoutes(app: FastifyInstance, context: Context): void
       throw new HttpProblem('E_CONFLICT', 'The form was saved by someone else since you opened it.');
     }
     const live = readForm(done.record);
-    await keepHistory(context, request, live, 'publish', { version: version.version });
+    await keepHistory(context, request, live, 'publish', { version: version.version, before: form });
     return send(reply, 200, live);
   });
 

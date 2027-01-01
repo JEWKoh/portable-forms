@@ -463,14 +463,14 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect(items.filter((e) => e.kind !== 'publish')).toHaveLength(50);
   });
 
-  it('T-HIS-004: a form made with Part 1 (format 1, no history) opens with an empty history, the first save adds the first entry', async () => {
+  it('T-HIS-004: a form made with Part 1 (format 1, no history) opens with an empty history, the first save adds its earlier state and the first entry', async () => {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
     const read = await backend.getForm(form.id);
     expect(read.formatVersion).toBe(2);
     expect(await backend.listHistory(form.id)).toEqual({ items: [], nextCursor: null });
     await backend.saveForm({ ...read, title: 'Renamed' }, read.revision);
-    expect(await kinds(form.id)).toEqual(['edit']);
+    expect(await kinds(form.id)).toEqual(['edit', 'edit']);
   });
 
   it('T-HIS-011: the first save of a form made before Part 2 keeps its earlier state as the first entry, and the words name only the change', async () => {

@@ -8,7 +8,7 @@ import { hrefFor } from '../route';
 import { Compare } from './Compare';
 import { when } from './History';
 
-const WARNING = 'This replaces the draft. Published versions and answers stay. You can go back from the history.';
+const WARNING = 'This replaces the draft, including its closing date and answer limit. Published versions and answers stay. You can go back from the history.';
 
 /** Loads the entry and the form as it is now, and keeps them together. */
 export function HistoryEntryPage(props: { backend: FormsBackend; formId: string; entryId: string }): ReactNode {
