@@ -98,7 +98,7 @@ npm run build && npm run e2e
 
 ## Security
 
-There is no login. The server listens on this computer only and refuses requests with a foreign Host or Origin. Pages are served with a strict content security policy. Answers are checked for shape and characters before they reach the database. Details and the list of threats are in [SECURITY.md](SECURITY.md).
+There is no login. The server listens on this computer only and refuses requests with a foreign Host or Origin. Pages carry a strict content security policy, as a header from the server and as a meta tag in the on-device build. Answers are checked for shape and characters before they reach the database. Details and the list of threats are in [SECURITY.md](SECURITY.md).
 
 ## Known limitations
 

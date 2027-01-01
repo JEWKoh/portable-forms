@@ -23,7 +23,7 @@ Forms (not secret, but the designer's work) and answers (may hold personal data 
 |---|---|---|
 | Another website or a DNS rebinding page talks to the local server | Host and Origin must match the listening address or the allow-list, else E_HOST_FORBIDDEN (D-14) | NF-SEC-01 |
 | The server is exposed to a network by accident | Loopback by default. A network address needs `PF_ALLOW_NETWORK=1` and prints a warning | NF-SEC-06 |
-| Script injection through a label or an answer | React escapes text. No `dangerouslySetInnerHTML`. CSP: `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, no inline script, no eval | NF-SEC-02 |
+| Script injection through a label or an answer | React escapes text. No `dangerouslySetInnerHTML`. CSP: `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, no inline script, no eval. The server sends it as a header. The on-device build on GitHub Pages carries the same policy in a meta tag, without `frame-ancestors`, which a meta tag ignores | NF-SEC-02 |
 | Injection into the database | Only parameterised statements in PostgreSQL. Documents are stored as JSON values. Mongo filters are built from ids checked as strings, never from request objects | NF-SEC-03 |
 | A value of the wrong shape (an object instead of text) causes a server error | Shape check against the version's schema before any store call (D-16) | NF-SEC-03 |
 | NUL or lone surrogate characters, which PostgreSQL refuses in JSON | Refused with E_BAD_REQUEST before the database | NF-SEC-03 |

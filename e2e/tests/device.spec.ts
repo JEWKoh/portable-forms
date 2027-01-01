@@ -7,6 +7,7 @@ test.use({ baseURL: DEVICE_URL });
 
 test('T-STO-002: on a device, create, publish, fill and read answers with the same screens', async ({ page }) => {
   await page.goto('/#/');
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
   await expect(page.getByText('Forms and answers are kept in this browser on this device.')).toBeVisible();
   await expectNoAxeViolations(page);
 
