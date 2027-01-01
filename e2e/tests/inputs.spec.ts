@@ -212,11 +212,11 @@ test('T-LIM-009: the visible counter changes at once and the spoken one follows 
   await expectNoAxeViolations(page);
 });
 
-test('T-ADD-004: the Add question list with twelve rows passes axe and every row is 44 px high', async ({ page }) => {
+test('T-ADD-004: the Add question list with nineteen rows passes axe and every row is 44 px high', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   const group = page.getByRole('group', { name: 'Kinds of question' });
-  await expect(group.locator('li')).toHaveCount(12);
+  await expect(group.locator('li')).toHaveCount(19);
   for (const svg of await group.locator('svg[aria-hidden="true"]').all()) await expect(svg).toBeVisible();
   await expectTargets44(group.getByRole('button'));
   await expectNoAxeViolations(page);

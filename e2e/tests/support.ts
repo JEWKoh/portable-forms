@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export type Kind = 'Short text' | 'Message box' | 'Email' | 'Single choice' | 'Multiple choice' | 'Phone number' | 'Web address' | 'Number' | 'Yes or no' | 'Dropdown' | 'Star rating' | 'I agree';
+export type Kind = 'Short text' | 'Message box' | 'Email' | 'Single choice' | 'Multiple choice' | 'Phone number' | 'Web address' | 'Number' | 'Yes or no' | 'Dropdown' | 'Star rating' | 'I agree' | 'Slider' | 'Range slider' | 'Date' | 'Date range' | 'Time' | 'Date and time' | 'Ranking';
 
 /** A title that no other test uses, so tests share one server without meeting each other's forms. */
 export function unique(name: string): string {
@@ -39,7 +39,8 @@ export interface QuestionOptions {
 
 /** The row of a kind in the Add question menu. Its name is the kind name followed by its help line. */
 export function kindButton(page: Page, kind: Kind): Locator {
-  return page.getByRole('button', { name: new RegExp(`^${kind}(\\s|$)`) });
+  // The name is matched whole, because "Date" starts "Date range" and "Date and time" too.
+  return page.locator('button.kind-row').filter({ has: page.locator('.kind-name').getByText(kind, { exact: true }) });
 }
 
 /** Adds a question at the end, gives it a label, and leaves the list showing. */

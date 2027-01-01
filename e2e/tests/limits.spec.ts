@@ -16,12 +16,12 @@ const WORDS = [
   ['I agree', 'A box to tick, such as for the terms'],
 ] as const;
 
-test('T-ADD-003: the Add question list shows twelve rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
+test('T-ADD-003: the Add question list shows nineteen rows with picture, name and help, passes axe, and each row is 44 px high', async ({ page }) => {
   await createForm(page, unique('Lunch order'));
   await page.getByRole('button', { name: 'Add question' }).click();
   const group = page.getByRole('group', { name: 'Kinds of question' });
   await expect(group).toBeVisible();
-  await expect(group.locator('li')).toHaveCount(12);
+  await expect(group.locator('li')).toHaveCount(19);
   for (const [name, help] of WORDS) {
     const row = group.locator('li', { hasText: help });
     await expect(row.getByRole('button', { name: `${name} ${help}`, exact: true })).toBeVisible();
