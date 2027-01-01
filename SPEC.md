@@ -202,7 +202,7 @@ Also in this Part, unchanged from the earlier plan:
 Tests:
 
 - F-TST-01: Every layout gives the same response for the same answers.
-- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured on a slow phone or with a throttled CPU, with the longest allowed form, and written down.
+- F-TST-02: 100 questions in all layouts. The time until the first question can be used is measured on a slow phone, with the longest allowed form, and written down.
 - F-TST-03: The attack tests and axe run on every layout.
 - F-TST-04: A test with a real click shows that a mistake appearing does not move a button between press and release (as D-53 for the editor).
 
