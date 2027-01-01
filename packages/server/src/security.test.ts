@@ -16,7 +16,7 @@ const id = (n: number): string => `answer-${String(n).padStart(8, '0')}`;
 describe('Host and Origin check', () => {
   it('T-SEC-001: a foreign Host gets 403 E_HOST_FORBIDDEN on every kind of route', async () => {
     const { app } = await makeApp();
-    for (const host of ['evil.example', 'evil.example:3000', 'localhost.evil.example', '127.0.0.1.evil.example', '192.168.1.5', 'user@localhost', '']) {
+    for (const host of ['evil.example', 'evil.example:3000', 'localhost.evil.example', '127.0.0.1.evil.example', '192.168.1.5', 'user@localhost', 'local host', 'localhost/evil']) {
       for (const [method, url] of [['GET', '/api/health'], ['GET', '/api/forms'], ['GET', '/'], ['GET', '/api/public/forms/form-aaaa-0001']] as const) {
         const r = await call(app, method, url, { headers: { host } });
         expect(r.status, `${host} ${url}`).toBe(403);

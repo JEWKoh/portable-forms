@@ -1,6 +1,8 @@
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { findUncleanText, type Store } from '@portable-forms/core';
 import type { ServerConfig } from './config.js';
+import { registerFiles, type StaticFiles } from './files.js';
+import { registerHeaders, registerHostCheck, registerRateLimit } from './guards.js';
 import { RequestLog } from './logging.js';
 import { HttpProblem, PROBLEMS, problemBody, toProblem, type ProblemCode } from './problem.js';
 import { registerAnswerRoutes } from './routes/answers.js';
@@ -14,6 +16,8 @@ export interface AppOptions {
   /** The database step, shown by the health route. */
   step?: number;
   now?: () => Date;
+  /** The built web files. Without them only the API answers. */
+  files?: StaticFiles;
   /** Where log lines go. Default: standard output. */
   logStream?: { write(line: string): void };
 }
@@ -34,6 +38,13 @@ export function createApp(options: AppOptions): FastifyInstance {
     logController: new RequestLog(),
     bodyLimit: BODY_LIMIT,
   });
+
+  // Only JSON is read. Fastify also reads text/plain by default.
+  app.removeContentTypeParser('text/plain');
+
+  registerHostCheck(app, config);
+  registerHeaders(app);
+  registerRateLimit(app, config, now);
 
   app.setErrorHandler((error, request, reply) => {
     const problem = error instanceof HttpProblem || !('statusCode' in (error as object)) ? toProblem(error) : new HttpProblem(codeOfFastifyError(error as FastifyError), PROBLEMS[codeOfFastifyError(error as FastifyError)].title);
@@ -58,6 +69,6 @@ export function createApp(options: AppOptions): FastifyInstance {
   app.get('/api/health', () => ({ status: 'ok', step: options.step ?? 0 }));
   registerFormRoutes(app, { store, now });
   registerAnswerRoutes(app, { store, now });
-  void config;
+  if (options.files) registerFiles(app, options.files);
   return app;
 }
