@@ -120,7 +120,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-FRM-006 | F-FRM-04 | API | valid draft | publish twice with a change between | versions 1 and 2, version 1 unchanged |
 | T-FRM-007 | F-FRM-04 | API | draft with a broken condition | publish | E_VALIDATION listing the question |
 | T-FRM-008 | F-FRM-05 | API | published, and draft | close each | closed, E_FORM_NOT_PUBLISHED |
-| T-FRM-009 | F-FRM-06 | API | form with versions and answers | delete | all gone, second delete E_NOT_FOUND |
+| T-FRM-009 | F-FRM-06 | API | form with versions and answers | delete | all gone, a delete repeated after a stop halfway removes the rest, a delete with nothing left E_NOT_FOUND |
 | T-FRM-010 | F-FRM-04 | unit | question published once | label changes, publish again | data name is the same |
 | T-QST-001 | F-QST-01 | unit | empty form | add each of the five types | each added with a data name, and a sixth type is refused |
 | T-QST-002 | F-QST-02 | unit | a question | change label, help, required, options | stored, ids of options stay |

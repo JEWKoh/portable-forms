@@ -94,7 +94,7 @@ paths:
     put:
       tags: [forms]
       operationId: replaceForm
-      summary: Replace the working copy when the revision matches. The data name of a question of the published version cannot change (E_VALIDATION).
+      summary: Replace the working copy when the revision matches. The data name of a question of any published version cannot change, also after the question was removed and added again (E_VALIDATION).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -113,9 +113,9 @@ paths:
     delete:
       tags: [forms]
       operationId: deleteForm
-      summary: Delete a form with its versions and answers
+      summary: Delete a form with its versions and answers. Repeating a delete that stopped halfway removes what is left.
       responses:
-        '204': { description: Deleted. }
+        '204': { description: Deleted, or the rest of an earlier delete was removed. }
         default: { $ref: '#/components/responses/Problem' }
   /api/forms/{formId}/publish:
     parameters:
