@@ -4,16 +4,16 @@
 |---|---|
 | Updated | 2027-01-01 |
 | Done | Part 2 batches 2.1 to 2.6: sections, move, type change, history, import and export, CSV, QR code, closing date, answer limit, Add question list, Single and Multiple choice names, limits per question (D-37 to D-41). CI run 53142343026 was green for the commits up to 7491a95 only |
-| Now | Waits for the CI run of the new commits (batch 2.6) on pull request 2. The new and changed e2e specs (T-LAY-003, T-FOC-003, T-A11Y-002 and limits.spec.ts) were edited after run 53142343026 and have not run in a browser. Then the pull request can be merged |
-| Branch | part-2-full-editor |
+| Now | Waits for CI on the pull request of the finger drag fix (F-MOV-04 R5 to R7, T-MOV-004, new T-MOV-011). Batch 2.6 specs (T-LAY-003, T-FOC-003, T-A11Y-002, limits.spec.ts) also wait for a browser run |
+| Branch | fix-finger-drag (from main cba8386) |
 | Next | Part 3: all other inputs (and more rows in the type change table) |
 | Verified | Typecheck, lint, both builds, 1074 tests passed and 60 skipped (the 60 are PostgreSQL and MongoDB tests, run by CI), both check scripts at b630d85. Later commits change documents only |
-| Not run | T-LAY-003, T-FOC-003, T-A11Y-002 in their edited form and the new Playwright specs of batch 2.6 (no browser here), CI after 7491a95, drag with a finger, QR code with a camera, the iPhone check |
+| Not run | T-MOV-011 (Chromium only), finger drag in WebKit (Playwright cannot send a moving touch there), edited batch 2.6 e2e specs, QR code with a camera, the iPhone check (no browser here) |
 | Blocked by | none |
 
 ## Open findings
 
-- Optional: drag with a finger (hold of 400 ms) has a jsdom test only. The Move and Up and Down buttons do the same
+- Optional: drag with a finger has a jsdom test and a Chromium e2e test (T-MOV-011). WebKit is not covered, because Playwright cannot send a moving touch there. The Move and Up and Down buttons do the same
 - Optional: "Show more" of the history and the web half of T-PERF-002 (redraws with sections) have no test in a browser or at scale
 - Optional: the CSV is built in browser memory from all pages of answers. Only the limit of 10,000 answers bounds it
 - Optional: two publishes at the same revision can overwrite `publishedAt` of the version (`previous-review.md`)

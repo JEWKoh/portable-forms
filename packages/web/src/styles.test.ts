@@ -44,7 +44,9 @@ describe('moving and focus rules (F-MOV-03, F-MOV-04, F-A11Y-01)', () => {
     expect(rule('.place-button')).toMatch(/width:\s*100%/);
   });
 
-  it('T-MOV-004: the drag handle is 44 px high and keeps the finger from scrolling', () => {
+  it('T-MOV-004: the drag handle is 44 px wide and high and keeps the finger from scrolling', () => {
+    expect(rule('.row-drag')).toMatch(/width:\s*44px/);
+    expect(css).toMatch(/\.row-line,\s*\.section-head\s*\{[^}]*-webkit-user-select:\s*none/);
     expect(rule('.row-drag')).toMatch(/min-height:\s*44px/);
     expect(rule('.row-drag')).toMatch(/touch-action:\s*none/);
   });

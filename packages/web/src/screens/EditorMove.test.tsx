@@ -197,17 +197,17 @@ describe('drag and drop (F-MOV-04)', () => {
     expect(view.querySelector('.moved')).toBeNull();
   });
 
-  it('T-MOV-004: on a touch screen the row must be held for a moment before it lifts, and moving first means scrolling', async () => {
+  it('T-MOV-004: with a finger the row lifts when the handle is pulled at once, and also when it is held still', async () => {
     vi.useFakeTimers();
     const { form } = middle();
     const { view } = await openEditor(form);
     await pointer(handleOf(view, 'D'), 'pointerdown', { pointerType: 'touch', x: 10, y: 10 });
     await pointer(document, 'pointermove', { pointerType: 'touch', x: 10, y: 60 });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(600);
-    });
-    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(true);
+    expect(document.querySelector('.drag-tag')?.textContent).toBe('D');
     await pointer(document, 'pointerup', { pointerType: 'touch', x: 10, y: 60 });
+    expect(view.querySelector('.list-side')?.classList.contains('shrunk')).toBe(false);
+    expect(document.querySelector('.drag-tag')).toBeNull();
     await pointer(handleOf(view, 'D'), 'pointerdown', { pointerType: 'touch', x: 10, y: 10 });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);

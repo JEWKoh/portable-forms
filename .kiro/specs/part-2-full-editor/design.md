@@ -298,13 +298,14 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-MOV-001 | F-MOV-01 | core | Move changes only two lists, refuses a place inside itself, a section only goes to the root |
 | T-MOV-002 | F-MOV-02 | core | `possiblePlaces` equals the set that `moveItem` accepts, for generated forms |
 | T-MOV-003 | F-MOV-03 | web | Pick up lights the places, Enter places, Escape cancels, focus stays on the row |
-| T-MOV-004 | F-MOV-04 | web | Drag and drop uses the same command, the list shrinks while dragging, a drop elsewhere changes nothing |
+| T-MOV-004 | F-MOV-04 | web | Drag and drop uses the same command, the list shrinks while dragging, a drop elsewhere changes nothing. A finger pulling the handle lifts the row at once, and holding still for 250 ms does too. The handle is 44 px wide and high and its row refuses text selection |
 | T-MOV-005 | F-MOV-05 | core, web | Up and down cross a section border |
 | T-MOV-006 | F-MOV-01, F-CND-05 | core | A move that puts a question before its condition's question is allowed and reported |
 | T-MOV-007 | F-MOV-03 | e2e | Pick up and place with the keyboard: arrow keys, Enter, Escape, focus, one Undo |
 | T-MOV-008 | F-MOV-04 | e2e | Drag with the mouse to the last place, then Undo |
 | T-MOV-009 | F-MOV-04 | e2e | A drop outside the lit places and Escape during a drag change nothing |
 | T-MOV-010 | F-MOV-05 | e2e | Down leaves a section and Up comes back |
+| T-MOV-011 | F-MOV-04 | e2e (Chromium only) | Real touch events: the touch is refused, a pull starts the drag at once, a label follows, the page scrolls at the edge, the last place is marked, the drop lands there. Not covered: a finger drag in WebKit, because Playwright cannot send a moving touch in WebKit |
 | T-TYP-001 | F-TYP-01 | core | Every row of the table works. A pair outside it is refused |
 | T-TYP-002 | F-TYP-02 | core | Losses are returned, an unconfirmed change is refused, a confirmed one drops the limits |
 | T-TYP-003 | F-TYP-03 | core | Limits on choices: rules, schema `minItems` and `maxItems`, lowering when an option goes |
