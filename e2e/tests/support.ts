@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export type Kind = 'Short text' | 'Message box' | 'Email' | 'Choose one' | 'Choose several';
 
@@ -89,4 +89,38 @@ export async function publishedForm(page: Page, title: string, build: (page: Pag
   await createForm(page, title);
   await build(page);
   return publish(page);
+}
+
+/** Waits until the editor shows that every change is stored. Safe right after an edit, because an edit shows "Unsaved changes" in the same step. */
+export async function settled(page: Page): Promise<void> {
+  await expect(page.getByText('All changes saved')).toBeVisible();
+}
+
+/** The labels of the question rows, in reading order. Use with `toHaveText([...])` so the check waits. */
+export function rowLabels(page: Page): Locator {
+  return page.locator('li[data-row] .row-label');
+}
+
+/** Clicks the trigger, waits for the download it starts and gives the file name and the bytes. */
+export async function downloaded(page: Page, trigger: () => Promise<void>): Promise<{ name: string; bytes: Buffer }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), trigger()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk as Buffer));
+  return { name: download.suggestedFilename(), bytes: Buffer.concat(chunks) };
+}
+
+/** Counts securitypolicyviolation events and console messages about the policy. Call before the first goto. */
+export async function watchPolicy(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(`
+    window.__pfViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__pfViolations.push(event.violatedDirective + ' ' + event.blockedURI);
+    });
+  `);
+  const messages: string[] = [];
+  page.on('console', (message) => messages.push(message.text()));
+  return async () => [
+    ...(await page.evaluate(() => (window as unknown as { __pfViolations: string[] }).__pfViolations)),
+    ...messages.filter((text) => /content security policy|refused to/i.test(text)),
+  ];
 }

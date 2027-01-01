@@ -247,6 +247,8 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-SCT-002 | F-SEC-01 | core | A section inside a section is refused, and reading order expands sections |
 | T-SCT-003 | F-SEC-02 | core | Rename, delete without questions keeps order in the root, delete with questions |
 | T-SCT-004 | F-SEC-03, F-SEC-04 | web | Open and close does not change the form. The fill page hides the title of a section with no shown question |
+| T-SCT-005 | F-SEC-03, F-SEC-04 | e2e | Make a section, fill it, close and open it, rename it, see its title on the fill page |
+| T-SCT-006 | F-SEC-02 | e2e | Delete a section with and without its questions |
 | T-CPY-001 | F-CPY-01 | core, api | A copy has a new id, revision 1, no frozen names, no published version, no limit, and the title of the old one with a prefix |
 | T-CPY-002 | F-CPY-01 | e2e | Copy from the list opens an editor with the same questions |
 | T-MOV-001 | F-MOV-01 | core | Move changes only two lists, refuses a place inside itself, a section only goes to the root |
@@ -255,10 +257,16 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-MOV-004 | F-MOV-04 | web | Drag and drop uses the same command, the list shrinks while dragging, a drop elsewhere changes nothing |
 | T-MOV-005 | F-MOV-05 | core, web | Up and down cross a section border |
 | T-MOV-006 | F-MOV-01, F-CND-05 | core | A move that puts a question before its condition's question is allowed and reported |
+| T-MOV-007 | F-MOV-03 | e2e | Pick up and place with the keyboard: arrow keys, Enter, Escape, focus, one Undo |
+| T-MOV-008 | F-MOV-04 | e2e | Drag with the mouse to the last place, then Undo |
+| T-MOV-009 | F-MOV-04 | e2e | A drop outside the lit places and Escape during a drag change nothing |
+| T-MOV-010 | F-MOV-05 | e2e | Down leaves a section and Up comes back |
 | T-TYP-001 | F-TYP-01 | core | Every row of the table works. A pair outside it is refused |
 | T-TYP-002 | F-TYP-02 | core | Losses are returned, an unconfirmed change is refused, a confirmed one drops the limits |
 | T-TYP-003 | F-TYP-03 | core | Limits on choices: rules, schema `minItems` and `maxItems`, lowering when an option goes |
 | T-TYP-004 | F-TYP-01 | core | The table names only existing types and no row has equal ends |
+| T-TYP-005 | F-TYP-02 | e2e | The dialog says what is lost, Cancel changes nothing, the change keeps the question |
+| T-TYP-006 | F-TYP-03 | e2e | Limits on choices set in the editor and held on the fill page |
 | T-HIS-001 | F-HIS-01 | core | `describeChanges` words for each kind of change |
 | T-HIS-002 | F-HIS-02 | core | Coalescing at 9 minutes 59 seconds, new entry at 10 minutes, publish closes an entry |
 | T-HIS-003 | F-HIS-03 | core | Retention keeps every publish entry and 50 others |
@@ -282,6 +290,8 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-IMP-004 | F-IMP-04 | core, web | `__proto__` is refused, markup in a label shows as text |
 | T-IMP-005 | F-IMP-04 | core | 200 seeded forms: export, import, equal, and the generated answers pass |
 | T-IMP-006 | F-IMP-02 | e2e | Open a file, see the preview, accept, edit |
+| T-IMP-007 | F-IMP-02 | e2e | A wrong file is refused with place and reason and nothing is stored |
+| T-IMP-008 | F-IMP-04 | e2e | Markup in a file shows as text |
 | T-CSV-001 | F-CSV-01 | core | Columns, order, newest first, header only when empty |
 | T-CSV-002 | F-CSV-01 | core | RFC 4180 quoting of comma, quote and line breaks |
 | T-CSV-003 | F-CSV-01 R6 | core | Each trigger character gets a quote in front |
@@ -298,6 +308,9 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-CLS-006 | F-CLS-01 R5 | core | Closing date and limit validation |
 | T-FOC-001 | F-A11Y-01 | web | The list, toolbar and Delete form are inert while a question covers them on a phone |
 | T-FOC-002 | F-A11Y-01 | e2e | Tab loop in chromium-phone and webkit-phone never reaches a control behind the question |
+| T-FOC-003 | F-A11Y-01 | e2e | Every control the Tab key reaches shows a focus ring of at least 2 px |
+| T-LAY-003 | F-LAY-01 | e2e | At 720 px the list and the question are side by side, nothing scrolls sideways, buttons are 44 px |
+| T-LAY-004 | F-LAY-01 | e2e | At 719 px the question covers the screen |
 | T-FMT-001 | NF-SEC-10 | core | `__proto__` and ids with a leading double underscore are refused, frozen names survive publish |
 | T-FMT-002 | F-SEC-01 | core | Migration 1 to 2 only changes the number. A stored version of format 1 is read |
 

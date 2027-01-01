@@ -68,13 +68,14 @@ Feature: The form page, JSON files and previews
     Given a file where <fault>
     When the designer opens it
     Then the screen lists the place "<place>" and a fixed sentence as the reason
+    # A place made of item ids is the bare id of the item, as the core reports it.
     And nothing is stored
 
     Examples:
       | fault                                   | place                    |
-      | a question has no label                 | items.q-aaaa-0001        |
-      | a choose one question has no options    | items.q-aaaa-0001        |
-      | a condition points to a missing question | items.q-aaaa-0002        |
+      | a question has no label                 | q-aaaa-0001              |
+      | a choose one question has no options    | q-aaaa-0001              |
+      | a condition points to a missing question | q-aaaa-0002              |
       | the title is empty                      | title                    |
       | the file is not JSON                    | the whole file           |
 

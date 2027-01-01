@@ -6,11 +6,11 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 
 // These two tests start their own server processes on PostgreSQL. They need no browser, so they run once.
-// The database must be a throwaway one: its four tables are dropped before and after.
+// The database must be a throwaway one: its five tables are dropped before and after.
 test.describe.configure({ mode: 'serial' });
 
 const CLI = fileURLToPath(new URL('../../packages/server/dist/cli.js', import.meta.url));
-const TABLES = 'pf_answers, pf_versions, pf_forms, pf_steps';
+const TABLES = 'pf_history, pf_answers, pf_versions, pf_forms, pf_steps';
 
 function databaseUrl(): string {
   const url = process.env['PF_TEST_POSTGRES_URL'];
@@ -124,6 +124,45 @@ test('T-TEC-01: a form saved before a restart of the server is still there after
       const stored = (await read.json()) as { title: string; revision: number };
       expect(stored.title).toBe(title);
       expect(stored.revision).toBe(1);
+    } finally {
+      await stop(second);
+    }
+  } finally {
+    await dropTables(url);
+  }
+});
+
+test('T-TEC-10: the history of a form saved before a restart of the server is still there after it', async () => {
+  const url = databaseUrl();
+  await dropTables(url);
+  try {
+    const migrate = run(['migrate'], url, await freePort());
+    expect(await migrate.exited).toBe(0);
+
+    const port = await freePort();
+    const base = `http://127.0.0.1:${port}`;
+    const root = randomUUID();
+    const id = randomUUID();
+    const form = { formatVersion: 2, id, revision: 0, title: `History over a restart ${id.slice(0, 8)}`, status: 'draft', root, items: { [root]: { id: root, kind: 'container', children: [] } } };
+    const entries = async (): Promise<{ summary: string[] }[]> => {
+      const read = await fetch(`${base}/api/forms/${id}/history`);
+      expect(read.status).toBe(200);
+      return ((await read.json()) as { items: { summary: string[] }[] }).items;
+    };
+
+    const first = run([], url, port);
+    await waitUntilHealthy(base, first);
+    const created = await fetch(`${base}/api/forms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) });
+    expect(created.status).toBe(201);
+    const before = await entries();
+    expect(before).toHaveLength(1);
+    expect(before[0]?.summary).toEqual(['Form created']);
+    await stop(first);
+
+    const second = run([], url, port);
+    try {
+      await waitUntilHealthy(base, second);
+      expect(await entries()).toEqual(before);
     } finally {
       await stop(second);
     }

@@ -1,7 +1,7 @@
 import { request } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { SERVER_PORT } from '../urls';
-import { addQuestion, createForm, publish, unique } from './support';
+import { addQuestion, createForm, openQuestion, publish, unique } from './support';
 
 /** Sends a GET with a Host header of our choice. Playwright's own request tools set Host themselves, so node:http is used. */
 function getWithHost(path: string, host: string): Promise<{ status: number; type: string; body: string }> {
@@ -101,4 +101,42 @@ test('T-TEC-05: the editor can be used with the keyboard only', async ({ page })
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Link to fill this form')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish changes' })).toBeVisible();
+});
+
+test.describe('with a question open on a phone', () => {
+  /** Says where the focus is: inside the open question, on the page itself, or somewhere behind the question. */
+  async function whereIsFocus(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return 'page';
+      if (el.closest('section.panel')) return 'panel';
+      return `behind: ${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}"`;
+    });
+  }
+
+  test('T-FOC-002: the Tab key, forwards and backwards, never reaches a control behind the open question', async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.endsWith('-phone'), 'the question covers the list on a phone only');
+    await createForm(page, unique('Lunch order'));
+    await addQuestion(page, 'Short text', 'Your name');
+    await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+    await openQuestion(page, 'Choose your lunch');
+    await expect(page.getByRole('region', { name: 'Question details' })).toBeVisible();
+
+    const seen = new Set<string>();
+    for (const key of ['Tab', 'Shift+Tab']) {
+      // More presses than the panel has controls, so the focus goes round the whole loop at least once.
+      for (let step = 0; step < 45; step++) {
+        await page.keyboard.press(key);
+        const where = await whereIsFocus(page);
+        seen.add(where);
+        expect(where, `after ${step + 1} presses of ${key}`).toMatch(/^(panel|page)$/);
+      }
+    }
+    expect(seen.has('panel')).toBe(true);
+
+    // Back returns to the list, and the list can be reached again.
+    await page.getByRole('button', { name: 'Back to the list' }).click();
+    await page.locator('li[data-row] .row-open', { hasText: 'Your name' }).focus();
+    await expect(page.locator('li[data-row] .row-open', { hasText: 'Your name' })).toBeFocused();
+  });
 });

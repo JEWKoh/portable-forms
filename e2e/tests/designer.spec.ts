@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, openQuestion, publish, showOnlyWhen, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, openQuestion, publish, rowLabels, settled, showOnlyWhen, unique } from './support';
 
 test('T-E2E-01: create a form, add three questions, publish and get the share link', async ({ page }) => {
   await page.goto('/#/');
@@ -138,6 +138,139 @@ test('T-E2E-08: the save state shows unsaved, saved, and not saved with a retry'
 
   await page.unroute('**/api/forms/*');
   await expect(state).toHaveText('All changes saved', { timeout: 20_000 });
+});
+
+test('T-SCT-005: a section is made, filled, closed, renamed and shown on the fill page with its title', async ({ page }) => {
+  await createForm(page, unique('Lunch order'));
+  for (const label of ['A', 'B', 'C']) await addQuestion(page, 'Short text', label);
+  await page.getByRole('button', { name: 'Add section' }).click();
+  await page.getByLabel('Section title').fill('Extras');
+  await page.getByRole('button', { name: 'Edit section "Extras"' }).click();
+  const toggle = page.getByRole('button', { name: /^Extras/ }).first();
+  await expect(toggle).toContainText('0 questions');
+
+  await page.getByRole('button', { name: 'Move "B" to another place', exact: true }).click();
+  await page.getByRole('button', { name: 'Place "B" here, position 1 of Extras' }).click();
+  await expect(toggle).toContainText('1 question');
+  await expect(rowLabels(page)).toHaveText(['A', 'C', 'B']);
+
+  // Closing a section only hides its rows. The form is not changed, so there is nothing new to save.
+  await settled(page);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(rowLabels(page)).toHaveText(['A', 'C']);
+  await expect(page.locator('p.save-state')).toHaveText('All changes saved');
+  await toggle.click();
+  await expect(rowLabels(page)).toHaveText(['A', 'C', 'B']);
+
+  await page.getByRole('button', { name: 'Edit section "Extras"' }).click();
+  await page.getByLabel('Section title').fill('Side dishes');
+  await settled(page);
+  const link = await publish(page);
+  await page.goto(link);
+  const section = page.locator('section.fill-section[aria-label="Side dishes"]');
+  await expect(section.getByRole('heading', { level: 2, name: 'Side dishes' })).toBeVisible();
+  await expect(section.getByLabel('B', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('A', { exact: true })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test('T-SCT-006: deleting a section keeps its questions in the form, and the other choice removes them with a count asked first', async ({ page }) => {
+  await createForm(page, unique('Lunch order'));
+  for (const label of ['A', 'B']) await addQuestion(page, 'Short text', label);
+  for (const name of ['First', 'Second']) {
+    await page.getByRole('button', { name: 'Add section' }).click();
+    await page.getByLabel('Section title').fill(name);
+    await page.getByRole('button', { name: `Edit section "${name}"` }).click();
+  }
+  await page.getByRole('button', { name: 'Move "A" to another place', exact: true }).click();
+  await page.getByRole('button', { name: 'Place "A" here, position 1 of First' }).click();
+  await page.getByRole('button', { name: 'Move "B" to another place', exact: true }).click();
+  await page.getByRole('button', { name: 'Place "B" here, position 1 of Second' }).click();
+
+  await page.getByRole('button', { name: 'Edit section "First"' }).click();
+  await page.getByRole('button', { name: 'Delete section', exact: true }).click();
+  await expect(page.locator('li[data-section]')).toHaveCount(1);
+  await expect(rowLabels(page)).toHaveText(['A', 'B']);
+
+  await page.getByRole('button', { name: 'Edit section "Second"' }).click();
+  await page.getByRole('button', { name: 'Delete section and its questions' }).click();
+  await expect(page.getByText('This deletes the section and its 1 question.')).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(rowLabels(page)).toHaveText(['A', 'B']);
+  await page.getByRole('button', { name: 'Delete section and its questions' }).click();
+  await page.getByRole('button', { name: 'Yes, delete them' }).click();
+  await expect(rowLabels(page)).toHaveText(['A']);
+});
+
+test('T-CPY-002: a copy from the list opens as a new draft with the same questions and says where it came from', async ({ page }) => {
+  const title = unique('Lunch order');
+  await createForm(page, title);
+  await addQuestion(page, 'Short text', 'Your name');
+  await addQuestion(page, 'Choose one', 'Choose your lunch', { options: ['Soup', 'Salad'] });
+  await settled(page);
+  const original = page.url();
+
+  await page.goto('/#/');
+  await page.getByRole('button', { name: `Copy "${title}"`, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit form' })).toBeVisible();
+  expect(page.url()).not.toBe(original);
+  await expect(page.getByLabel('Form title')).toHaveValue(`Copy of ${title}`);
+  await expect(rowLabels(page)).toHaveText(['Your name', 'Choose your lunch']);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.locator('ol.history > li').first()).toContainText(`Copied from ${title}`);
+
+  await page.goto('/#/');
+  await expect(page.locator('ul.forms li', { hasText: title })).toHaveCount(2);
+});
+
+test('T-TYP-005: a change of type says what it loses first, Cancel changes nothing, and the change keeps the question', async ({ page }) => {
+  await createForm(page, unique('Lunch order'));
+  await addQuestion(page, 'Email', 'Your email');
+  await openQuestion(page, 'Your email');
+  await page.locator('#change-type').click();
+  const dialog = page.getByRole('dialog', { name: 'Change type' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('New type')).toBeFocused();
+  await expect(dialog).toContainText('Going from "Email" to "Short text" stops checking that the answer looks like an email address.');
+  await expectNoAxeViolations(page);
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('section.panel .tag')).toHaveText('Email');
+  await expect(page.locator('#change-type')).toBeFocused();
+
+  await page.locator('#change-type').click();
+  await page.getByRole('dialog', { name: 'Change type' }).getByRole('button', { name: 'Change type' }).click();
+  await expect(page.locator('section.panel .tag')).toHaveText('Short text');
+  await expect(page.getByLabel('Question', { exact: true })).toHaveValue('Your email');
+  await backToList(page);
+  await expect(page.locator('li[data-row] .row-tag')).toHaveText('Short text');
+  await settled(page);
+});
+
+test('T-TYP-006: limits on the number of choices are set in the editor and held on the fill page', async ({ page }) => {
+  await createForm(page, unique('Lunch order'));
+  await addQuestion(page, 'Choose several', 'Toppings', { options: ['Cheese', 'Ham'] });
+  await openQuestion(page, 'Toppings');
+  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Option 3', { exact: true }).fill('Olives');
+  await page.getByLabel('Fewest choices').fill('1');
+  await page.getByLabel('Most choices').fill('2');
+  await expectNoAxeViolations(page);
+  await backToList(page);
+  const link = await publish(page);
+
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Choose at least 1.')).toBeVisible();
+  for (const name of ['Cheese', 'Ham', 'Olives']) await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Choose at most 2.')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Olives', exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 });
 
 test.describe('on a phone', () => {
