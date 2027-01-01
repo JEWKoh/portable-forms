@@ -52,9 +52,9 @@ export interface Question {
   /** Date, date range (a day YYYY-MM-DD), time (HH:MM) and date and time (a moment with its offset). Earliest not after latest (D-49). */
   earliest?: string;
   latest?: string;
-  /** Phone only. The start country of the country field, two capital letters of the list of countries. Singapore when missing (D-51). */
+  /** Phone and address. The start country of the country field, two capital letters of the list of countries. Singapore when missing (D-51). */
   country?: string;
-  /** Address only. `sg` (Singapore, the default when missing) or `any` (any country) (D-52). */
+  /** Address only. Old files only: read and ignored, never written. The country of the answer decides the shape (D-52). */
   addressKind?: 'sg' | 'any';
 }
 

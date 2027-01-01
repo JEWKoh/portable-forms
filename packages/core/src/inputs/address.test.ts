@@ -95,7 +95,8 @@ describe('T-ADR-001: the address of another country', () => {
     [{ ...ANY, country: 'XX' }, 'country', 'Choose a country from the list.'],
     [{ ...ANY, country: 'GBR' }, 'country', 'Choose a country from the list.'],
     [{ ...ANY, country: 'gb' }, 'country', 'Choose a country from the list.'],
-    [{ country: 'GB' }, 'lines', 'Enter the address.'],
+    // Another country than the start country (GB) alone is an answer without the address. The start country alone is no answer.
+    [{ country: 'US' }, 'lines', 'Enter the address.'],
     [{ ...ANY, lines: '1\n2\n3\n4\n5\n6' }, 'lines', 'Use at most 5 lines.'],
     [{ ...ANY, lines: 'x'.repeat(501) }, 'lines', 'Use at most 500 characters.'],
     [{ ...ANY, postalCode: 'x'.repeat(21) }, 'postalCode', 'Use at most 20 characters.'],
@@ -179,7 +180,9 @@ describe('T-ADR-001: required against not required', () => {
     expect(run(make(undefined, false), SG).ok).toBe(true);
     expect(run(make(undefined, false), { lines: '12 Example Road' }).ok).toBe(false);
     expect(run(make(undefined, false), { unit: '#03-45' }).problems.map((p) => p.rule).sort()).toEqual(['lines', 'postalCode']);
-    expect(run(make('GB', false), { country: 'GB' }).problems.map((p) => p.rule)).toEqual(['lines']);
+    // The start country alone is no answer (see above), so another country alone is the part that is refused.
+    expect(run(make('GB', false), { country: 'US' }).problems.map((p) => p.rule)).toEqual(['lines']);
+    expect(run(make('GB', false), { country: 'GB' })).toEqual({ ok: true, problems: [] });
   });
 
   it('the answer of an address that is not given is not stored', () => {

@@ -61,7 +61,7 @@ function makeQuestion(r: Random, index: number, names: Set<string>, earlier: Que
   if (type === 'radio' || type === 'checkboxes' || type === 'dropdown' || type === 'ranking') q.options = makeOptions(r, index);
   if (type === 'rating' && r() < 0.6) q.stars = 3 + below(r, 8);
   if (type === 'phone' && r() < 0.5) q.country = ['SG', 'MY', 'GB', 'US'][below(r, 4)] as string;
-  if (type === 'address' && r() < 0.5) q.addressKind = r() < 0.5 ? 'any' : 'sg';
+  if (type === 'address' && r() < 0.5) q.country = ['SG', 'MY', 'GB', 'US'][below(r, 4)] as string;
   if (type === 'number' && r() < 0.7) {
     if (r() < 0.5) q.unit = 'SGD';
     q.decimals = below(r, 4);
@@ -154,7 +154,8 @@ function valueFor(r: Random, q: Question, n: number): AnswerValue {
   if (q.type === 'email') return `user${n}@example.org`;
   if (q.type === 'phone') return `+65 8${String(100000 + below(r, 899999)).replace(/(\d{3})(\d{3})/, '$1-$2')}${below(r, 10)}`;
   if (q.type === 'address') {
-    return q.addressKind === 'any' ? { country: 'GB', lines: `${n} Example Lane\nSampleton`, postalCode: `AB${below(r, 9)} 2CD` } : { lines: `${n} Example Road`, postalCode: String(100000 + below(r, 899999)), ...(r() < 0.5 ? { unit: `#0${below(r, 9)}-12` } : {}) };
+    const country = q.country ?? 'SG';
+    return country === 'SG' ? { country, lines: `${n} Example Road`, postalCode: String(100000 + below(r, 899999)), ...(r() < 0.5 ? { unit: `#0${below(r, 9)}-12` } : {}) } : { country, lines: `${n} Example Lane\nSampleton`, postalCode: `AB${below(r, 9)} 2CD` };
   }
   if (q.type === 'url') return `https://example.org/page${n}?x=${below(r, 100)}`;
   if (q.type === 'number') {

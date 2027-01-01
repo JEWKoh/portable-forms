@@ -16,9 +16,7 @@ function limitWords(changed: ItemChange[]): string[] {
   return [limited.length === 1 && only ? `Limits of "${only.label}" changed` : `Limits of ${limited.length} questions changed`];
 }
 
-const KIND_WORDS = { sg: 'Singapore', any: 'Any country' } as const;
-
-/** `Start country of "Mobile" changed from Singapore to Malaysia.` and the same for the kind of an address (UIUX.md). */
+/** `Start country of "Mobile" changed from Singapore to Malaysia.` for a phone and for an address (UIUX.md). */
 function placeWords(before: Form | undefined, after: Form, changed: ItemChange[]): string[] {
   const out: string[] = [];
   for (const c of changed) {
@@ -26,7 +24,6 @@ function placeWords(before: Form | undefined, after: Form, changed: ItemChange[]
     const now = getQuestion(after, c.id);
     if (!was || !now) continue;
     if (c.fields.includes('start country')) out.push(`Start country of "${c.label}" changed from ${countryName(was.country ?? DEFAULT_COUNTRY)} to ${countryName(now.country ?? DEFAULT_COUNTRY)}.`);
-    if (c.fields.includes('kind')) out.push(`Kind of "${c.label}" changed from ${KIND_WORDS[was.addressKind ?? 'sg']} to ${KIND_WORDS[now.addressKind ?? 'sg']}.`);
   }
   return out;
 }
