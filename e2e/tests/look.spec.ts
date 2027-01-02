@@ -57,3 +57,12 @@ test('T-LOK-003: a mistake is one line of 5 to 12 words, on the right under its 
   }
   await expectNoAxeViolations(page);
 });
+
+test('T-LOK-004: long options stand one under the other with 8 px between the cards', async ({ page }) => {
+  await createForm(page, unique('Long options'));
+  await addQuestion(page, 'Single choice', 'How did you hear about us?', { options: ['From a friend or somebody in the family', 'I saw it online', 'I walked past and came in'] });
+  await page.goto(await publish(page));
+  const cards = await page.locator('.choice').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })));
+  expect(cards).toHaveLength(3);
+  for (const [i, card] of cards.entries()) if (i > 0) expect(card.top - (cards[i - 1]?.bottom ?? 0)).toBeCloseTo(8, 0);
+});

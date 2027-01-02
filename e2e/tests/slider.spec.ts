@@ -169,3 +169,114 @@ test('T-QST-023: nothing under a field moves when it is empty, left, wrong, type
     await field.fill('Abc');
   }
 });
+
+test.describe('not answered is not 0', () => {
+  const open = async (page: Page): Promise<void> => {
+    await page.goto(await publish(page));
+    await page.setViewportSize({ width: 320, height: 800 });
+  };
+  const circle = async (page: Page, track: Locator, share: number): Promise<void> => {
+    const at = await spot(track, share);
+    await page.mouse.click(at.x, at.y);
+  };
+
+  test('T-SLD-004: an unanswered slider shows a dash and says how to answer 0, and one press or one key answers 0', async ({ page }) => {
+    await createForm(page, unique('Zero'));
+    await addQuestion(page, 'Slider', 'Coffees');
+    const editor = page.url();
+    await open(page);
+    const field = page.locator('.field', { hasText: 'Coffees' });
+    const track = field.locator('.track');
+    const box = page.getByLabel('Coffees', { exact: true });
+    const thumb = page.getByRole('slider', { name: 'Coffees slider' });
+    const height = (): Promise<number> => page.locator('form').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    await expect(field.locator('.bubble-short')).toHaveText('–');
+    await expect(field.locator('.scale-tip')).toContainText('Tap the circle for 0');
+    await expect(thumb).toHaveAttribute('aria-valuetext', 'Not answered');
+    await expectNoAxeViolations(page);
+    const empty = await height();
+
+    await circle(page, track, 0);
+    await expect(box).toHaveValue('0');
+    await expect(field.locator('.bubble-short')).toHaveText('0');
+    await expect(field.locator('.scale-tip')).toHaveCount(0);
+    expect(await height()).toBe(empty);
+
+    for (const key of ['Space', 'Home', 'ArrowLeft']) {
+      await page.getByRole('button', { name: 'Clear the answer to "Coffees"' }).click();
+      await expect(field.locator('.bubble-short')).toHaveText('–');
+      await thumb.press(key);
+      await expect(box, key).toHaveValue('0');
+    }
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+    await page.goto(editor);
+    await page.getByRole('link', { name: 'Responses' }).click();
+    await expect(page.locator('ol.answers dd')).toHaveText(['0']);
+  });
+
+  test('T-RSL-004: an unanswered range slider shows two dashes and says what a press gives, and one press or one key answers 0 to 100', async ({ page }) => {
+    await createForm(page, unique('Zero range'));
+    await addQuestion(page, 'Range slider', 'Price');
+    await open(page);
+    const field = page.locator('.field', { hasText: 'Price' });
+    const clear = page.getByRole('button', { name: 'Clear the answer to "Price"' });
+    const whole = async (why: string): Promise<void> => {
+      await expect(low(page), why).toHaveValue('0');
+      await expect(high(page), why).toHaveValue('100');
+      await expect(field.locator('.bubble-short')).toHaveText(['0', '100']);
+      await expect(field.locator('.scale-tip')).toHaveCount(0);
+    };
+    await expect(field.locator('.bubble-short')).toHaveText(['–', '–']);
+    await expect(field.locator('.scale-tip')).toContainText('Tap a circle for 0 to 100');
+    await expectNoAxeViolations(page);
+    for (const share of [0, 1]) {
+      await circle(page, field.locator('.track'), share);
+      await whole(`a press at ${share}`);
+      await clear.click();
+    }
+    for (const [name, key] of [['Lower value slider', 'Space'], ['Lower value slider', 'Home'], ['Upper value slider', 'End'], ['Upper value slider', 'ArrowRight']] as const) {
+      await page.getByRole('slider', { name }).press(key);
+      await whole(`${name} ${key}`);
+      await clear.click();
+    }
+    // One of two is not an answer yet, and it says so.
+    await low(page).fill('5');
+    await expect(field.locator('.bubble-short')).toHaveText(['5', '–']);
+    await expect(field.locator('.scale-tip')).toContainText('Tap the other circle');
+  });
+
+  test('T-SLD-005: both ends of a slider and of a range slider can be read by everybody, before and after an answer', async ({ page }) => {
+    await createForm(page, unique('Ends'));
+    await addQuestion(page, 'Slider', 'Coffees');
+    await openQuestion(page, 'Coffees');
+    await page.getByLabel('Smallest number').fill('-5');
+    await page.getByLabel('Largest number').fill('40');
+    await backToList(page);
+    await addQuestion(page, 'Range slider', 'Salary');
+    await openQuestion(page, 'Salary');
+    await page.getByLabel('Largest number').fill('2000000');
+    await page.getByLabel('Step', { exact: true }).fill('1000');
+    await backToList(page);
+    await open(page);
+    const ends = async (): Promise<void> => {
+      for (const [label, texts] of [['Coffees', ['-5', '40']], ['Salary', ['0', '2M']]] as const) {
+        const field = page.locator('.field', { hasText: label });
+        await expect(field.locator('.scale-end')).toHaveText([...texts]);
+        const line = await field.locator('.track').boundingBox();
+        const first = await field.locator('.scale-end').first().boundingBox();
+        const last = await field.locator('.scale-end').last().boundingBox();
+        if (!line || !first || !last) throw new Error('No box.');
+        expect(first.x).toBeGreaterThanOrEqual(line.x);
+        expect(last.x + last.width).toBeLessThanOrEqual(line.x + line.width + 1);
+        expect(first.y).toBeGreaterThan(line.y + HALF);
+      }
+    };
+    await ends();
+    await page.getByLabel('Coffees', { exact: true }).fill('10');
+    await low(page).fill('500000');
+    await high(page).fill('1500000');
+    await ends();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+});
