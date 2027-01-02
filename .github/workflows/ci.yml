@@ -104,7 +104,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
+      - run: node scripts/fetch-opencv.mjs
       - run: npm run e2e --workspace e2e -- --project=chromium-phone --project=chromium-desktop --project=webkit-phone --project=webkit-desktop
+        env:
+          PF_SCAN: '1'
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -139,10 +142,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: node scripts/fetch-opencv.mjs
       - run: npm run build --workspace @portable-forms/web
         env:
           PF_BASE: /${{ github.event.repository.name }}/
           VITE_PF_MODE: device
+          PF_SCAN: '1'
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: packages/web/dist

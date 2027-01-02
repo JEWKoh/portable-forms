@@ -6,13 +6,16 @@ import type { Plugin } from 'vite';
  */
 export const deviceCsp = ["default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'"].join('; ');
 
-/** Adds the meta tag to index.html for the device build only. The server build gets its policy as a header. */
+/** The scan check also runs WebAssembly, for reading text. Nothing else is opened (D-55). */
+export const scanCsp = deviceCsp.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'");
+
+/** Adds the meta tag to the pages for the device build only. The server build gets its policy as a header. */
 export function deviceCspPlugin(mode: string | undefined): Plugin {
   return {
     name: 'pf-device-csp',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, page?: { path?: string }) {
       if (mode !== 'device') return html;
-      return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${deviceCsp}" />`);
+      return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${page?.path?.endsWith('/scan-test.html') ? scanCsp : deviceCsp}" />`);
     },
   };
 }

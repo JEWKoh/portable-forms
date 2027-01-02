@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Scan check - Portable Forms</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/scantest/main.ts"></script>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Scan check</h1>
+      <p>This page shows whether this device can read a paper form. The picture stays on this device and is not kept.</p>
+      <p id="before" class="problem" hidden></p>
+      <p>
+        <button type="button" id="own" class="primary">Check with the built-in form</button>
+      </p>
+      <p>
+        <label for="file">Or choose a photo or a PDF</label>
+        <input id="file" type="file" accept="image/*,application/pdf" />
+      </p>
+      <p id="now" role="status"></p>
+      <ol id="steps"></ol>
+      <p>
+        <button type="button" id="copy" hidden>Copy the results</button>
+      </p>
+    </main>
+  </body>
+</html>
