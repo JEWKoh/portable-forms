@@ -198,3 +198,24 @@ describe('T-ADR-003 T-OVW-001: phone and address on the responses page', () => {
     for (const secret of ['+6581234', 'Example Road', '123456', 'Sample Lane']) expect(overview.textContent).not.toContain(secret);
   });
 });
+
+describe('T-SUG-004: let the browser fill this in (F-SUG-02, D-62)', () => {
+  const offer = (view: HTMLElement): HTMLInputElement | undefined => [...view.querySelectorAll('label')].find((l) => l.textContent?.startsWith('Let the browser fill this in'))?.querySelector('input') ?? undefined;
+
+  it('is offered when the label is plainly about the person, is off at first, and is set by the designer', async () => {
+    const { form } = buildForm('Lunch order', [{ label: 'Full name', type: 'shortText' }]);
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Full name');
+    expect(offer(view)?.checked).toBe(false);
+    expect(offer(view)?.closest('label')?.textContent).toBe('Let the browser fill this in (name)');
+    await click(offer(view) as HTMLInputElement);
+    expect(offer(view)?.checked).toBe(true);
+  });
+
+  it('is not offered for another label', async () => {
+    const { form } = build('shortText');
+    const { view } = await openEditor(form);
+    await openQuestion(view, 'Thing');
+    expect(offer(view)).toBeUndefined();
+  });
+});

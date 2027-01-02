@@ -87,6 +87,32 @@ describe('headers', () => {
     }
     expect(String(replies[1]?.headers['cache-control'])).toContain('no-store');
   });
+
+  it('T-SCN-006: only the scan page and its reader may run WebAssembly, only the closed frame has eval, and only our own page may show it', async () => {
+    const paths = ['/scan.html', '/scan/worker.min.js', '/scan/frame.html', '/scan/frame.js', '/scan/opencv.js', '/index.html'];
+    const files = new Map(paths.map((p) => [p, { body: Buffer.from('x'), type: 'text/plain', cache: 'no-cache' }]));
+    const { app } = await makeApp({ files });
+    const of = async (path: string): Promise<{ csp: string; frame: unknown; corp: unknown }> => {
+      const r = await call(app, 'GET', path);
+      return { csp: String(r.headers['content-security-policy']), frame: r.headers['x-frame-options'], corp: r.headers['cross-origin-resource-policy'] };
+    };
+    const strict = await of('/index.html');
+    expect(strict.csp).not.toContain('wasm');
+    for (const path of ['/scan.html', '/scan/worker.min.js']) {
+      const page = await of(path);
+      expect(page.csp.replace(" 'wasm-unsafe-eval'", ''), path).toBe(strict.csp);
+      expect(page.frame).toBe('DENY');
+    }
+    const frame = await of('/scan/frame.html');
+    expect(frame.csp).toBe("default-src 'none'; connect-src data:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; frame-ancestors 'self'");
+    expect(frame.frame).toBe('SAMEORIGIN');
+    // A frame without an origin can load these two files only when they say so. Both are public code.
+    for (const path of ['/scan/opencv.js', '/scan/frame.js']) expect(await of(path)).toEqual({ ...strict, corp: 'cross-origin' });
+    for (const path of ['/scan.html', '/scan/frame.html', '/scan/worker.min.js', '/index.html']) expect((await of(path)).corp, path).toBe('same-origin');
+    // A question mark or capital letters do not open anything.
+    expect((await of('/index.html?x=/scan/frame.html')).csp).toBe(strict.csp);
+    expect((await of('/SCAN/frame.html')).csp).toBe(strict.csp);
+  });
 });
 
 describe('what reaches the database', () => {

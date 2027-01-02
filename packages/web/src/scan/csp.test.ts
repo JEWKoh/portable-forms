@@ -11,10 +11,10 @@ function policyOf(path: string): string {
   return /content="([^"]+)"/.exec(html)?.[1] ?? '';
 }
 
-describe('T-SCN-006: the policies of the scan check', () => {
-  it('only the scan check may run WebAssembly, and no page of ours may use eval', () => {
+describe('T-SCN-006: the policies of the scan', () => {
+  it('only the scan page may run WebAssembly, and no page of ours may use eval', () => {
     expect(policyOf('/index.html')).toBe(deviceCsp);
-    expect(policyOf('/scan-test.html')).toBe(scanCsp);
+    expect(policyOf('/scan.html')).toBe(scanCsp);
     expect(scanCsp.replace(" 'wasm-unsafe-eval'", '')).toBe(deviceCsp);
     expect(scanCsp).not.toContain("'unsafe-eval'");
   });

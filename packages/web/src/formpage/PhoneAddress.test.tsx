@@ -410,3 +410,12 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     expect(view.querySelector('a')).toBeNull();
   });
 });
+
+describe('T-SUG-004: what the designer lets the browser fill in (F-SUG-02)', () => {
+  it('a short text has the token only when the designer set it', async () => {
+    const { form, ids } = buildForm('Lunch order', [{ label: 'Name', type: 'shortText' }, { label: 'Dish', type: 'shortText' }]);
+    const view = await mount(<FormPage form={must(setQuestionLimits(form, ids['Name'] ?? '', { purpose: 'name' }))} onSubmit={ok} />);
+    expect(control(view, 'Name').getAttribute('autocomplete')).toBe('name');
+    expect(control(view, 'Dish').getAttribute('autocomplete')).toBe('off');
+  });
+});
