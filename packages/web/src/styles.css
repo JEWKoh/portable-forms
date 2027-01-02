@@ -2171,9 +2171,9 @@ ol.answers dd.lines {
 /* The line above Send and Next: "3 answers need checking" and a way to the first one (F-MSG-01). */
 .mistake-line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
   color: var(--bad);
   font-weight: 600;
 }
@@ -2184,11 +2184,12 @@ ol.answers dd.lines {
 
 /*
  * From the first Send or Next on, a place is kept for each mistake and for the line above the button, so a mistake that comes or goes
- * moves no button between press and release (F-TST-04, D-53, D-91). The place is as high as one line of a mistake: 0.25rem of space
- * and a line of 0.875rem at a line height of 1.5.
+ * moves no button between press and release (F-TST-04, D-53, D-91, D-95). The line of the count is as high as its sentence (1.5rem)
+ * and the button (2.75rem) stacked, so it does not grow at any width. A mistake has the same box as the block kept for it: 0.25rem
+ * of padding and a line of 0.875rem at a line height of 1.5, with no margin that could collapse with the counter or hint above it.
  */
 .fill.attempted .mistake-line {
-  min-height: 2.75rem;
+  min-height: 4.25rem;
 }
 
 .fill.attempted .field:not(.wrong)::after {
@@ -2198,7 +2199,11 @@ ol.answers dd.lines {
 }
 
 .fill.attempted .field .error {
-  min-height: 1.3125rem;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding-top: 0.25rem;
+  line-height: 1.5;
+  min-height: 1.5625rem;
 }
 
 .fill.attempted .field.wrong fieldset {

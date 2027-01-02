@@ -90,13 +90,28 @@ describe('the Add question list and the Limits section (F-ADD-01, F-LIM-01)', ()
 });
 
 describe('F-TST-04: a mistake that appears moves no button (D-53, D-91)', () => {
-  it('the line of the count has a place of 44 px of its own once Send or Next was pressed', () => {
-    expect(rule('.fill.attempted .mistake-line')).toMatch(/min-height:\s*2\.75rem/);
+  it('the line of the count has a place of its own once Send or Next was pressed, as high as the sentence and the button stacked (D-95)', () => {
+    expect(rule('.fill.attempted .mistake-line')).toMatch(/min-height:\s*4\.25rem/);
+  });
+
+  it('the sentence stands above the button at every width, so the line never wraps into a second row (D-95)', () => {
+    const line = rule('.mistake-line');
+    expect(line).toMatch(/flex-direction:\s*column/);
+    expect(line).toMatch(/align-items:\s*flex-start/);
+    expect(line).not.toMatch(/flex-wrap:\s*wrap/);
   });
 
   it('a field without a mistake keeps the height of a mistake after that, so the mistake comes and goes in its place', () => {
     expect(rule('.fill.attempted .field:not(.wrong)::after')).toMatch(/height:\s*1\.5625rem/);
-    expect(rule('.fill.attempted .field .error')).toMatch(/min-height:\s*1\.3125rem/);
+    const error = rule('.fill.attempted .field .error');
+    expect(error).toMatch(/min-height:\s*1\.5625rem/);
+    expect(error).toMatch(/padding-top:\s*0\.25rem/);
+    expect(error).toMatch(/line-height:\s*1\.5/);
+    expect(error).toMatch(/box-sizing:\s*border-box/);
+  });
+
+  it('a mistake has no margin above it, so no margin can collapse with the counter or hint before it (D-95)', () => {
+    expect(rule('.fill.attempted .field .error')).toMatch(/margin-top:\s*0(;|\s|$)/);
   });
 
   it('no rule of the fill page puts the buttons out of the flow, so nothing lies over the mistakes', () => {
