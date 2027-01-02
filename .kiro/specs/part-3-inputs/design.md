@@ -74,9 +74,13 @@ The server checks the shape first (text or list of texts), then the handler, the
 | T-SLD-001, T-RSL-001 | F-INP-08, 09 | core, web | Limits and step, "From" not above "To", starts empty, number box |
 | T-SLD-003 | F-INP-08 | web | A number from 10,000 on is short above its thumb (10K, 12.5K, 1.5M, 2B), and a number that would lose digits stays whole while it fits |
 | T-RSL-003 | F-INP-09 | e2e | The numbers travel with the thumbs, long ones are short until typed into, and the two boxes never cover each other, also at 320 px |
+| T-SLD-004 | F-INP-08 | e2e | An unanswered slider shows a dash and says how to answer 0. One tap, Space, Home or an arrow key answers 0, and the response holds 0 |
+| T-RSL-004 | F-INP-09 | e2e | An unanswered range slider shows two dashes. One tap on a circle or one key answers 0 to 100 |
+| T-SLD-005 | F-INP-08, F-INP-09 | e2e | Both ends of the scale are visible under the line, before and after an answer, at 320 px |
 | T-LOK-001 | D-68 | e2e | A phone is one row, and the open country search takes the whole row until a country is chosen |
 | T-LOK-002 | D-68 | e2e | The calendar lies over the page, moves nothing, and closes on a press outside it |
 | T-LOK-003 | D-68 | e2e | Each mistake is one line of 5 to 12 words, right aligned under its field, on a phone of 390 px |
+| T-LOK-004 | D-68 | e2e | Options longer than 30 letters stand one under the other with 8 px between the cards |
 | T-DAT-001, T-DRA-001, T-TIM-001, T-DTM-001 | F-INP-10 to 13 | core, web | Real day (29 February in 2024 and not in 2023), range order, 00:00 to 23:59, offset, earliest and latest, typing beside the calendar |
 | T-RNK-001 | F-INP-14 | core, web | Every option once; drag and buttons give the same order |
 | T-SUG-001 | F-SUG-01 | core, web | Suggestion by number of options, no change without a tap |

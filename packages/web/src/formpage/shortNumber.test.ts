@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortNumber } from './Bubbles';
+import { shortNumber } from './shortNumber';
 
 describe('T-SLD-003: short numbers above a thumb', () => {
   it.each([

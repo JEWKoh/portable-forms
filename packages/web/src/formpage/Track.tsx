@@ -1,4 +1,5 @@
-import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { shortNumber } from './shortNumber';
 
 /** Half of a thumb in px. The line starts and ends that far from the edges, so a thumb at the end lies inside (styles.css). */
 export const HALF = 14;
@@ -22,6 +23,7 @@ interface Props {
   /** One thumb, or the lower and the upper one. */
   thumbs: Thumb[];
   describedBy: string | undefined;
+  locale: string;
   onSlide: (which: number, text: string) => void;
 }
 
@@ -32,6 +34,14 @@ interface Held {
   y: number;
   live: boolean;
   which?: number | undefined;
+}
+
+const BACK = ['Home', 'ArrowLeft', 'ArrowDown', 'PageDown'];
+const ON = ['End', 'ArrowRight', 'ArrowUp', 'PageUp'];
+
+/** An end of the scale in few signs. Under 10,000 it stays as the designer wrote it. */
+function endText(text: string, locale: string): string {
+  return Math.abs(Number(text)) < 10_000 ? text : shortNumber(Number(text), locale);
 }
 
 /** The nearest allowed number, as text. The browser's own slider does the rounding, so steps such as 0.1 stay exact. */
@@ -101,6 +111,14 @@ export function Track(p: Props): ReactNode {
     if (!h.live && Math.hypot(e.clientX - h.x, e.clientY - h.y) < TAP) slide(h, e.clientX);
     held.current = undefined;
   };
+  // A slider of the browser says nothing when a key leaves it where it stands. Without an answer that place is an answer too, such as 0.
+  const key = (i: number, e: KeyboardEvent): void => {
+    if (p.thumbs[i]?.at !== undefined) return;
+    const here = place(i);
+    if (e.key !== ' ' && !(BACK.includes(e.key) && here === min) && !(ON.includes(e.key) && here === min + span)) return;
+    e.preventDefault();
+    p.onSlide(i, onStep(p, here));
+  };
   const from = p.thumbs.length < 2 ? 0 : share(place(0));
   const to = share(place(p.thumbs.length - 1));
   const answered = p.thumbs.every((t) => t.at !== undefined);
@@ -108,24 +126,30 @@ export function Track(p: Props): ReactNode {
   const steps = Math.round(span / Number(p.step));
   const dots = steps >= 2 && steps <= MOST_DOTS ? Array.from({ length: steps + 1 }, (_, i) => (i / steps) * 100) : [];
 
+  const tipId = useId();
+  const ends = [endText(p.min, p.locale), endText(p.max, p.locale)];
+  const waiting = p.thumbs.filter((t) => t.at === undefined).length;
+  const tip = p.thumbs.length < 2 ? `Tap the circle for ${ends[0]}` : waiting < 2 ? 'Tap the other circle' : `Tap a circle for ${ends.join(' to ')}`;
+
   return (
-    <div
-      className="track"
-      ref={line}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={() => (held.current = undefined)}
-      // Without this the press takes the focus away from the slider again.
-      onMouseDown={(e) => e.preventDefault()}
-    >
-      <svg className={answered ? 'track-line' : 'track-line empty'} aria-hidden="true" focusable="false">
-        <rect className="track-all" x="0" y="0" width="100%" height="6" rx="3" />
-        {answered ? <rect className="track-part" x={`${from}%`} y="0" width={`${Math.max(to - from, 0)}%`} height="6" rx="3" /> : null}
-        {dots.map((d) => (
-          <circle key={d} className={answered && d >= from && d <= to ? 'track-dot in' : 'track-dot'} cx={`${d}%`} cy="3" r="1.5" />
-        ))}
-      </svg>
+    <>
+      <div
+        className="track"
+        ref={line}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={() => (held.current = undefined)}
+        // Without this the press takes the focus away from the slider again.
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        <svg className={answered ? 'track-line' : 'track-line empty'} aria-hidden="true" focusable="false">
+          <rect className="track-all" x="0" y="0" width="100%" height="6" rx="3" />
+          {answered ? <rect className="track-part" x={`${from}%`} y="0" width={`${Math.max(to - from, 0)}%`} height="6" rx="3" /> : null}
+          {dots.map((d) => (
+            <circle key={d} className={answered && d >= from && d <= to ? 'track-dot in' : 'track-dot'} cx={`${d}%`} cy="3" r="1.5" />
+          ))}
+        </svg>
         {p.thumbs.map((t, i) => (
           <input
             key={t.name}
@@ -141,10 +165,26 @@ export function Track(p: Props): ReactNode {
             data-empty={t.at === undefined ? 'true' : undefined}
             aria-valuetext={t.valueText}
             aria-label={t.name}
-            aria-describedby={p.describedBy}
+            aria-describedby={[p.describedBy, answered ? '' : tipId].filter(Boolean).join(' ') || undefined}
+            onKeyDown={(e) => key(i, e)}
             onChange={(e) => p.onSlide(i, e.target.value)}
           />
         ))}
-    </div>
+      </div>
+      <div className="scale-ends">
+        <span className="scale-end" aria-hidden="true">
+          {ends[0]}
+        </span>
+        {answered ? null : (
+          <span className="scale-tip" id={tipId}>
+            {tip}
+            <span className="sr-only">, or press Space</span>
+          </span>
+        )}
+        <span className="scale-end" aria-hidden="true">
+          {ends[1]}
+        </span>
+      </div>
+    </>
   );
 }

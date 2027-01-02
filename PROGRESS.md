@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-02 |
-| Done | Part 3 complete, 20 inputs. One look for all inputs and short mistakes (D-68, code at faee9a5). The Look section of UIUX.md, the plan "Building a form" in Part 5 of SPEC.md and D-69 to D-71 are written. Nothing of Part 5 is built |
-| Now | Branch inputs-look: the new look is built and documented. The look ran in Chromium (phone and desktop). Waiting for WebKit, the iPhone check, then review and CI. The last commit changed documents only |
-| Branch | inputs-look |
+| Updated | 2027-01-03 |
+| Done | Part 3 complete, 20 inputs. Pull request #8 (the look, D-68) is merged. A slider that is not answered shows a dash and the ends of its scale, and one tap or Space answers 0 (T-SLD-004, T-RSL-004, T-SLD-005). Long options keep 8 px apart (T-LOK-004) |
+| Now | Branch slider-not-answered: the fix is built and documented. Waiting for the iPhone check, WebKit, review and CI |
+| Branch | slider-not-answered |
 | Next | Part 4. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | At faee9a5: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped), both check scripts, check-licences (294 packages). Chromium e2e: 207 passed, 7 skipped, 0 failed. The documents commit after it ran lint, npm test (same counts), the check scripts, no browser |
-| Not run | WebKit projects. The six restart tests (T-TEC-01, 02, 10) were skipped: on desktop PF_TEST_POSTGRES_URL is not set, on phone they run on desktop only. T-FOC-002 on desktop (phone only) was skipped. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, npm audit |
+| Verified | At 7554e9a: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped). Chromium e2e, phone and desktop: 215 passed, 7 skipped, 0 failed. The four new tests failed first at 02af77c. check-lifecycle, check-progress, check-licences passed |
+| Not run | WebKit projects (not installed here). The six restart tests (T-TEC-01, 02, 10) and T-FOC-002 on desktop were skipped. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, npm audit |
 | Blocked by | none |
 
 ## Open findings

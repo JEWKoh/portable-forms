@@ -25,8 +25,8 @@ function Clear(p: { answered: boolean; label: string; onClear: () => void }): Re
 }
 
 /**
- * A slider and a number field that start empty. Until it is moved or a number is typed the thumb, the line and the number are grey and
- * nothing is sent, so "not answered" never looks like an answer (F-INP-08 R2).
+ * A slider and a number field that start empty. Until it is moved or a number is typed a dash stands for the number, the thumb is hollow,
+ * and nothing is sent, so "not answered" never looks like an answer (F-INP-08 R2).
  */
 export function SliderField(p: Parts): ReactNode {
   const { question, store } = p;
@@ -48,7 +48,7 @@ export function SliderField(p: Parts): ReactNode {
       {p.help}
       <div className="sr-only">{p.hint}</div>
       <Bubbles {...bounds} locale={store.locale} describedBy={p.describedBy} invalid={p.error !== undefined} bubbles={[{ id: p.id, text, value: at, waitsAt: Number(bounds.min), onText: set }]} />
-      <Track {...bounds} thumbs={[{ name: `${question.label} slider`, at, valueText: at === undefined ? 'Not answered' : text.trim() }]} describedBy={p.describedBy} onSlide={(_, next) => set(next)} />
+      <Track {...bounds} locale={store.locale} thumbs={[{ name: `${question.label} slider`, at, valueText: at === undefined ? 'Not answered' : text.trim() }]} describedBy={p.describedBy} onSlide={(_, next) => set(next)} />
       <Clear answered={text.trim() !== ''} label={question.label} onClear={() => set('')} />
       {reading?.kind === 'ask' ? <WhichNumber reading={reading} typed={text} onChoose={(choice) => store.confirmNumber(question.id, choice)} /> : null}
       {p.mistake}
@@ -97,7 +97,7 @@ export function RangeSliderField(p: Parts): ReactNode {
             { id: `${p.id}-high`, name: 'To', text: texts[1], value: at[1], waitsAt: Number(bounds.max), onText: (t) => set(1, t) },
           ]}
         />
-        <Track {...bounds} thumbs={[thumb(0, 'Lower value slider'), thumb(1, 'Upper value slider')]} describedBy={p.describedBy} onSlide={slid} />
+        <Track {...bounds} locale={store.locale} thumbs={[thumb(0, 'Lower value slider'), thumb(1, 'Upper value slider')]} describedBy={p.describedBy} onSlide={slid} />
         <Clear answered={texts.some((v) => v.trim() !== '')} label={question.label} onClear={() => store.set(question.id, ['', ''])} />
       </fieldset>
       {p.mistake}
