@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Updated | 2027-01-02 |
-| Done | Part 3 complete, 20 inputs. Pull request #9 (the slider fix) is merged at ac0f551. The last entry was dated 2027-01-03 by mistake, the work was done on 2027-01-02 |
-| Now | Branch part-4-scan-check: the scan check page (F-SCN-06, D-72) is built and documented. Waiting for CI and the owner's iPhone check |
-| Branch | part-4-scan-check |
-| Next | The rest of Part 4 after the owner's iPhone result. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | At 54189f0: typecheck, lint, build, device build (scan page has 'wasm-unsafe-eval', index.html strict), npm test 2012 passed 60 skipped, licences, lifecycle, progress, audit 0. Chromium 151 e2e, PF_SCAN=1, phone and desktop: 223 passed, 7 skipped, 0 failed |
-| Not run | WebKit (not installed), the six restart tests and T-FOC-002 on desktop (skipped), PostgreSQL and MongoDB tests, CI, gitleaks, the owner's iPhone check |
+| Done | Parts 1 to 3 and the scan check of Part 4 (pull request #10, merged at 4c7ee4f). The owner ran it nine times on an iPhone 16 Pro Max without a crash |
+| Now | Branch part-4-scan: the rest of Part 4 is built and documented (F-SCN-01 to F-SCN-09, F-SUG-02, D-73 to D-75). Waiting for CI and the owner's iPhone check |
+| Branch | part-4-scan |
+| Next | Part 5, long forms and wizards. The open choice is D-66 |
+| Verified | At 639dd52: typecheck, lint, build with and without PF_SCAN=1, npm test (2078 passed, 60 skipped, 106 files passed, 2 skipped), licences (321 packages), audit (0 vulnerabilities), fetch-opencv. The lifecycle and progress checks are run before the docs commit |
+| Not run | The Chromium and WebKit browser tests with PF_SCAN=1 (the sandbox has no browser and blocks its download; CI runs them), PostgreSQL and MongoDB tests, gitleaks, a scan of real paper, the owner's iPhone check |
 | Blocked by | none |
 
 ## Open findings
@@ -20,6 +20,6 @@
 - Optional: `GET /api/forms` and the public form read and answer POST read stored answers up to `maxAnswers` to count them (round 2 of review.md, item 3). A count query in the store would fix it
 - Optional: limit races (retry of an answer id during the over-limit delete, MongoDB order across processes), no counter of failed history writes on the device, unchecked e2e locators: see round 2 of review.md
 - Optional: carried from Part 1: no migration of data before D-21, no queue of unsent answers, the rate limit counts per client address, three smaller items in the Part 1 review
-- Optional: the range of a number and the length of a phone number are checked by code, not by the JSON Schema (`x-min`, `x-max`, D-45, D-51). The server is looser than the page for a shared calling code (+1, +44). The label suggestion of Part 4 ("Mobile", "Address") is not built
+- Optional: the range of a number and the length of a phone number are checked by code, not by the JSON Schema (`x-min`, `x-max`, D-45, D-51). The server is looser than the page for a shared calling code (+1, +44).
 - Optional: the overview reads every response page by page each time the Answers screen opens, and a finger cannot drag a ranking in every browser (the buttons do the same). The calendar has English names only for its buttons, and month and weekday names follow the language of the browser
 - Optional: when Part 5 block B is built, check that the toolbar (F-TLB-01) fits one line at 320 px with 44 px targets, and decide which actions are form actions and which are question actions (F-TLB-02, D-70)

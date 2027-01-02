@@ -130,8 +130,8 @@ Done when: every F-ID of Part 3 has a scenario and a passing test, the checks na
 - The result opens in the editor as a normal form, as Sections on one long page (Part 5 adds Pages and Stages). Publishing waits until every mark is checked. The scan is deleted afterwards.
 - Packages, exact versions, served by the app itself, with checksums compared in CI: tesseract.js 7.0.0 and @tesseract.js-data/eng (own workerPath, corePath and langPath) and pdfjs-dist from npm. OpenCV.js 5.1.0 comes only from `opencv-5.1.0-docs.zip` in the releases of github.com/opencv/opencv, never from npm. SHA-256 of the zip: `62ad86c8154efc3974bcca0afc92503f6402e23ffa30bf3d478253d914a2c49f`. SHA-256 of `js/bin/opencv.js`: `efa9e76529df8bf21fd8256be99ee11add2c4ca60a76d76585d58c9cb8ea1f64`. The npm packages `opencv.js` and `node-tesseract-ocr` are never used.
 - OpenCV.js needs `unsafe-eval`, so it runs in an iframe with `sandbox="allow-scripts"` and its own rule: `default-src 'none'; connect-src data:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'`. Pixels go in and shapes come out by postMessage, and the form of each message is checked. A test proves that the frame cannot reach the network, storage or the page. The app itself gets only `'wasm-unsafe-eval'`. Every `cv.Mat` is freed.
-- First task: a small test page on a real iPhone, tested by the owner. If it crashes or is too slow, scanning is off on phones and says "Scanning works on a computer". Nothing is uploaded to a server.
-- Python with OpenCV runs only in GitHub Actions, started by hand, to tune and measure the rules.
+- The first task, a small test page on a real iPhone, is done: nine runs on an iPhone 16 Pro Max without a crash. So scanning is on for phones (D-74). When the browser closes the page for lack of memory, the page says so at the next visit and suggests a computer or an empty form.
+- Python draws the test forms and is run by hand. The rules are measured by the browser tests in CI, with the same program that people use (D-75).
 - Test forms of our own, each as PDF and as an image, a good photo and a poor photo: one page without sections, one page with sections and letter boxes, a long one of four pages with tables, and one with three stages. They are saved in the repository with the list of fields each should give. No forms of other organisations. The accuracy is measured on them, and the real numbers are published, poor ones too.
 
 Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; numbers replace this line when the test forms give some):
@@ -141,10 +141,13 @@ Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; num
 - F-SCN-03: WHEN a table is found THE review SHALL say "This table became 6 questions. Each cell is its own question." and the table heading becomes a Section title (D-59).
 - F-SCN-04: WHEN two neighbouring fields are labelled like a given name and a family name THE review SHALL suggest "Merge into one question: Name" as a "Please check" hint, because forms.md says one field for the whole name unless the parts are really needed. The designer decides, with the existing merge action.
 - F-SCN-05: Before publishing, the review page asks "Which question can go?". Every scanned question has Remove, and the page says that a question that is not needed is better removed than copied.
-- F-SCN-06: A page `scan-test.html` of the on-device version shows whether this device can scan. It reads a built-in form, a photo or the first page of a PDF, shows the time of each step, and says at which step the browser closed the page. Limits: 20 MB, 50 megapixels, 10 pages, longest side 2,200 pixels. It is not linked from the app. When the rest of Part 4 is done, it is removed.
-- F-SUG-02 (proposed, the owner may drop it, D-62; extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor offers "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
+- F-SCN-06: The scan check page. It showed that an iPhone 16 Pro Max can scan, and it is removed.
+- F-SCN-07: Open photos or a PDF, with limits, a warning for a poor picture, and nothing sent.
+- F-SCN-08: Recognise the questions by own rules on shapes and words.
+- F-SCN-09: Review every question beside the paper and open the result in the editor.
+- F-SUG-02 (D-62, extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor offers "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
 
-Done when: every F-ID of Part 4 that the owner keeps (F-SUG-02 may be dropped) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
+Done when: every F-ID of Part 4 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
 
 ### Part 5: Long forms and wizards
 
@@ -315,7 +318,7 @@ Note: this guidance applies from Part 4. Parts 1 to 3 are not changed.
 
 ## Checks on every pull request
 
-One workflow, on pull requests and on main, with four checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`, the licence check), `db-tests` (all tests with PostgreSQL and MongoDB), `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size) and `secret-scan` (gitleaks). A fifth job, `pages`, publishes the on-device version from main only. Nothing more, except what a Part adds in its own words: the checksum check of Part 4, the hand-started tuning job of Part 4 and the Postman run of Part 8. Lifecycle rows that are left out stay "open" with the reason.
+One workflow, on pull requests and on main, with four checking jobs: `test` (types, lint, build, unit tests, `npm audit`, the two scripts in `scripts/`, the licence check), `db-tests` (all tests with PostgreSQL and MongoDB), `e2e` (one job that runs end-to-end tests with axe in all four projects: Chromium and WebKit at phone and desktop size) and `secret-scan` (gitleaks). A fifth job, `pages`, publishes the on-device version from main only. Nothing more, except what a Part adds in its own words: the checksum check of Part 4 and the Postman run of Part 8. Lifecycle rows that are left out stay "open" with the reason.
 
 ## Rules for everything
 
@@ -390,12 +393,12 @@ The text of each requirement is in `.kiro/specs/part-3-inputs/requirements.md`.
 
 ## Requirement IDs of Part 4
 
-Only the IDs from the forms guidance are listed now. The other IDs of Part 4 are added when its requirements file is written. Numbers are never reused.
+The text of each requirement is above or in `.kiro/specs/part-4-scan/requirements.md`. Numbers are never reused.
 
 | Area | F-IDs | Topic |
 |---|---|---|
-| SCN | F-SCN-01 to F-SCN-06 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go, the scan check page (F-SCN-06) |
-| SUG | F-SUG-02 (proposed) | The editor suggests "Let the browser fill this in" from the label |
+| SCN | F-SCN-01 to F-SCN-09 | Scan: required or not and the count, office use left out, a table as questions, one name field, which question can go, the scan check page (removed), open a file, recognise, review |
+| SUG | F-SUG-02 | The editor offers "Let the browser fill this in" from the label |
 
 ## Requirement IDs of Part 5
 
@@ -442,7 +445,13 @@ Every error uses one shape, RFC 9457 `application/problem+json`, with a fixed `c
 
 The order of checks on a request: host and origin, size, content type, rate, JSON shape and characters, existence, revision, a stored answer with the same id and content (returned as it is, also after the form closed or is full), state (closed by the designer, closing date passed, published), the response limit (E_LIMIT), rules. A second count after the write removes an answer that took a place over the limit.
 
-## Known limitations of Part 2
+## Known limitations of Part 4
+
+- The scan was measured on our own clean test forms only. Handwriting, other languages than English, paper with colours and forms in several columns are not measured. A poor photo gives almost nothing that is right, and the page warns before it reads one.
+- Only an iPhone 16 Pro Max was tried. An older phone may have too little memory.
+- Questions that depend on another ("If yes, please say") become normal questions. The condition is added in the editor.
+- A signature is listed as not used until Part 6 adds the input.
+
 
 - No login. The server answers this computer only, unless opened on purpose (D-14). Anyone who can reach it can use it, and the history does not say who changed a form.
 - Device mode keeps data in one browser. Clearing site data deletes it. A form can be saved as a JSON file and opened again. Answers can be saved as a CSV file. A file does not hold answers.

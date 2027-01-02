@@ -1,6 +1,6 @@
 # UIUX.md
 
-Journeys, states, layout and texts of Parts 1 to 3. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md` and `.kiro/specs/part-3-inputs/requirements.md`. Screens of later steps (the scan review of Part 4, the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder".
+Journeys, states, layout and texts of Parts 1 to 4. Requirements are in `.kiro/specs/part-1-start-to-end/requirements.md`, `.kiro/specs/part-2-full-editor/requirements.md`, `.kiro/specs/part-3-inputs/requirements.md` and `.kiro/specs/part-4-scan/requirements.md`. Screens of later steps (the Wizard of Part 5, the Dashboard of the UI and UX step) are described in `SPEC.md` and get their rows here when they are built. The product is called Portable Forms. No screen shows the word "demo" or the words "Form Builder".
 
 From Part 4 on the screens follow the section 'Form guidance from Part 4' below and forms.md of framework 3.1.0 (D-57). Parts 1 to 3 keep the texts above.
 
@@ -14,6 +14,7 @@ From Part 4 on the screens follow the section 'Form guidance from Part 4' below 
 | Fill page | `#/f/<id>` | Respondent |
 | History | `#/forms/<id>/history` and `#/forms/<id>/history/<entry>` | Designer |
 | Import preview | `#/import` | Designer |
+| New form from a scan, and its review | `scan.html`, a page of its own (D-74) | Designer |
 
 ## Journeys
 
@@ -40,6 +41,7 @@ Each journey has one end-to-end test (L-TST-02).
 | J-17 | Take the responses into a spreadsheet | Responses, "Export CSV". The file is downloaded | No answers: a file with the header row only |
 | J-18 | Limit an answer | Editor, open a question, open "Limits" (closed at first), set the fewest and the most characters or choices. Publish. On the fill page the limit stands before the field and a counter runs while typing | A limit nobody can meet (fewest above most, a number above the cap, more choices than options): the field says why and nothing is saved. Text pasted over the most stays and the mistake says by how much |
 | J-19 | Pick the right input | Editor, "Add question", a list of five rows, each with a picture, the name and one line of help. Tap a row | Escape or tapping outside closes the list and adds nothing |
+| J-18 | Make a form from paper | Forms list, "From a scan", choose photos or a PDF, look at each question marked "Please check", "Looks right", "Open in the editor" | A poor photo: what is wrong, and "Take another picture" or "Use it anyway". A wrong question: correct, remove, merge, split or add one. A check that is open: no form yet, and the page goes to it |
 
 ## States
 
@@ -50,6 +52,7 @@ Each journey has one end-to-end test (L-TST-02).
 | Responses | "No responses yet." | Skeleton | "Responses could not be loaded." | Newest first | Cursor, "Show more" |
 | History | "No changes are kept yet." | Skeleton rows | "The history could not be loaded." with "Try again" | Rows: time, words, and "Version 3" on a publish row | Cursor, "Show more". A sentence says that all published versions and the last 50 other entries are kept |
 | Import preview | "Choose a file." | "Reading the file..." | The list of places and reasons | The form page with "This is a preview. Nothing is stored yet." | A file over 256 KiB is refused before it is read |
+| New form from a scan | "Photograph an empty paper form, or choose pictures or a PDF." and that nothing is uploaded | "Reading page 2 of 4, reading the words..." | A sentence why the file was refused, "This picture is hard to read" with the reasons, or "No questions were found" | The review: how many questions, how many checks are open and how many are required, the current question with its part of the paper, "Please check", "Ready", "Not used" | After the browser closed the page: where it stopped, and the advice to use a computer or an empty form |
 | Fill page | A form with no questions says so | Skeleton | "This form is not available." for unknown, unpublished and closed, with the reason in plain words | Questions | One long page, all mistakes together (Part 5 adds the Wizard) |
 
 Save state in the editor, always visible next to the title, as text and not only colour:
