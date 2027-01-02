@@ -223,7 +223,7 @@ function TextField(p: Parts & { isText: boolean }): ReactNode {
     email: { type: 'email', autoComplete: 'email' },
     url: { type: 'url', autoComplete: 'off' },
   };
-  const kind = kinds[question.type] ?? { type: 'text', autoComplete: 'off' };
+  const kind = kinds[question.type] ?? { type: 'text', autoComplete: question.purpose ?? 'off' };
   return (
     <div className={fieldClass(p.error)} data-question={question.id}>
       <label htmlFor={p.id}>

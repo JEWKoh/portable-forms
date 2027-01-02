@@ -30,3 +30,6 @@ export * from './answerGate.js';
 export * from './csv.js';
 export * from './importExport.js';
 export * from './overview.js';
+export { recognise } from './scan/recognise.js';
+export * from './scan/review.js';
+export type { Box, Scan, ScanField, ScanPage, ScanTable, Shape, UnusedText, Word } from './scan/types.js';

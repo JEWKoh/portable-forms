@@ -26,6 +26,7 @@ export function handlerFor(type: InputType): InputHandler {
   return INPUT_HANDLERS[type];
 }
 export * from './length.js';
+export * from './purpose.js';
 export * from './address.js';
 export * from './countries.js';
 export * from './phoneCountry.js';

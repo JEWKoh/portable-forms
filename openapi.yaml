@@ -497,6 +497,10 @@ components:
           type: string
           pattern: '^[A-Z]{2}$'
           description: Format 3. Only on phone and address. The start country of the country field, a code that libphonenumber-js knows. Singapore (SG) when missing.
+        purpose:
+          type: string
+          enum: [name, given-name, family-name, organization, organization-title, postal-code, address-line1, email, tel, bday]
+          description: Format 3, optional. Only on shortText. What the browser may fill in, a word of HTML autocomplete. Nothing is filled in when missing.
         addressKind:
           type: string
           enum: [sg, any]

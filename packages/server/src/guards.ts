@@ -49,15 +49,28 @@ export function registerHostCheck(app: FastifyInstance, config: ServerConfig): v
 
 const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'"].join('; ');
 
+/** The scan page and its reader of text run WebAssembly. Nothing else is opened for them (D-55). */
+const SCAN_CSP = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'");
+/** OpenCV needs eval. It gets it only inside a closed frame that starts from nothing and that only our own page may show. */
+const FRAME_CSP = "default-src 'none'; connect-src data:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; frame-ancestors 'self'";
+/** The closed frame has no origin, so a script for the same origin only would not reach it. Both files are public code. */
+const FRAME_SCRIPTS = new Set(['/scan/opencv.js', '/scan/frame.js']);
+
+function policyFor(path: string): string {
+  if (path === '/scan/frame.html') return FRAME_CSP;
+  return path === '/scan.html' || path === '/scan/worker.min.js' ? SCAN_CSP : CSP;
+}
+
 /** The headers of every reply (NF-SEC-02). */
 export function registerHeaders(app: FastifyInstance): void {
   app.addHook('onSend', (request, reply, payload, done) => {
+    const path = request.url.split('?')[0] ?? '/';
     void reply
-      .header('content-security-policy', CSP)
+      .header('content-security-policy', policyFor(path))
       .header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer')
-      .header('x-frame-options', 'DENY')
-      .header('cross-origin-resource-policy', 'same-origin')
+      .header('x-frame-options', path === '/scan/frame.html' ? 'SAMEORIGIN' : 'DENY')
+      .header('cross-origin-resource-policy', FRAME_SCRIPTS.has(path) ? 'cross-origin' : 'same-origin')
       .header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
     if (request.url.startsWith('/api/')) void reply.header('cache-control', 'no-store');
     done(null, payload);

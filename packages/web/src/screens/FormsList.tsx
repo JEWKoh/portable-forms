@@ -14,7 +14,7 @@ function answers(n: number): string {
 }
 
 /** The list of forms: create, open, delete (F-FRM-01, F-FRM-02, F-FRM-06). */
-export function FormsList(props: { backend: FormsBackend; pageSize?: number }): ReactNode {
+export function FormsList(props: { backend: FormsBackend; pageSize?: number; /** Whether this build holds the scan page. */ scan?: boolean }): ReactNode {
   const { backend, pageSize = 25 } = props;
   const [phase, setPhase] = useState<'loading' | 'error' | 'ready'>('loading');
   const [items, setItems] = useState<FormSummary[]>([]);
@@ -159,7 +159,12 @@ export function FormsList(props: { backend: FormsBackend; pageSize?: number }): 
           </button>{' '}
           <a className="button" href={hrefFor({ name: 'import' })}>
             Open file
-          </a>
+          </a>{' '}
+          {props.scan ? (
+            <a className="button" href="scan.html">
+              From a scan
+            </a>
+          ) : null}
         </p>
       )}
       {phase === 'loading' ? <Skeleton /> : null}

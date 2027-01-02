@@ -21,7 +21,7 @@ export function App(props: { backend: FormsBackend }): ReactNode {
   let screen: ReactNode;
   switch (route.name) {
     case 'list':
-      screen = <FormsList backend={backend} />;
+      screen = <FormsList backend={backend} scan={import.meta.env['VITE_PF_SCAN'] === '1'} />;
       break;
     case 'editor':
       screen = <Editor key={route.id} backend={backend} formId={route.id} />;

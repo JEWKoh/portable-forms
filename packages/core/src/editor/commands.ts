@@ -6,6 +6,7 @@ import { holdsOptions, inputSettingsProblem } from '../format/inputLimits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
 import { newId } from '../ids.js';
+import type { Purpose } from '../inputs/purpose.js';
 import { moveItem } from './move.js';
 
 /**
@@ -260,13 +261,15 @@ export interface QuestionLimits {
   latest?: string | null;
   /** Phone and address: the start country. */
   country?: string | null;
+  /** Short text: what the browser may fill in. */
+  purpose?: Purpose | null;
   /** No longer written (D-52). Only `null` is taken, to remove an old value. */
   addressKind?: 'sg' | 'any' | null;
 }
 
 type LimitKey = 'minLength' | 'maxLength' | 'minChoices' | 'maxChoices';
 const LIMIT_KEYS: readonly LimitKey[] = ['minLength', 'maxLength', 'minChoices', 'maxChoices'];
-const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country'] as const;
+const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest', 'country', 'purpose'] as const;
 
 /** The one sentence for a limit that cannot be met, in the words of the editor (F-LIM-04). */
 function limitSentence(q: Question): string | undefined {

@@ -1,11 +1,25 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, questionCount, suggestControl, UNNAMED_QUESTION, unfinishedFields, type Condition, type Form, type InputType, type Question, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
+import { isUnnamedOption, MAX_QUESTIONS, MIN_OPTIONS, possibleTypes, purposeOf, questionCount, suggestControl, UNNAMED_QUESTION, unfinishedFields, type Condition, type Form, type InputType, type Question, type Purpose, type QuestionLimits, type QuestionPatch } from '@portable-forms/core';
 import { ConditionEditor } from './ConditionEditor';
 import { kindName } from './kinds';
 import { Limits, startsOpen } from './Limits';
 import { Mistake } from './Mistake';
 import { TextInput } from './TextInput';
 import { TypeDialog } from './TypeChange';
+
+/** What the browser fills in, in the words of the editor. */
+const PURPOSE_WORDS: Record<Purpose, string> = {
+  name: 'name',
+  'given-name': 'given name',
+  'family-name': 'family name',
+  organization: 'company',
+  'organization-title': 'job title',
+  'postal-code': 'postal code',
+  'address-line1': 'address',
+  email: 'email',
+  tel: 'phone number',
+  bday: 'date of birth',
+};
 
 export interface PanelProps {
   form: Form;
@@ -47,6 +61,8 @@ export function QuestionPanel(props: PanelProps): ReactNode {
   const atLimit = questionCount(form) >= MAX_QUESTIONS;
   const [changing, setChanging] = useState(false);
   const [target, setTarget] = useState<InputType>();
+  // Offered when the label asks about the person, and kept in sight while it is on (F-SUG-02).
+  const purpose = question.type === 'shortText' ? (question.purpose ?? purposeOf(question.label)) : undefined;
   const suggested = suggestControl(form, question.id);
   const canChange = possibleTypes(form, question.id).length > 0;
 
@@ -165,6 +181,13 @@ export function QuestionPanel(props: PanelProps): ReactNode {
               {`Change to ${kindName(suggested)}`}
             </button>
           </p>
+        ) : null}
+
+        {purpose !== undefined ? (
+          <label className="choice">
+            <input type="checkbox" checked={question.purpose !== undefined} onChange={(e) => props.onLimits({ purpose: e.target.checked ? purpose : null }, `purpose:${question.id}`)} />
+            <span>{`Let the browser fill this in (${PURPOSE_WORDS[purpose]})`}</span>
+          </label>
         ) : null}
 
         <Limits question={question} onLimits={props.onLimits} open={limitsOpen ?? startsOpen(question)} onOpenChange={setLimitsOpen} />
