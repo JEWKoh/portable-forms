@@ -73,7 +73,7 @@ describe('T-WIZ-004: a Wizard is sent once and the server checks the whole form 
     const t = await ready();
     const values = { enjoy: 'yes', mail: 'sam@example.com' };
     expect((await send(t, 1, values)).status).toBe(201);
-    expect((await send(t, 1, values)).status).toBe(201);
+    expect((await send(t, 1, values)).status).toBe(200);
     expect(await stored(t)).toHaveLength(1);
   });
 

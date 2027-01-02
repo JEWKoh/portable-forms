@@ -100,6 +100,6 @@ describe('F-TST-04: a mistake that appears moves no button (D-53, D-91)', () => 
   });
 
   it('no rule of the fill page puts the buttons out of the flow, so nothing lies over the mistakes', () => {
-    expect(rule('.fill .actions')).not.toMatch(/position:\s*(fixed|absolute)/);
+    expect(rule('.actions')).not.toMatch(/position:\s*(fixed|absolute)/);
   });
 });

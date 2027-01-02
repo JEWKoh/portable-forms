@@ -36,12 +36,16 @@ describe('T-STG-001: the progress of a Wizard is kept in the browser (D-85)', ()
     ['a number', '5'],
     ['a page that is a question', JSON.stringify({ page: built.ids['Your name'], stages: [] })],
     ['a page that is a Stage', JSON.stringify({ page: stage, stages: [] })],
-    ['a Stage that is a Page', JSON.stringify({ page, stages: [page] })],
     ['names the form does not have', JSON.stringify({ page: 'page-gone-0001', stages: ['stage-gone-001'] })],
     ['names that are the keys of an object', JSON.stringify({ page: '__proto__', stages: ['constructor', 7, null] })],
   ])('%s is never trusted: what the form does not have is dropped', (_name, raw) => {
     window.localStorage.setItem(progressKey('form-aaaa-0001', 1), raw);
     expect(loadProgress(window.localStorage, 'form-aaaa-0001', 1, built.form)).toEqual({ stages: [] });
+  });
+
+  it('a Stage that is a Page is dropped and the Page stays', () => {
+    window.localStorage.setItem(progressKey('form-aaaa-0001', 1), JSON.stringify({ page, stages: [page] }));
+    expect(loadProgress(window.localStorage, 'form-aaaa-0001', 1, built.form)).toEqual({ page, stages: [] });
   });
 
   it('a Stage that is there stays when the Page is not', () => {

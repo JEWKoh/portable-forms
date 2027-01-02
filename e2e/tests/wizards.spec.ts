@@ -242,6 +242,8 @@ test('T-MSG-001: Send on a long page shows the count above the button, and the w
 /** Puts a text in a field the way typing does, without any mouse or key, so the mouse button stays down. */
 async function setValue(field: Locator, value: string): Promise<void> {
   await field.evaluate((el, next) => {
+    // React watches the value that the browser sets, so the value goes through the setter of the prototype.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     setter?.call(el, next);
     el.dispatchEvent(new Event('input', { bubbles: true }));

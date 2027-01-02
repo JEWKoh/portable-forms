@@ -43,7 +43,7 @@ describe('T-WIZ-002: the steps of a Wizard (F-WIZ-01, F-WIZ-02)', () => {
     const base = wizardForm();
     const page = { ...level('page', 'page-000002', 'x', 'sect-000001') } as Record<string, unknown>;
     delete page['title'];
-    const form = { ...base, items: { ...base.items, 'page-000002': page } } as Form;
+    const form = { ...base, items: { ...base.items, 'page-000002': page } } as unknown as Form;
     expect(wizardPages(form, shownOf(form)).map((p) => p.title)).toEqual(['Your details', 'Page 2']);
   });
 

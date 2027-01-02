@@ -2123,3 +2123,84 @@ h1[tabindex='-1']:focus {
 ol.answers dd.lines {
   white-space: pre-line;
 }
+
+/* A Wizard: the Stages, the step in words and the title of the open Page (F-WIZ-02, F-STG-01). */
+.stage-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--muted);
+}
+
+.stage-list li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.stage-list li[aria-current='step'] {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom: 3px solid var(--accent);
+}
+
+.stage-list button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.wizard-step {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+.page-title {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.page-title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The line above Send and Next: "3 answers need checking" and a way to the first one (F-MSG-01). */
+.mistake-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.mistake-line p {
+  margin: 0;
+}
+
+/*
+ * From the first Send or Next on, a place is kept for each mistake and for the line above the button, so a mistake that comes or goes
+ * moves no button between press and release (F-TST-04, D-53, D-91). The place is as high as one line of a mistake: 0.25rem of space
+ * and a line of 0.875rem at a line height of 1.5.
+ */
+.fill.attempted .mistake-line {
+  min-height: 2.75rem;
+}
+
+.fill.attempted .field:not(.wrong)::after {
+  content: '';
+  display: block;
+  height: 1.5625rem;
+}
+
+.fill.attempted .field .error {
+  min-height: 1.3125rem;
+}
+
+.fill.attempted .field.wrong fieldset {
+  margin-bottom: 0;
+}

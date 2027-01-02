@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { newId, orderedQuestionIds, type Answers } from '@portable-forms/core';
+import { layoutOf, newId, orderedQuestionIds, type Answers } from '@portable-forms/core';
 import { BackendError, sentenceFor, type FormsBackend, type PublicForm } from '../backend';
 import { Skeleton } from '../components';
 import { clearDraft, loadDraft, loadPending, savePending, saveDraft, type PendingSend } from '../fill/draft';
-import { FormPage, idsToNames, namesToIds, type SubmitResult } from '../formpage';
+import { canKeep, KEPT_HERE, loadProgress, NOT_KEPT, saveProgress } from '../fill/progress';
+import { FormPage, idsToNames, namesToIds, type Progress, type SubmitResult } from '../formpage';
 import { useLoader } from '../hooks/useLoader';
 
 const DRAFT_DELAY_MS = 300;
@@ -89,6 +90,12 @@ function FillForm(props: FillProps & { published: PublicForm }): ReactNode {
   // What was kept is read when the page opens and again after "Send another answer".
   const initial = useMemo(() => idsToNames(form, loadDraft(storage, formId, version, new Set(orderedQuestionIds(form)))), [form, storage, formId, version, round]);
 
+  // A Wizard keeps the open Page and the completed Stages in the same place as the typed values (D-85).
+  const wizard = layoutOf(form) === 'wizard';
+  const progress = useMemo(() => (wizard ? loadProgress(storage, formId, version, form) : undefined), [wizard, form, storage, formId, version, round]);
+  const keepNote = useMemo(() => (wizard ? (canKeep(storage) ? KEPT_HERE : NOT_KEPT) : undefined), [wizard, storage, round]);
+  const keepProgress = (next: Progress): void => saveProgress(storage, formId, version, next);
+
   useEffect(() => () => clearTimeout(pending.current), []);
 
   const keep = (values: Answers): void => {
@@ -142,7 +149,7 @@ function FillForm(props: FillProps & { published: PublicForm }): ReactNode {
   return (
     <>
       {published.closesAt ? <p className="note fill-note">{`This form closes on ${dayOf(published.closesAt)}.`}</p> : null}
-      <FormPage key={round} form={form} answerSchema={published.answerSchema} initialValues={initial} onSubmit={send} onValuesChange={keep} onFieldRender={onFieldRender} />
+      <FormPage key={round} form={form} answerSchema={published.answerSchema} initialValues={initial} initialProgress={progress} onProgressChange={wizard ? keepProgress : undefined} keepNote={keepNote} onSubmit={send} onValuesChange={keep} onFieldRender={onFieldRender} />
     </>
   );
 }

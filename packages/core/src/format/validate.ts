@@ -86,6 +86,7 @@ function validateContainer(item: Doc, key: string, form: Doc, owners: Map<string
   }
   if (isRoot && layout === 'wizard' && roles.has('page') && roles.has('stage')) add(key, 'nested', 'The top of a Wizard holds Pages or Stages, not both');
   if (item['title'] !== undefined && !text(item['title'], 1, MAX_SECTION_TITLE)) add(key, 'title', `The title needs 1 to ${MAX_SECTION_TITLE} characters`);
+  if (item['condition'] !== undefined && (isRoot || !validCondition(item['condition']))) add(key, 'condition', isRoot ? 'The top of the form has no condition.' : 'The condition is not well formed.');
 }
 
 /** Every item on its own, and who holds it. Returns how many lists hold each id. */

@@ -26,6 +26,8 @@ Status: done (K-5.1.1 and K-5.1.2). Decisions D-88 to D-90. No database step is 
 
 ## Batch 5.3: The fill page      Modules: web, server, e2e
 
+Status: in part. Done: Wizard, Stages, saved progress, conditions on containers, the line of mistakes (D-91 to D-94, `wizard.ts` in core). Open: load as you scroll, the review Page, the closing Page, information text, the timing of F-TST-02 and the attack tests on each layout.
+
 | Task | Type | Description | F-IDs |
 |---|---|---|---|
 | K-5.3.1 | test | Wizard, saved progress, line of mistakes, load as you scroll, print, keyboard, one response, the review Page, the closing Page, a real click | F-LYT-02, F-LOD-01 to F-LOD-05, F-WIZ-01 to F-WIZ-05, F-STG-01, F-MSG-01, F-MSG-02, F-RVW-01, F-INF-01, F-TST-02 to F-TST-04 |

@@ -4,9 +4,9 @@
 |---|---|
 | Updated | 2027-01-02 |
 | Done | Parts 1 to 3 and the scan check of Part 4 (pull request #10, merged at 4c7ee4f). The owner ran it nine times on an iPhone 16 Pro Max without a crash |
-| Now | Branch part-5-wizards: the requirements, design, tasks, scenarios (`features/wizards.feature`) and D-76 to D-87 of Part 5 are written. No code yet (batch 5.0) |
+| Now | Branch part-5-wizards: format 4 is done (batch 5.1). Filling in is built: Wizard, Stages saved on the device, conditions on Pages, Stages and Sections, the line "N answers need checking". Review, closing, load as you scroll and the editor are next |
 | Branch | part-5-wizards |
-| Next | Part 5 batch 5.1 (format 4 and the tree). The owner still decides the rows of D-66 that stay as built (D-78 removes only the count of mistakes) |
+| Next | Part 5: the Page to check answers, information text and closing Page, layout choice and load as you scroll, then the editor. The owner still decides the rows of D-66 that stay as built (D-78 removes only the count of mistakes) |
 | Verified | At 639dd52: typecheck, lint, build with and without PF_SCAN=1, npm test (2078 passed, 60 skipped, 106 files passed, 2 skipped), licences (321 packages), audit (0 vulnerabilities), fetch-opencv. The lifecycle and progress checks are run before the docs commit |
 | Not run | The Chromium and WebKit browser tests with PF_SCAN=1 (the sandbox has no browser and blocks its download; CI runs them), PostgreSQL and MongoDB tests, gitleaks, a scan of real paper, the owner's iPhone check |
 | Blocked by | none |

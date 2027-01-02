@@ -30,7 +30,11 @@ function conditionOut(c: Condition): Doc {
 }
 
 function itemOut(item: Item): Doc {
-  if (item.kind === 'container') return pick(item, ['id', 'kind', 'level', 'title', 'children']);
+  if (item.kind === 'container') {
+    const out = pick(item, ['id', 'kind', 'level', 'title']);
+    if (item.condition) out['condition'] = conditionOut(item.condition);
+    return { ...out, children: item.children };
+  }
   const out = pick(item, ['id', 'kind', 'type', 'label', 'help', 'required', 'dataName']);
   if (item.options) out['options'] = item.options.map(optionOut);
   if (item.condition) out['condition'] = conditionOut(item.condition);

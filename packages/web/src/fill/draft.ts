@@ -1,4 +1,5 @@
 import type { Value } from '../formpage/store';
+import { progressKey } from './progress';
 
 const PREFIX = 'pf-draft';
 
@@ -74,11 +75,12 @@ export function savePending(storage: Storage, formId: string, version: number, p
   }
 }
 
-/** Removes the values and the pending id, after the answer was sent. */
+/** Removes the values, the pending id and the progress of a Wizard, after the answer was sent. */
 export function clearDraft(storage: Storage, formId: string, version: number): void {
   try {
     storage.removeItem(draftKey(formId, version));
     storage.removeItem(pendingKey(formId, version));
+    storage.removeItem(progressKey(formId, version));
   } catch {
     // Nothing to do.
   }

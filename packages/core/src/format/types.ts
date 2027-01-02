@@ -90,6 +90,8 @@ export interface Container {
   level?: Level;
   /** Sections, Pages and Stages. The root has none. */
   title?: string;
+  /** Shown when the earlier question has an answer that fits, as for a question. What is hidden is not required, not sent and not stored (F-CND-09). The root has none. */
+  condition?: Condition;
   children: string[];
 }
 

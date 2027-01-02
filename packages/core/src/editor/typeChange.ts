@@ -140,8 +140,8 @@ export function typeChangeLosses(form: Form, id: string, to: InputType): Result<
 function renameInConditions(form: Form, id: string, ids: Map<string, string>): Record<string, Item> {
   const out: Record<string, Item> = {};
   for (const [key, item] of Object.entries(form.items)) {
-    const c = item.kind === 'question' ? item.condition : undefined;
-    if (item.kind !== 'question' || !c || c.questionId !== id || !c.values) continue;
+    const c = item.condition;
+    if (!c || c.questionId !== id || !c.values) continue;
     const condition: Condition = { ...c, values: c.values.map((v) => ids.get(v) ?? v) };
     out[key] = { ...item, condition };
   }
