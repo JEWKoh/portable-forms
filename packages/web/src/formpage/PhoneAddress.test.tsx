@@ -50,7 +50,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
     expect(number.inputMode).toBe('tel');
     // The country comes before the number.
     expect(country.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(view.querySelector('img, svg, .flag')).toBeNull();
+    expect(view.querySelector('img, svg:not(.field-icon), .flag')).toBeNull();
   });
 
   it('starts with the country of the designer', async () => {
@@ -139,7 +139,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
     expect(control(view, 'Phone number').value).toBe('8123 4567');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistakeOf(view, 'Phone number')).toBe('Enter a phone number for United States, like (201) 555-0123.');
+    expect(mistakeOf(view, 'Phone number')).toBe('Enter a number like (201) 555-0123');
   });
 
   it('a wrong number shows the message of its country under the number box, in red, linked to it', async () => {
@@ -148,7 +148,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
     await typeInto(control(view, 'Phone number'), 'abc');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistakeOf(view, 'Phone number')).toBe('Enter a phone number for Singapore, like 8123 4567.');
+    expect(mistakeOf(view, 'Phone number')).toBe('Enter a number like 8123 4567');
     expect(control(view, 'Phone number').getAttribute('aria-invalid')).toBe('true');
     expect(control(view, 'Country').getAttribute('aria-invalid')).toBeNull();
   });
@@ -157,7 +157,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
     const view = await mount(<FormPage form={one('phone')} onSubmit={ok} />);
     await typeInto(control(view, 'Phone number'), '8123 456');
     await send(view);
-    expect(mistakeOf(view, 'Phone number')).toBe('Enter a phone number for Singapore, like 8123 4567.');
+    expect(mistakeOf(view, 'Phone number')).toBe('Enter a number like 8123 4567');
     await typeInto(control(view, 'Phone number'), '8123 4567');
     expect(mistakeOf(view, 'Phone number')).toBeUndefined();
   });
@@ -165,7 +165,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
   it('a required phone with nothing typed says so under the number box', async () => {
     const view = await mount(<FormPage form={one('phone', { required: true })} onSubmit={ok} />);
     await send(view);
-    expect(mistakeOf(view, 'Phone number')).toBe('This field is required.');
+    expect(mistakeOf(view, 'Phone number')).toBe('Please fill in this field');
   });
 
   it('a phone that is not required and empty is no answer', async () => {
@@ -179,7 +179,7 @@ describe('T-PHC-002 T-PHC-003: phone with a country on the fill page (F-INP-15)'
     const view = await mount(<FormPage form={one('phone')} onSubmit={ok} />);
     await typeInto(control(view, 'Phone number'), '<img src=x onerror=1>');
     await send(view);
-    expect(mistakeOf(view, 'Phone number')).toBe('Enter a phone number for Singapore, like 8123 4567.');
+    expect(mistakeOf(view, 'Phone number')).toBe('Enter a number like 8123 4567');
     expect(view.querySelector('img')).toBeNull();
   });
 });
@@ -240,7 +240,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     expect(options(view)).toContain('Malaysia (+60)');
     await typeInto(control(view, 'Country'), 'GB');
     expect(options(view)[0]).toBe('United Kingdom (+44)');
-    expect(view.querySelector('img, svg, .flag')).toBeNull();
+    expect(view.querySelector('img, svg:not(.field-icon), .flag')).toBeNull();
   });
 
   it('a required Singapore address with every part empty marks the street and the postal code only', async () => {
@@ -248,8 +248,8 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     const view = await mount(<FormPage form={one('address', { required: true })} onSubmit={onSubmit} />);
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistakeOf(view, 'Block or house number and street')).toBe('Enter the block or house number and street.');
-    expect(mistakeOf(view, 'Postal code')).toBe('Enter a postal code of 6 digits, like 238801.');
+    expect(mistakeOf(view, 'Block or house number and street')).toBe('Please fill in this field');
+    expect(mistakeOf(view, 'Postal code')).toBe('Please fill in this field');
     expect(mistakeOf(view, 'Country')).toBeUndefined();
     expect(mistakeOf(view, 'Unit number, optional')).toBeUndefined();
     expect(mistakeOf(view, 'Building name, optional')).toBeUndefined();
@@ -261,7 +261,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
   it('a required address of another country with nothing typed marks the address only', async () => {
     const view = await mount(<FormPage form={one('address', { required: true, limits: { country: 'GB' } })} onSubmit={ok} />);
     await send(view);
-    expect(mistakeOf(view, 'Address')).toBe('Enter the address.');
+    expect(mistakeOf(view, 'Address')).toBe('Please fill in this field');
     expect(mistakeOf(view, 'Postal code, optional')).toBeUndefined();
     expect(view.querySelectorAll('.error')).toHaveLength(1);
   });
@@ -271,7 +271,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     await typeInto(control(view, 'Block or house number and street'), '12 Example Road');
     await send(view);
     expect(mistakeOf(view, 'Block or house number and street')).toBeUndefined();
-    expect(mistakeOf(view, 'Postal code')).toBe('Enter a postal code of 6 digits, like 238801.');
+    expect(mistakeOf(view, 'Postal code')).toBe('Please fill in this field');
     await typeInto(control(view, 'Postal code'), '123456');
     expect(mistakeOf(view, 'Postal code')).toBeUndefined();
   });
@@ -305,8 +305,8 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     await typeInto(control(view, 'Unit number, optional'), '#03-45');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistakeOf(view, 'Block or house number and street')).toBe('Enter the block or house number and street.');
-    expect(mistakeOf(view, 'Postal code')).toBe('Enter a postal code of 6 digits, like 238801.');
+    expect(mistakeOf(view, 'Block or house number and street')).toBe('Please fill in this field');
+    expect(mistakeOf(view, 'Postal code')).toBe('Please fill in this field');
     expect(mistakeOf(view, 'Unit number, optional')).toBeUndefined();
   });
 
@@ -316,7 +316,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     await choose(view, 'Malaysia');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistakeOf(view, 'Address')).toBe('Enter the address.');
+    expect(mistakeOf(view, 'Address')).toBe('Please fill in this field');
   });
 
   it('choosing the start country again with nothing else typed is no answer again', async () => {
@@ -333,7 +333,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     await typeInto(control(view, 'Block or house number and street'), '12 Example Road');
     await typeInto(control(view, 'Postal code'), '12A456');
     await send(view);
-    expect(mistakeOf(view, 'Postal code')).toBe('Enter a postal code of 6 digits, like 238801.');
+    expect(mistakeOf(view, 'Postal code')).toBe('Enter a postal code of 6 digits');
   });
 
   it('changing the country keeps the lines and the postal code that were typed, and the unit and the building come back with Singapore', async () => {
@@ -387,10 +387,10 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     const view = await mount(<FormPage form={one('address', { limits: { country: 'GB' } })} onSubmit={ok} />);
     await typeInto(control(view, 'Address'), '1\n2\n3\n4\n5\n6');
     await send(view);
-    expect(mistakeOf(view, 'Address')).toBe('Use at most 5 lines.');
+    expect(mistakeOf(view, 'Address')).toBe('Use at most 5 lines in total');
     await typeInto(control(view, 'Address'), 'x'.repeat(501));
     await send(view);
-    expect(mistakeOf(view, 'Address')).toBe('Use at most 500 characters.');
+    expect(mistakeOf(view, 'Address')).toBe('Use at most 500 characters here');
   });
 
   it('a part over its fixed most is refused under its own field', async () => {
@@ -399,7 +399,7 @@ describe('T-ADR-002: address on the fill page (F-INP-16), built around its count
     await typeInto(control(view, 'Building name, optional'), '<script>window.__ran=1</script>');
     await typeInto(control(view, 'Postal code'), '123456');
     await send(view);
-    expect(mistakeOf(view, 'Block or house number and street')).toBe('Use at most 200 characters.');
+    expect(mistakeOf(view, 'Block or house number and street')).toBe('Use at most 200 characters here');
     expect(mistakeOf(view, 'Building name, optional')).toBeUndefined();
     expect(view.querySelector('script')).toBeNull();
   });

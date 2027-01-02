@@ -84,15 +84,15 @@ function validatorFor(schema: JsonSchema): Validator {
 const WRAPPERS = new Set(['allOf', 'if', 'properties', 'items', 'not', 'additionalProperties', 'false', 'contains']);
 
 const MESSAGES: Record<string, string> = {
-  required: 'This field is required.',
-  minLength: 'This field is required.',
-  maxLength: 'This answer is too long.',
-  enum: 'Pick one of the options.',
-  type: 'This answer has the wrong form.',
-  pattern: 'This answer does not have the right form.',
-  minItems: 'Choose at least one.',
-  maxItems: 'Too many choices.',
-  uniqueItems: 'Each choice can be made once.',
+  required: 'Please fill in this field',
+  minLength: 'Please fill in this field',
+  maxLength: 'This answer is too long',
+  enum: 'Pick one of the options',
+  type: 'This answer has the wrong format',
+  pattern: 'This answer has the wrong format',
+  minItems: 'Choose at least one of these',
+  maxItems: 'You chose too many options here',
+  uniqueItems: 'Each option can be chosen once',
 };
 
 export interface ValidateOptions {
@@ -126,7 +126,7 @@ export function validateAnswer(version: Pick<Version, 'form' | 'answerSchema'>, 
     }
     const handler = handlerFor(q.type);
     if (!handler.isShape(raw)) {
-      shape.push({ path: q.id, rule: 'type', message: 'This answer has the wrong form.' });
+      shape.push({ path: q.id, rule: 'type', message: 'This answer has the wrong format' });
       continue;
     }
     const value: AnswerValue | undefined = handler.normalise(raw, q);

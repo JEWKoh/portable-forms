@@ -73,7 +73,7 @@ describe('T-SLD-001: slider on the fill page', () => {
   });
 
   it('a value off the step or outside the limits is refused with a sentence under the field', async () => {
-    for (const [typed, message] of [['5', /step of 2/], ['12', /at most 10/i], ['-2', /at least 0/i], ['abc', /digits only/]] as const) {
+    for (const [typed, message] of [['5', /^Use steps of 2, starting from 0$/], ['12', /at most 10/i], ['-2', /at least 0/i], ['abc', /digits only/]] as const) {
       const onSubmit = vi.fn(ok);
       const view = await mount(<FormPage form={one({ type: 'slider', limits })} onSubmit={onSubmit} />);
       await typeInto(input(view, 'Thing'), typed);
@@ -106,7 +106,7 @@ describe('T-SLD-001: slider on the fill page', () => {
     const view = await mount(<FormPage form={one({ type: 'slider', limits, required: true })} onSubmit={onSubmit} />);
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toBe('This field is required.');
+    expect(mistake(view)).toBe('Please fill in this field');
   });
 });
 
@@ -116,8 +116,8 @@ describe('T-RSL-001: range slider on the fill page', () => {
 
   it('starts empty with two number boxes and two sliders', async () => {
     const view = await mount(<FormPage form={one({ type: 'rangeSlider', limits })} onSubmit={ok} />);
-    expect(input(view, 'Lower value').value).toBe('');
-    expect(input(view, 'Upper value').value).toBe('');
+    expect(input(view, 'From').value).toBe('');
+    expect(input(view, 'To').value).toBe('');
     expect(ranges(view)).toHaveLength(2);
     for (const r of ranges(view)) expect(r.getAttribute('data-empty')).toBe('true');
     expect(field(view).querySelector('fieldset legend')?.textContent).toContain('Thing');
@@ -126,8 +126,8 @@ describe('T-RSL-001: range slider on the fill page', () => {
   it('two good values are sent lower first', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={one({ type: 'rangeSlider', limits })} onSubmit={onSubmit} />);
-    await typeInto(input(view, 'Lower value'), '10');
-    await typeInto(input(view, 'Upper value'), '40');
+    await typeInto(input(view, 'From'), '10');
+    await typeInto(input(view, 'To'), '40');
     expect(ranges(view)[0]?.value).toBe('10');
     expect(ranges(view)[1]?.value).toBe('40');
     await send(view);
@@ -137,19 +137,19 @@ describe('T-RSL-001: range slider on the fill page', () => {
   it('moving a slider fills its box', async () => {
     const view = await mount(<FormPage form={one({ type: 'rangeSlider', limits })} onSubmit={ok} />);
     await typeInto(ranges(view)[1] as HTMLElement, '60');
-    expect(input(view, 'Upper value').value).toBe('60');
+    expect(input(view, 'To').value).toBe('60');
   });
 
   it.each([
-    [['40', '10'], /lower value cannot be above/i],
-    [['10', '42'], /step of 5/],
-    [['10', ''], /both values/i],
-    [['', '10'], /both values/i],
+    [['40', '10'], /^From cannot be higher than To$/],
+    [['10', '42'], /^Use steps of 5, starting from 0$/],
+    [['10', ''], /^Enter both the From and To values$/],
+    [['', '10'], /^Enter both the From and To values$/],
   ])('%j is refused with a sentence', async ([low, high], message) => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={one({ type: 'rangeSlider', limits })} onSubmit={onSubmit} />);
-    await typeInto(input(view, 'Lower value'), low as string);
-    await typeInto(input(view, 'Upper value'), high as string);
+    await typeInto(input(view, 'From'), low as string);
+    await typeInto(input(view, 'To'), high as string);
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
     expect(mistake(view)).toMatch(message);
@@ -304,8 +304,8 @@ describe('T-DRA-001: date range with calendars on the fill page', () => {
   });
 
   it.each([
-    [['2024-03-05', '2024-03-01'], /end cannot be before the start/i],
-    [['2024-03-01', ''], /both days/i],
+    [['2024-03-05', '2024-03-01'], /^The end is before the start$/],
+    [['2024-03-01', ''], /^Enter both the start and end days$/],
     [['2024-03-01', '2023-02-29'], /real day/i],
   ])('%j is refused with a sentence', async ([start, end], message) => {
     const onSubmit = vi.fn(ok);
@@ -386,13 +386,13 @@ describe('T-DTM-001: date and time on the fill page', () => {
     expect(input(view, 'Day').value).toBe('2024-02-12');
   });
 
-  it('a day without a time is refused with a sentence about the time zone', async () => {
+  it('a day without a time is refused with a sentence that asks for both', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={one({ type: 'datetime' })} onSubmit={onSubmit} />);
     await typeInto(input(view, 'Day'), '2024-02-29');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toMatch(/day and a time with its time zone/);
+    expect(mistake(view)).toMatch(/^Enter both a day and a time$/);
   });
 
   it('a moment after the latest is refused, compared by the instant', async () => {
@@ -439,7 +439,7 @@ describe('T-RNK-001: ranking on the fill page', () => {
     onSubmit.mockClear();
     await send(again);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(again)).toBe('This field is required.');
+    expect(mistake(again)).toBe('Please fill in this field');
   });
 
   it('the buttons move an option, keep the focus on the button, announce the move, and the answer holds the order', async () => {

@@ -12,7 +12,7 @@ export const ADDRESS_MOST = { sgLines: 200, unit: 20, building: 100, anyLines: 5
 export const ADDRESS_MOST_LINES = 5;
 const MOST_NAMES = 10;
 const SG_POSTAL = /^[0-9]{6}$/;
-const SG_POSTAL_SENTENCE = 'Enter a postal code of 6 digits, like 238801.';
+const SG_POSTAL_SENTENCE = 'Enter a postal code of 6 digits';
 
 /** The parts of an address of Singapore and of another country. The shape follows the country of the answer (D-52). */
 const SG_PARTS: readonly AddressPart[] = ['country', 'lines', 'unit', 'building', 'postalCode'];
@@ -22,7 +22,7 @@ const OTHER_PARTS: readonly AddressPart[] = ['country', 'lines', 'postalCode'];
 export const addressStartCountry = (q: Pick<Question, 'country'>): string => (q.country !== undefined && isCountryCode(q.country) ? q.country : 'SG');
 
 /** The sentence for a part that a kind does not have, or that no kind has. */
-const NO_SUCH_PART = 'This part does not exist.';
+const NO_SUCH_PART = 'This address part does not exist';
 
 type Raw = Record<string, string>;
 
@@ -55,27 +55,28 @@ function tidyParts(value: Raw, start: string): Raw | undefined {
   return Object.fromEntries(entries);
 }
 
-const tooLong = (most: number): string => `Use at most ${most} characters.`;
+const tooLong = (most: number): string => `Use at most ${most} characters here`;
 
 function sgProblems(value: Raw, add: (part: string, message: string) => void): void {
   const lines = value['lines'];
-  if (lines === undefined) add('lines', 'Enter the block or house number and street.');
+  if (lines === undefined) add('lines', 'Please fill in this field');
   else if (codePoints(lines) > ADDRESS_MOST.sgLines) add('lines', tooLong(ADDRESS_MOST.sgLines));
   const unit = value['unit'];
   if (unit !== undefined && codePoints(unit) > ADDRESS_MOST.unit) add('unit', tooLong(ADDRESS_MOST.unit));
   const building = value['building'];
   if (building !== undefined && codePoints(building) > ADDRESS_MOST.building) add('building', tooLong(ADDRESS_MOST.building));
   const postal = value['postalCode'];
-  if (postal === undefined || !SG_POSTAL.test(postal)) add('postalCode', SG_POSTAL_SENTENCE);
+  if (postal === undefined) add('postalCode', 'Please fill in this field');
+  else if (!SG_POSTAL.test(postal)) add('postalCode', SG_POSTAL_SENTENCE);
 }
 
 function anyProblems(value: Raw, add: (part: string, message: string) => void): void {
   const country = value['country'];
-  if (country !== undefined && !isCountryCode(country)) add('country', 'Choose a country from the list.');
+  if (country !== undefined && !isCountryCode(country)) add('country', 'Pick a country from the list');
   const lines = value['lines'];
-  if (lines === undefined) add('lines', 'Enter the address.');
+  if (lines === undefined) add('lines', 'Please fill in this field');
   else if (codePoints(lines) > ADDRESS_MOST.anyLines) add('lines', tooLong(ADDRESS_MOST.anyLines));
-  else if (lines.split('\n').length > ADDRESS_MOST_LINES) add('lines', `Use at most ${ADDRESS_MOST_LINES} lines.`);
+  else if (lines.split('\n').length > ADDRESS_MOST_LINES) add('lines', `Use at most ${ADDRESS_MOST_LINES} lines in total`);
   const postal = value['postalCode'];
   if (postal !== undefined && codePoints(postal) > ADDRESS_MOST.postalCode) add('postalCode', tooLong(ADDRESS_MOST.postalCode));
 }

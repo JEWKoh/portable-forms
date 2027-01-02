@@ -10,6 +10,6 @@ export const yesNo: InputHandler = {
   normalise: (value) => ((value as string) === '' ? undefined : (value as string)),
   schema: () => ({ type: 'string', enum: ['yes', 'no'] }),
   oneOfSchema: (q, values) => ({ enum: optionValues(q, values) }),
-  message: (rule) => (rule === 'enum' ? 'Pick yes or no.' : undefined),
+  message: (rule) => (rule === 'enum' ? 'Pick either yes or no' : undefined),
   render: (value) => (value === 'yes' ? 'Yes' : value === 'no' ? 'No' : asText(value)),
 };

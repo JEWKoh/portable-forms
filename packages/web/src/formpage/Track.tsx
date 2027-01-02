@@ -1,7 +1,9 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
 
 /** Half of a thumb in px. The line starts and ends that far from the edges, so a thumb at the end lies inside (styles.css). */
-const HALF = 14;
+export const HALF = 14;
+/** More steps than this show no dots. */
+const MOST_DOTS = 12;
 /** A finger that moved less than this is a tap. */
 const TAP = 5;
 
@@ -102,23 +104,28 @@ export function Track(p: Props): ReactNode {
   const from = p.thumbs.length < 2 ? 0 : share(place(0));
   const to = share(place(p.thumbs.length - 1));
   const answered = p.thumbs.every((t) => t.at !== undefined);
+  // A dot for each step while there are few of them.
+  const steps = Math.round(span / Number(p.step));
+  const dots = steps >= 2 && steps <= MOST_DOTS ? Array.from({ length: steps + 1 }, (_, i) => (i / steps) * 100) : [];
 
   return (
-    <div className="track-box">
-      <div
-        className="track"
-        ref={line}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={() => (held.current = undefined)}
-        // Without this the press takes the focus away from the slider again.
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        <svg className="track-line" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <rect className="track-all" width="100" height="1" />
-          {answered ? <rect className="track-part" x={from} width={Math.max(to - from, 0)} height="1" /> : null}
-        </svg>
+    <div
+      className="track"
+      ref={line}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => (held.current = undefined)}
+      // Without this the press takes the focus away from the slider again.
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <svg className={answered ? 'track-line' : 'track-line empty'} aria-hidden="true" focusable="false">
+        <rect className="track-all" x="0" y="0" width="100%" height="6" rx="3" />
+        {answered ? <rect className="track-part" x={`${from}%`} y="0" width={`${Math.max(to - from, 0)}%`} height="6" rx="3" /> : null}
+        {dots.map((d) => (
+          <circle key={d} className={answered && d >= from && d <= to ? 'track-dot in' : 'track-dot'} cx={`${d}%`} cy="3" r="1.5" />
+        ))}
+      </svg>
         {p.thumbs.map((t, i) => (
           <input
             key={t.name}
@@ -138,11 +145,6 @@ export function Track(p: Props): ReactNode {
             onChange={(e) => p.onSlide(i, e.target.value)}
           />
         ))}
-      </div>
-      <div className="track-ends" aria-hidden="true">
-        <span>{p.min}</span>
-        <span>{p.max}</span>
-      </div>
     </div>
   );
 }

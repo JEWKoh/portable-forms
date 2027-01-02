@@ -3,16 +3,16 @@ import { DAY_PATTERN, isRealDay, MOMENT_PATTERN, isMoment, momentMs, isClockTime
 import { isText, isTexts, tidyText, tidyTexts } from './shapes.js';
 import { asText, type InputHandler } from './types.js';
 
-const DAY_SENTENCE = 'Enter a real day as YYYY-MM-DD, like 2024-02-29.';
-const BOTH_DAYS = 'Give both days.';
-const END_FIRST = 'The end cannot be before the start.';
-const TIME_SENTENCE = 'Enter a time from 00:00 to 23:59, like 09:30.';
-const MOMENT_SENTENCE = 'Enter a day and a time with its time zone, like 2024-02-29T10:30+08:00.';
+const DAY_SENTENCE = 'Enter a real day as YYYY-MM-DD';
+const BOTH_DAYS = 'Enter both the start and end days';
+const END_FIRST = 'The end is before the start';
+const TIME_SENTENCE = 'Enter a time like 09:30';
+const MOMENT_SENTENCE = 'Enter both a day and a time';
 
 /** "between X and Y", "on or after X" and so on, the same words in the hint and in the refusal. */
 function window(noun: string, earliest: string | undefined, latest: string | undefined): string {
-  if (earliest !== undefined && latest !== undefined) return `Choose ${noun} between ${earliest} and ${latest}.`;
-  return earliest !== undefined ? `Choose ${noun} on or after ${earliest}.` : `Choose ${noun} on or before ${latest}.`;
+  if (earliest !== undefined && latest !== undefined) return `Choose ${noun} between ${earliest} and ${latest}`;
+  return earliest !== undefined ? `Choose ${noun} on or after ${earliest}` : `Choose ${noun} on or before ${latest}`;
 }
 
 /** A value outside earliest and latest, by the order of `compare`. */

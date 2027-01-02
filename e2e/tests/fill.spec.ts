@@ -59,7 +59,7 @@ test('T-FIL-002: all mistakes show at once under their fields and focus goes to 
   // The red edge: the same colour as the message.
   const colour = await page.locator('[data-question] .error').first().evaluate((el) => getComputedStyle(el).color);
   await expect(page.getByLabel('Your email')).toHaveCSS('border-top-color', colour);
-  await expect(page.locator('fieldset')).toHaveCSS('border-top-color', colour);
+  for (const choice of await page.locator('fieldset .choice').all()) await expect(choice).toHaveCSS('border-top-color', colour);
   await expect(page.getByLabel('Your name')).toBeFocused();
   await expect(page.getByLabel('Your name')).toBeInViewport();
   await expectNoAxeViolations(page);

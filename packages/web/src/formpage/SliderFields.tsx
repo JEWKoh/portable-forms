@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { sliderBounds } from '@portable-forms/core';
 import { WhichNumber } from './controls';
 import { fieldClass, type Parts } from './parts';
+import { Bubbles } from './Bubbles';
 import { Track, type Thumb } from './Track';
 
 /** The number a slider shows for a typed text, or nothing when the text is not a number of this language. */
@@ -11,36 +12,25 @@ function positionOf(text: string, readText: (typed: string) => string | undefine
   return Number.isFinite(n) ? n : undefined;
 }
 
-interface BoxProps {
-  id: string;
-  text: string;
-  describedBy: string | undefined;
-  invalid: boolean;
-  onText: (text: string) => void;
-}
-
-/** The number box. It always works, also where nobody can drag. */
-function NumberBox(p: BoxProps): ReactNode {
-  return <input id={p.id} type="text" inputMode="decimal" autoComplete="off" className="scale-box" value={p.text} aria-invalid={p.invalid ? true : undefined} aria-describedby={p.describedBy} onChange={(e) => p.onText(e.target.value)} />;
-}
-
-/** The button that takes the answer back, or the words that there is none yet. Both have one height, so nothing moves. */
-function ClearOrEmpty(p: { answered: boolean; label: string; onClear: () => void }): ReactNode {
-  return p.answered ? (
-    <button type="button" className="clear-answer" aria-label={`Clear the answer to "${p.label}"`} onClick={p.onClear}>
-      Clear
+/** The cross beside the question that takes the answer back. It lies over the corner, so nothing moves when it comes or goes. */
+function Clear(p: { answered: boolean; label: string; onClear: () => void }): ReactNode {
+  if (!p.answered) return null;
+  return (
+    <button type="button" className="clear-answer icon" aria-label={`Clear the answer to "${p.label}"`} title="Clear" onClick={p.onClear}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
     </button>
-  ) : (
-    <p className="not-answered">Not answered yet</p>
   );
 }
 
 /**
- * A slider and a number box that start empty. Until it is moved or a number is typed the thumb is hollow, the page says "Not answered
- * yet" and nothing is sent, so "not answered" never looks like an answer (F-INP-08 R2).
+ * A slider and a number field that start empty. Until it is moved or a number is typed the thumb, the line and the number are grey and
+ * nothing is sent, so "not answered" never looks like an answer (F-INP-08 R2).
  */
 export function SliderField(p: Parts): ReactNode {
   const { question, store } = p;
+  const bounds = sliderBounds(question);
   const text = typeof p.value === 'string' ? p.value : '';
   const reading = store.reading(question.id);
   const readText = (typed: string): string | undefined => {
@@ -56,12 +46,10 @@ export function SliderField(p: Parts): ReactNode {
         {p.mark}
       </label>
       {p.help}
-      {p.hint}
-      <Track {...sliderBounds(question)} thumbs={[{ name: `${question.label} slider`, at, valueText: at === undefined ? 'Not answered' : text.trim() }]} describedBy={p.describedBy} onSlide={(_, next) => set(next)} />
-      <div className="scale-row">
-        <NumberBox id={p.id} text={text} describedBy={p.describedBy} invalid={p.error !== undefined} onText={set} />
-        <ClearOrEmpty answered={text.trim() !== ''} label={question.label} onClear={() => set('')} />
-      </div>
+      <div className="sr-only">{p.hint}</div>
+      <Bubbles {...bounds} locale={store.locale} describedBy={p.describedBy} invalid={p.error !== undefined} bubbles={[{ id: p.id, text, value: at, waitsAt: Number(bounds.min), onText: set }]} />
+      <Track {...bounds} thumbs={[{ name: `${question.label} slider`, at, valueText: at === undefined ? 'Not answered' : text.trim() }]} describedBy={p.describedBy} onSlide={(_, next) => set(next)} />
+      <Clear answered={text.trim() !== ''} label={question.label} onClear={() => set('')} />
       {reading?.kind === 'ask' ? <WhichNumber reading={reading} typed={text} onChoose={(choice) => store.confirmNumber(question.id, choice)} /> : null}
       {p.mistake}
     </div>
@@ -90,28 +78,27 @@ export function RangeSliderField(p: Parts): ReactNode {
     store.set(question.id, which === 0 ? [mine, theirs] : [theirs, mine]);
   };
   const thumb = (i: 0 | 1, name: string): Thumb => ({ name, at: at[i], valueText: at[i] === undefined ? 'Not answered' : texts[i].trim() });
-  const box = { describedBy: p.describedBy, invalid: p.error !== undefined };
   return (
     <div className={fieldClass(p.error)} data-question={question.id}>
-      <fieldset aria-describedby={p.describedBy}>
+      <fieldset className="scale-group" aria-describedby={p.describedBy}>
         <legend>
           {question.label}
           {p.mark}
         </legend>
         {p.help}
-        {p.hint}
+        <div className="sr-only">{p.hint}</div>
+        <Bubbles
+          {...bounds}
+          locale={store.locale}
+          describedBy={p.describedBy}
+          invalid={p.error !== undefined}
+          bubbles={[
+            { id: `${p.id}-low`, name: 'From', text: texts[0], value: at[0], waitsAt: Number(bounds.min), onText: (t) => set(0, t) },
+            { id: `${p.id}-high`, name: 'To', text: texts[1], value: at[1], waitsAt: Number(bounds.max), onText: (t) => set(1, t) },
+          ]}
+        />
         <Track {...bounds} thumbs={[thumb(0, 'Lower value slider'), thumb(1, 'Upper value slider')]} describedBy={p.describedBy} onSlide={slid} />
-        <div className="scale-pair">
-          <div>
-            <label htmlFor={`${p.id}-low`}>Lower value</label>
-            <NumberBox {...box} id={`${p.id}-low`} text={texts[0]} onText={(t) => set(0, t)} />
-          </div>
-          <div>
-            <label htmlFor={`${p.id}-high`}>Upper value</label>
-            <NumberBox {...box} id={`${p.id}-high`} text={texts[1]} onText={(t) => set(1, t)} />
-          </div>
-        </div>
-        <ClearOrEmpty answered={texts.some((v) => v.trim() !== '')} label={question.label} onClear={() => store.set(question.id, ['', ''])} />
+        <Clear answered={texts.some((v) => v.trim() !== '')} label={question.label} onClear={() => store.set(question.id, ['', ''])} />
       </fieldset>
       {p.mistake}
     </div>

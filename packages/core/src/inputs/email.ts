@@ -10,5 +10,5 @@ const SIGNS = "[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+";
  */
 export const email = {
   ...textHandler('email', 254, { pattern: `^${SIGNS}(?:\\.${SIGNS})*@(?:${PART}\\.)+(?:[a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{1,59})$` }),
-  message: (rule: string): string | undefined => (rule === 'pattern' ? 'This answer does not have the right form. For an email, use name@example.com.' : undefined),
+  message: (rule: string): string | undefined => (rule === 'pattern' ? 'Enter an email like name@example.com' : undefined),
 };

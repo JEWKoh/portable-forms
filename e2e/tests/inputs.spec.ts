@@ -72,7 +72,7 @@ async function journey(page: Page): Promise<void> {
   await page.getByLabel('Website').fill('javascript:alert(1)');
   await page.getByLabel('Amount').fill('1e5');
   await page.getByRole('button', { name: 'Send' }).click();
-  for (const [label, words] of [['Phone', /^Enter a phone number for Singapore, like 8123 4567\.$/], ['Website', /web address that starts with http/], ['Amount', /digits only/], ['Terms', /Tick the box/]] as const) {
+  for (const [label, words] of [['Phone', /^Enter a number like 8123 4567$/], ['Website', /^Start the web address with https:/], ['Amount', /digits only/], ['Terms', /Tick the box/]] as const) {
     const sentence = page.locator('.field', { has: page.locator('label', { hasText: label }) }).locator('.error');
     await expect(sentence).toHaveText(words);
     await expect(sentence).toHaveCSS('color', RED);
@@ -181,7 +181,7 @@ test.describe('the number by the language of the browser', () => {
     await expect(ask).toBeVisible();
     await expectNoAxeViolations(page);
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(mistake(page, 'Weight')).toHaveText('Choose which number you mean.');
+    await expect(mistake(page, 'Weight')).toHaveText('Choose which number you mean');
     await ask.getByRole('button', { name: '1.234' }).click();
     await expect(ask).toHaveCount(0);
     await expect(page.getByLabel('Weight')).toHaveValue('1,234');
@@ -340,13 +340,13 @@ async function contactJourney(page: Page): Promise<void> {
   await mobile.getByLabel('Country').press('Enter');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(mobile.getByLabel('Phone number')).toHaveValue('8123 4567');
-  await expect(mobile.locator('.error')).toHaveText('Enter a phone number for United States, like (201) 555-0123.');
+  await expect(mobile.locator('.error')).toHaveText('Enter a number like (201) 555-0123');
   await expect(mobile.locator('.error')).toHaveCSS('color', RED);
   // Each part of an address is marked under its own field, and only the parts that are missing.
   await home.getByLabel('Unit number, optional').fill('#03-45');
   await abroad.getByLabel('Address', { exact: true }).fill('1 Example Lane');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(home.locator('.error')).toHaveText(['Enter the block or house number and street.', 'Enter a postal code of 6 digits, like 238801.']);
+  await expect(home.locator('.error')).toHaveText(['Please fill in this field', 'Please fill in this field']);
   await expect(home.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
   await expect(home.getByLabel('Unit number, optional')).not.toHaveAttribute('aria-invalid', 'true');
   await expect(abroad.locator('.error')).toHaveCount(0);
@@ -430,13 +430,17 @@ test('T-PHC-002 T-ADR-002: a phone and an address are filled with the keyboard o
   const { link } = await contactForm(page);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(link);
-  // Every field is as wide as the column and stands under the one before it, and nothing scrolls sideways.
+  // The country code and the number of a phone share one row. Every other field stands under the one before it, and nothing scrolls sideways.
   const boxes = await page.locator('fieldset input:not([type="radio"]), fieldset textarea').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, width: r.width })));
   expect(boxes.length).toBe(10);
   for (const [i, box] of boxes.entries()) {
     expect(box.x, `field ${i} left edge`).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width, `field ${i} right edge`).toBeLessThanOrEqual(320);
-    if (i > 0) expect(box.y, `field ${i} is under field ${i - 1}`).toBeGreaterThan((boxes[i - 1] as { y: number }).y);
+    const before = boxes[i - 1];
+    if (before && i === 1) {
+      expect(box.y, 'the number is beside the country code').toBe(before.y);
+      expect(box.x).toBeGreaterThanOrEqual(before.x + before.width);
+    } else if (before) expect(box.y, `field ${i} is under field ${i - 1}`).toBeGreaterThan(before.y);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expectNoAxeViolations(page);

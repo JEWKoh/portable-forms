@@ -54,7 +54,7 @@ describe('T-PHN-001: phone on the fill page', () => {
     await typeInto(number(view), 'abc');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toBe('Enter a phone number for Singapore, like 8123 4567.');
+    expect(mistake(view)).toBe('Enter a number like 8123 4567');
     expect(mistake(view)).not.toMatch(/email/i);
     expect(number(view).getAttribute('aria-invalid')).toBe('true');
     expect(number(view).getAttribute('aria-describedby')).toContain(field(view).querySelector('.error')?.id);
@@ -70,7 +70,7 @@ describe('T-URL-001: web address on the fill page', () => {
       await typeInto(box(view), bad);
       await send(view);
       expect(onSubmit, bad).not.toHaveBeenCalled();
-      expect(mistake(view), bad).toMatch(/web address that starts with http:\/\/ or https:\/\//);
+      expect(mistake(view), bad).toMatch(/^Start the web address with https:/);
       await cleanup();
     }
   });
@@ -152,7 +152,7 @@ describe('T-NUM-002: comma or dot by the language of the browser', () => {
     expect([...ask.querySelectorAll('button')].map((b) => text(b))).toEqual(['1234', '1.234']);
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toBe('Choose which number you mean.');
+    expect(mistake(view)).toBe('Choose which number you mean');
   });
 
   it('choosing one of the two readings settles it, and what is sent has a dot', async () => {
@@ -194,7 +194,7 @@ describe('T-YNO-001: yes/no on the fill page', () => {
   it('a required yes/no without an answer says so under the field', async () => {
     const view = await mount(<FormPage form={one({ type: 'yesNo', required: true })} onSubmit={ok} />);
     await send(view);
-    expect(mistake(view)).toBe('This field is required.');
+    expect(mistake(view)).toBe('Please fill in this field');
   });
 });
 
@@ -272,7 +272,7 @@ describe('T-DRP-001: dropdown with search', () => {
     await typeInto(combo(view), 'Ber');
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toBe('This field is required.');
+    expect(mistake(view)).toBe('Please fill in this field');
   });
 });
 
@@ -315,7 +315,7 @@ describe('T-AGR-001: "I agree" on the fill page', () => {
     const view = await mount(<FormPage form={one({ type: 'agree', required: true })} onSubmit={onSubmit} />);
     await send(view);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(mistake(view)).toBe('Tick the box to agree.');
+    expect(mistake(view)).toBe('Tick the box to agree');
   });
 
   it('a ticked box sends true, and ticking and unticking sends nothing', async () => {

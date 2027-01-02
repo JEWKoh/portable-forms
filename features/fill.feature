@@ -16,7 +16,7 @@ Feature: Filling a form
   Scenario: All mistakes at once
     When the person presses Send with an empty required text, a wrong email and nothing chosen
     Then three mistakes are shown, each under its own field with a red edge
-    And the empty required text says "This field is required."
+    And the empty required text says "Please fill in this field"
     And a screen reader hears "Please check 3 answers before sending."
     And the page shows the first mistake and the focus is on it
 

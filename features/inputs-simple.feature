@@ -41,7 +41,7 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
   Scenario: The message stands under the number field in red and names the country
     Given a phone question with the country Singapore
     When a person types "abc" and sends
-    Then a red message under the number field says "Enter a phone number for Singapore, like 8123 4567."
+    Then a red message under the number field says "Enter a number like 8123 4567"
     And the same value is refused by the server with E_VALIDATION
 
   @F-INP-15 @T-PHC-003
@@ -89,7 +89,7 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
     Given a phone question with the country Singapore and "8123 4567" typed
     When the person changes the country to United States
     Then the number field still shows "8123 4567"
-    And the message says "Enter a phone number for United States, like (201) 555-0123."
+    And the message says "Enter a number like (201) 555-0123"
 
   @F-INP-15 @T-PHC-002
   Scenario: Nothing is reformatted while typing

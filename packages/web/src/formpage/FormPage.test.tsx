@@ -96,10 +96,10 @@ describe('form page: one component from JSON alone (F-PRV-01)', () => {
     const view = await mount(<FormPage form={limited} onSubmit={() => ({ ok: true })} />);
     await choose(view, 'Days', 'Mon');
     await click(getButton(view, 'Send'));
-    expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at least 2.');
+    expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at least 2 of these');
     for (const day of ['Tue', 'Wed']) await choose(view, 'Days', day);
     await click(getButton(view, 'Send'));
-    expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at most 2.');
+    expect(field(view, 'Days').querySelector('.error')?.textContent).toBe('Choose at most 2 of these');
   });
 
   it('T-PRV-001: a read-only page has no Send, sends nothing, says it is a preview, and still shows and hides questions', async () => {

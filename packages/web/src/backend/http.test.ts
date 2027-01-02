@@ -50,7 +50,7 @@ describe('http backend', () => {
   });
 
   it('T-STO-001: a validation problem keeps the list of problems', async () => {
-    const problems = [{ path: 'q1', rule: 'required', message: 'This field is required.' }];
+    const problems = [{ path: 'q1', rule: 'required', message: 'Please fill in this field' }];
     const http = fakeFetch([{ status: 422, problem: true, body: { type: 'about:blank', title: 'Invalid', status: 422, code: 'E_VALIDATION', problems } }]);
     const backend = createHttpBackend({ fetch: http.fetch, wait: noWait });
     const error = (await backend.sendAnswer('form-000001', { id: 'answer-00001', version: 1, values: {} }).catch((e: unknown) => e)) as BackendError;

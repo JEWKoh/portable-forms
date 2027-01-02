@@ -150,14 +150,14 @@ describe('the counter (F-LIM-02)', () => {
 });
 
 describe('typed and pasted text is never cut (F-LIM-02)', () => {
-  it('T-LIM-003: 12 characters pasted into a field with a most of 10 all stay, and Send says 2 characters too many', async () => {
+  it('T-LIM-003: 12 characters pasted into a field with a most of 10 all stay, and Send says Your answer is 2 characters too long', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={limited({ maxLength: 10 })} onSubmit={onSubmit} />);
     await typeInto(control(view), 'abcdefghijkl');
     expect(control(view).value).toBe('abcdefghijkl');
     await click(getButton(view, 'Send'));
     expect(control(view).value).toBe('abcdefghijkl');
-    expect(mistake(view)).toBe('2 characters too many');
+    expect(mistake(view)).toBe('Your answer is 2 characters too long');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -165,18 +165,18 @@ describe('typed and pasted text is never cut (F-LIM-02)', () => {
     const view = await mount(<FormPage form={limited({ minLength: 3, maxLength: 10 })} onSubmit={ok} />);
     await typeInto(control(view), 'a');
     await click(getButton(view, 'Send'));
-    expect(mistake(view)).toBe('2 more characters needed');
+    expect(mistake(view)).toBe('Your answer is 2 characters too short');
     await typeInto(control(view), 'ab');
     await click(getButton(view, 'Send'));
-    expect(mistake(view)).toBe('1 more character needed');
+    expect(mistake(view)).toBe('Your answer is 1 character too short');
   });
 
-  it('T-LIM-002: one over says "1 character too many", and text inside the limits is sent', async () => {
+  it('T-LIM-002: one over says "Your answer is 1 character too long", and text inside the limits is sent', async () => {
     const onSubmit = vi.fn(ok);
     const view = await mount(<FormPage form={limited({ minLength: 3, maxLength: 10 })} onSubmit={onSubmit} />);
     await typeInto(control(view), 'abcdefghijk');
     await click(getButton(view, 'Send'));
-    expect(mistake(view)).toBe('1 character too many');
+    expect(mistake(view)).toBe('Your answer is 1 character too long');
     await typeInto(control(view), 'abcde');
     await click(getButton(view, 'Send'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -190,7 +190,7 @@ describe('typed and pasted text is never cut (F-LIM-02)', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     await typeInto(control(view), 'a');
     await click(getButton(view, 'Send'));
-    expect(mistake(view)).toBe('2 more characters needed');
+    expect(mistake(view)).toBe('Your answer is 2 characters too short');
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
@@ -199,7 +199,7 @@ describe('typed and pasted text is never cut (F-LIM-02)', () => {
     const view = await mount(<FormPage form={limited({ maxLength: 3 })} onSubmit={onSubmit} />);
     await typeInto(control(view), '😀😀😀😀');
     await click(getButton(view, 'Send'));
-    expect(mistake(view)).toBe('1 character too many');
+    expect(mistake(view)).toBe('Your answer is 1 character too long');
     await typeInto(control(view), '😀😀😀');
     await click(getButton(view, 'Send'));
     expect(onSubmit).toHaveBeenCalledWith({ name: '😀😀😀' });
@@ -212,6 +212,6 @@ describe('typed and pasted text is never cut (F-LIM-02)', () => {
     expect(control(view).getAttribute('aria-invalid')).toBe('true');
     const ids = (control(view).getAttribute('aria-describedby') ?? '').split(/\s+/);
     expect(ids).toContain(field(view).querySelector('.error')?.id);
-    expect(text(field(view))).toContain('1 character too many');
+    expect(text(field(view))).toContain('Your answer is 1 character too long');
   });
 });

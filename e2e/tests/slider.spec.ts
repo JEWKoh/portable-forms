@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addQuestion, backToList, createForm, expectNoAxeViolations, kindButton, openQuestion, publish, unique } from './support';
+import { addQuestion, backToList, createForm, expectNoAxeViolations, expectTargets44, kindButton, openQuestion, publish, unique } from './support';
 
 const HALF = 14;
 
@@ -23,11 +23,11 @@ async function sliders(page: Page): Promise<void> {
   await expectNoAxeViolations(page);
   await backToList(page);
   await page.goto(await publish(page));
-  await expect(page.getByText('Not answered yet')).toHaveCount(2);
+  await expect(page.locator('.scale-range[data-empty]')).toHaveCount(3);
 }
 
-const low = (page: Page) => page.getByLabel('Lower value', { exact: true });
-const high = (page: Page) => page.getByLabel('Upper value', { exact: true });
+const low = (page: Page) => page.getByLabel('From', { exact: true });
+const high = (page: Page) => page.getByLabel('To', { exact: true });
 const fee = (page: Page) => page.locator('.field', { hasText: 'Fee' }).locator('.track');
 const volume = (page: Page) => page.locator('.field', { hasText: 'Volume' }).locator('.track');
 
@@ -68,7 +68,7 @@ test('T-RSL-002: one line with two thumbs is pressed and dragged with the mouse,
   await page.getByRole('button', { name: 'Clear the answer to "Fee"' }).click();
   await expect(low(page)).toHaveValue('');
   await expect(high(page)).toHaveValue('');
-  await expect(page.getByText('Not answered yet')).toHaveCount(2);
+  await expect(page.locator('.scale-range[data-empty]')).toHaveCount(3);
 });
 
 test.describe('with a finger', () => {
@@ -101,6 +101,48 @@ test.describe('with a finger', () => {
     await finger('touchEnd');
     await expect(box).toHaveValue('30');
   });
+});
+
+test('T-RSL-003: the numbers travel with the thumbs, long ones are short until they are typed into, and two never cover each other', async ({ page }) => {
+  await createForm(page, unique('Travelling numbers'));
+  await addQuestion(page, 'Range slider', 'Salary');
+  await openQuestion(page, 'Salary');
+  await page.getByLabel('Largest number').fill('2000000');
+  await page.getByLabel('Step', { exact: true }).fill('1000');
+  await backToList(page);
+  await page.goto(await publish(page));
+  await page.setViewportSize({ width: 320, height: 800 });
+  const field = page.locator('.field', { hasText: 'Salary' });
+  const middle = async (l: Locator): Promise<number> => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error('No box.');
+    return b.x + b.width / 2;
+  };
+  const height = (): Promise<number> => page.locator('form').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  const empty = await height();
+  await low(page).fill('500000');
+  await high(page).fill('1500000');
+  await page.locator('h1').click();
+  await expect(field.locator('.bubble-short')).toHaveText(['500K', '1.5M']);
+  await expect(high(page)).toHaveValue('1500000');
+  expect(Math.abs((await middle(field.locator('.bubble').nth(0))) - (await spot(field.locator('.track'), 0.25)).x)).toBeLessThan(2);
+  expect(Math.abs((await middle(field.locator('.bubble').nth(1))) - (await spot(field.locator('.track'), 0.75)).x)).toBeLessThan(2);
+  // Both at each end and in the middle, also while one is open for typing: side by side and inside the line.
+  for (const [a, b] of [['0', '0'], ['990000', '1000000'], ['2000000', '2000000']] as const) {
+    await low(page).fill(a);
+    await high(page).fill(b);
+    const one = await field.locator('.bubble').nth(0).boundingBox();
+    const two = await field.locator('.bubble').nth(1).boundingBox();
+    const line = await field.locator('.track').boundingBox();
+    if (!one || !two || !line) throw new Error('No box.');
+    expect(one.x + one.width, `${a} and ${b}`).toBeLessThanOrEqual(two.x);
+    expect(one.x).toBeGreaterThanOrEqual(line.x - 1);
+    expect(two.x + two.width).toBeLessThanOrEqual(line.x + line.width + 1);
+  }
+  expect(await height()).toBe(empty);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expectTargets44(page.getByRole('button', { name: /^Clear the answer/ }));
+  await expectNoAxeViolations(page);
 });
 
 test('T-QST-023: nothing under a field moves when it is empty, left, wrong, typed into or cleared', async ({ page }) => {

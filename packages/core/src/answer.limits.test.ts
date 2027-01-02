@@ -22,12 +22,12 @@ const chars = (n: number): string => 'a'.repeat(n);
 describe('the answer checker and the limits of text (F-LIM-02, F-LIM-03)', () => {
   it('T-LIM-002: the mistake says by how much, with the fewest 3 and the most 10', () => {
     const v = versionWith({ minLength: 3, maxLength: 10 });
-    expect(verdict(v, chars(1))).toBe('2 more characters needed');
-    expect(verdict(v, chars(2))).toBe('1 more character needed');
+    expect(verdict(v, chars(1))).toBe('Your answer is 2 characters too short');
+    expect(verdict(v, chars(2))).toBe('Your answer is 1 character too short');
     expect(verdict(v, chars(3))).toBe('OK');
     expect(verdict(v, chars(10))).toBe('OK');
-    expect(verdict(v, chars(11))).toBe('1 character too many');
-    expect(verdict(v, chars(12))).toBe('2 characters too many');
+    expect(verdict(v, chars(11))).toBe('Your answer is 1 character too long');
+    expect(verdict(v, chars(12))).toBe('Your answer is 2 characters too long');
   });
 
   it('T-LIM-002: the problem belongs to the question id', () => {
@@ -40,7 +40,7 @@ describe('the answer checker and the limits of text (F-LIM-02, F-LIM-03)', () =>
     expect(validateAnswer(v, {}).ok).toBe(true);
     expect(verdict(v, '')).toBe('OK');
     expect(verdict(v, '   ')).toBe('OK');
-    expect(verdict(v, 'a')).toBe('2 more characters needed');
+    expect(verdict(v, 'a')).toBe('Your answer is 2 characters too short');
   });
 
   it('T-LIM-002: a required question left empty still says it needs an answer', () => {
@@ -52,38 +52,38 @@ describe('the answer checker and the limits of text (F-LIM-02, F-LIM-03)', () =>
   it('T-LIM-002: the count is of the trimmed text', () => {
     const v = versionWith({ minLength: 3, maxLength: 5 });
     expect(verdict(v, '  abc  ')).toBe('OK');
-    expect(verdict(v, '  ab  ')).toBe('1 more character needed');
-    expect(verdict(v, `  ${chars(6)}  `)).toBe('1 character too many');
+    expect(verdict(v, '  ab  ')).toBe('Your answer is 1 character too short');
+    expect(verdict(v, `  ${chars(6)}  `)).toBe('Your answer is 1 character too long');
   });
 
   it('T-LIM-003: characters are counted by code points, so an emoji is one', () => {
     const v = versionWith({ maxLength: 3 });
     expect(verdict(v, '😀😀😀')).toBe('OK');
-    expect(verdict(v, '😀😀😀😀')).toBe('1 character too many');
+    expect(verdict(v, '😀😀😀😀')).toBe('Your answer is 1 character too long');
     const w = versionWith({ minLength: 3 });
-    expect(verdict(w, '😀😀')).toBe('1 more character needed');
+    expect(verdict(w, '😀😀')).toBe('Your answer is 1 character too short');
     expect(verdict(w, '😀😀😀')).toBe('OK');
   });
 
   it('T-LIM-003: the message box counts the same way with its own cap of 5000', () => {
     const v = versionWith({ type: 'longText', minLength: 2, maxLength: 4 });
     expect(verdict(v, '😀😀😀😀')).toBe('OK');
-    expect(verdict(v, '😀😀😀😀😀')).toBe('1 character too many');
-    expect(verdict(v, '😀')).toBe('1 more character needed');
+    expect(verdict(v, '😀😀😀😀😀')).toBe('Your answer is 1 character too long');
+    expect(verdict(v, '😀')).toBe('Your answer is 1 character too short');
   });
 
   it('T-LIM-004: without limits short text takes 500 characters and the message box 5000, counted by code points', () => {
     expect(verdict(versionWith({}), chars(500))).toBe('OK');
-    expect(verdict(versionWith({}), chars(501))).toBe('1 character too many');
+    expect(verdict(versionWith({}), chars(501))).toBe('Your answer is 1 character too long');
     expect(verdict(versionWith({}), '😀'.repeat(500))).toBe('OK');
     expect(verdict(versionWith({ type: 'longText' }), chars(5000))).toBe('OK');
-    expect(verdict(versionWith({ type: 'longText' }), chars(5001))).toBe('1 character too many');
+    expect(verdict(versionWith({ type: 'longText' }), chars(5001))).toBe('Your answer is 1 character too long');
   });
 
   it('T-LIM-004: with only the fewest set the most stays the cap', () => {
     const v = versionWith({ minLength: 3 });
     expect(verdict(v, chars(500))).toBe('OK');
-    expect(verdict(v, chars(501))).toBe('1 character too many');
+    expect(verdict(v, chars(501))).toBe('Your answer is 1 character too long');
   });
 
   it('T-LIM-004: the checker takes a version that the server stored as JSON text and gets the same verdicts', () => {
@@ -95,7 +95,7 @@ describe('the answer checker and the limits of text (F-LIM-02, F-LIM-03)', () =>
   it('T-LIM-004: the limits of the version hold, not the limits of a later draft', () => {
     const v = versionWith({ maxLength: 5 });
     const draft = { ...v.form, items: { ...v.form.items, 'q-000001': { ...(v.form.items['q-000001'] as Question), maxLength: 50 } } };
-    expect(verdict(v, chars(6))).toBe('1 character too many');
+    expect(verdict(v, chars(6))).toBe('Your answer is 1 character too long');
     expect(draft.items['q-000001']).toMatchObject({ maxLength: 50 });
   });
 

@@ -32,7 +32,7 @@ describe('limits of text questions on the server (F-LIM-03)', () => {
     const r = await send(t, 2, 'abcdef');
     expect(r.status).toBe(422);
     expect(r.as<Problem>().code).toBe('E_VALIDATION');
-    expect(r.as<Problem>().problems?.[0]).toMatchObject({ path: NAME, message: '1 character too many' });
+    expect(r.as<Problem>().problems?.[0]).toMatchObject({ path: NAME, message: 'Your answer is 1 character too long' });
     expect((await t.store.list('answers', { limit: 10 })).items).toHaveLength(1);
   });
 
@@ -41,7 +41,7 @@ describe('limits of text questions on the server (F-LIM-03)', () => {
     await publishedWith(t, { minLength: 3 });
     const r = await send(t, 1, 'a');
     expect(r.status).toBe(422);
-    expect(r.as<Problem>().problems?.[0]?.message).toBe('2 more characters needed');
+    expect(r.as<Problem>().problems?.[0]?.message).toBe('Your answer is 2 characters too short');
     const empty = await call(t.app, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(2), version: 1, values: {} } });
     expect(empty.status).toBe(201);
   });
@@ -52,7 +52,7 @@ describe('limits of text questions on the server (F-LIM-03)', () => {
     expect((await send(t, 1, '😀😀😀')).status).toBe(201);
     const r = await send(t, 2, '😀😀😀😀');
     expect(r.status).toBe(422);
-    expect(r.as<Problem>().problems?.[0]?.message).toBe('1 character too many');
+    expect(r.as<Problem>().problems?.[0]?.message).toBe('Your answer is 1 character too long');
   });
 
   it('T-LIM-004: a form with no limits still takes 500 characters and refuses 501', async () => {
@@ -70,7 +70,7 @@ describe('limits of text questions on the server (F-LIM-03)', () => {
     expect(saved.status).toBe(200);
     const r = await send(t, 1, 'a'.repeat(6), 1);
     expect(r.status).toBe(422);
-    expect(r.as<Problem>().problems?.[0]?.message).toBe('1 character too many');
+    expect(r.as<Problem>().problems?.[0]?.message).toBe('Your answer is 1 character too long');
     const pub = await call(t.app, 'GET', `/api/public/forms/${FORM}`);
     const version = pub.as<{ form: Form }>();
     expect(version.form.items[NAME]).toMatchObject({ maxLength: 5 });

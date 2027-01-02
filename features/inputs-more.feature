@@ -226,7 +226,7 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A slider is one line with one thumb, and a press or a drag sets it
     Given a published slider question from 0 to 10 with step 2
     When a person opens the link
-    Then the slider is one line with a hollow thumb and the words "Not answered yet"
+    Then the slider is one line with a grey thumb and a grey number above it
     When the person presses the line near 7, or drags along it with a mouse or a finger
     Then the number box reads 6 or 8, a number on a step, and the thumb is filled
     And a finger that scrolls the page sets nothing
@@ -235,10 +235,10 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A range slider is one line with two thumbs
     Given a published range slider question from 10 to 60 with step 5
     When a person opens the link
-    Then there is one line with two hollow thumbs and the words "Not answered yet"
+    Then there is one line with two grey thumbs and the grey ends of the scale above them
     When the person presses or drags the line
     Then the nearer thumb moves in steps of 5 and the thumbs never cross
-    And the number boxes "Lower value" and "Upper value" show the same values
+    And the number boxes "From" and "To" show the same values
 
   @F-INP-08 @F-LIM-01 @T-SLD-002
   Scenario: The settings of a slider are open when the question is opened

@@ -104,7 +104,7 @@ Feature: Forms
     Given a draft with an empty question text and a choice with one empty option
     When the designer presses Publish
     Then the first unfinished question opens and the focus is on its first empty field
-    And each empty field has a red edge and the words "This field is required." under it
+    And each empty field has a red edge and the words "Please fill in this field" under it
     And a question in the list that is unfinished has the same words under its row
     When the designer types in the field
     Then the words under that field are gone and the others stay

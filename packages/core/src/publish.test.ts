@@ -40,20 +40,20 @@ describe('publish', () => {
     expect(unfinishedFields(named)).toEqual([]);
 
     const bare = question('q-000001', { label: 'Untitled question', dataName: 'untitled_question' });
-    expect(unfinishedFields(bare)).toEqual([{ field: 'label', rule: 'unnamed', message: 'Give this question a text.' }]);
+    expect(unfinishedFields(bare)).toEqual([{ field: 'label', rule: 'unnamed', message: 'Give this question a text' }]);
 
     // Two options: the empty one says that two are needed.
     const two = question('q-000001', { type: 'radio', label: 'Untitled question', dataName: 'untitled_question', options: options('Yes', 'Option 2') });
     expect(unfinishedFields(two)).toEqual([
-      { field: 'label', rule: 'unnamed', message: 'Give this question a text.' },
-      expect.objectContaining({ field: 'option:opt-x-0001', message: 'At least 2 options are needed.' }),
+      { field: 'label', rule: 'unnamed', message: 'Give this question a text' },
+      expect.objectContaining({ field: 'option:opt-x-0001', message: 'At least 2 options are needed' }),
     ]);
 
     // More than two: the empty one may be removed, and every empty one is named.
     const three = question('q-000001', { type: 'checkboxes', label: 'Toppings', dataName: 'toppings', options: options('Option 1', 'Ham', 'Option 3') });
     expect(unfinishedFields(three)).toEqual([
-      expect.objectContaining({ field: 'option:opt-x-0000', message: 'Fill in this option or remove it.' }),
-      expect.objectContaining({ field: 'option:opt-x-0002', message: 'Fill in this option or remove it.' }),
+      expect.objectContaining({ field: 'option:opt-x-0000', message: 'Fill in this option or remove it' }),
+      expect.objectContaining({ field: 'option:opt-x-0002', message: 'Fill in this option or remove it' }),
     ]);
 
     // Fewer than two options: one entry for the whole list.

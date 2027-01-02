@@ -49,17 +49,17 @@ describe('T-ADR-001: the Singapore address', () => {
   });
 
   it.each([
-    [{ postalCode: '123456' }, 'lines', 'Enter the block or house number and street.'],
-    [{ lines: '12 Example Road' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
-    [{ ...SG, postalCode: '12345' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
-    [{ ...SG, postalCode: '1234567' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
-    [{ ...SG, postalCode: '12A456' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
-    [{ ...SG, postalCode: '١٢٣٤٥٦' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
-    [{ ...SG, lines: 'x'.repeat(201) }, 'lines', 'Use at most 200 characters.'],
-    [{ ...SG, unit: 'x'.repeat(21) }, 'unit', 'Use at most 20 characters.'],
-    [{ ...SG, building: 'x'.repeat(101) }, 'building', 'Use at most 100 characters.'],
-    [{ ...SG, city: 'Sampleton' }, 'city', 'This part does not exist.'],
-    [{ ...SG, $where: '1' }, '$where', 'This part does not exist.'],
+    [{ postalCode: '123456' }, 'lines', 'Please fill in this field'],
+    [{ lines: '12 Example Road' }, 'postalCode', 'Please fill in this field'],
+    [{ ...SG, postalCode: '12345' }, 'postalCode', 'Enter a postal code of 6 digits'],
+    [{ ...SG, postalCode: '1234567' }, 'postalCode', 'Enter a postal code of 6 digits'],
+    [{ ...SG, postalCode: '12A456' }, 'postalCode', 'Enter a postal code of 6 digits'],
+    [{ ...SG, postalCode: '١٢٣٤٥٦' }, 'postalCode', 'Enter a postal code of 6 digits'],
+    [{ ...SG, lines: 'x'.repeat(201) }, 'lines', 'Use at most 200 characters here'],
+    [{ ...SG, unit: 'x'.repeat(21) }, 'unit', 'Use at most 20 characters here'],
+    [{ ...SG, building: 'x'.repeat(101) }, 'building', 'Use at most 100 characters here'],
+    [{ ...SG, city: 'Sampleton' }, 'city', 'This address part does not exist'],
+    [{ ...SG, $where: '1' }, '$where', 'This address part does not exist'],
   ])('%j is refused, with the part %s named: %s', (given, part, message) => {
     const r = run(make(), given);
     expect(r.ok).toBe(false);
@@ -69,8 +69,8 @@ describe('T-ADR-001: the Singapore address', () => {
   it('every part missing gives one problem for each part that is not optional, and none for the optional ones', () => {
     const parts = addressProblems({ lines: '', unit: '', building: '', postalCode: '' }, make());
     expect(parts).toEqual([
-      { part: 'lines', message: 'Enter the block or house number and street.' },
-      { part: 'postalCode', message: 'Enter a postal code of 6 digits, like 238801.' },
+      { part: 'lines', message: 'Please fill in this field' },
+      { part: 'postalCode', message: 'Please fill in this field' },
     ]);
   });
 
@@ -92,16 +92,16 @@ describe('T-ADR-001: the address of another country', () => {
   });
 
   it.each([
-    [{ ...ANY, country: 'XX' }, 'country', 'Choose a country from the list.'],
-    [{ ...ANY, country: 'GBR' }, 'country', 'Choose a country from the list.'],
-    [{ ...ANY, country: 'gb' }, 'country', 'Choose a country from the list.'],
+    [{ ...ANY, country: 'XX' }, 'country', 'Pick a country from the list'],
+    [{ ...ANY, country: 'GBR' }, 'country', 'Pick a country from the list'],
+    [{ ...ANY, country: 'gb' }, 'country', 'Pick a country from the list'],
     // Another country than the start country (GB) alone is an answer without the address. The start country alone is no answer.
-    [{ country: 'US' }, 'lines', 'Enter the address.'],
-    [{ ...ANY, lines: '1\n2\n3\n4\n5\n6' }, 'lines', 'Use at most 5 lines.'],
-    [{ ...ANY, lines: 'x'.repeat(501) }, 'lines', 'Use at most 500 characters.'],
-    [{ ...ANY, postalCode: 'x'.repeat(21) }, 'postalCode', 'Use at most 20 characters.'],
-    [{ ...ANY, city: 'Sampleton' }, 'city', 'This part does not exist.'],
-    [{ ...ANY, country: 'SG', postalCode: 'AB1 2CD' }, 'postalCode', 'Enter a postal code of 6 digits, like 238801.'],
+    [{ country: 'US' }, 'lines', 'Please fill in this field'],
+    [{ ...ANY, lines: '1\n2\n3\n4\n5\n6' }, 'lines', 'Use at most 5 lines in total'],
+    [{ ...ANY, lines: 'x'.repeat(501) }, 'lines', 'Use at most 500 characters here'],
+    [{ ...ANY, postalCode: 'x'.repeat(21) }, 'postalCode', 'Use at most 20 characters here'],
+    [{ ...ANY, city: 'Sampleton' }, 'city', 'This address part does not exist'],
+    [{ ...ANY, country: 'SG', postalCode: 'AB1 2CD' }, 'postalCode', 'Enter a postal code of 6 digits'],
   ])('%j is refused, with the part %s named: %s', (given, part, message) => {
     const r = run(make('GB'), given);
     expect(r.ok).toBe(false);
@@ -138,7 +138,7 @@ describe('T-ADR-001: the address of another country', () => {
   it('every part missing gives the address, because the country is the start country', () => {
     expect(addressProblems({}, make('GB')).map((p) => p.part)).toEqual(['lines']);
     expect(addressProblems({ country: 'GB' }, make('GB'))).toEqual([]);
-    expect(addressProblems({ country: 'US' }, make('GB'))).toEqual([{ part: 'lines', message: 'Enter the address.' }]);
+    expect(addressProblems({ country: 'US' }, make('GB'))).toEqual([{ part: 'lines', message: 'Please fill in this field' }]);
   });
 });
 
@@ -152,7 +152,7 @@ describe('T-ADR-001: only the start country typed is not answered', () => {
 
   it('another country than the start country alone is an answer, and it is not complete', () => {
     expect(handlerFor('address').normalise({ country: 'MY' }, make('SG'))).toEqual({ country: 'MY' });
-    expect(run(make('SG', false), { country: 'MY' }).problems).toEqual([{ path: 'q-000001', rule: 'lines', message: 'Enter the address.' }]);
+    expect(run(make('SG', false), { country: 'MY' }).problems).toEqual([{ path: 'q-000001', rule: 'lines', message: 'Please fill in this field' }]);
     expect(run(make('GB', false), { country: 'SG' }).problems.map((p) => p.rule)).toEqual(['lines', 'postalCode']);
   });
 
