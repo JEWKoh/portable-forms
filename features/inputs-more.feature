@@ -226,7 +226,7 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A slider is one line with one thumb, and a press or a drag sets it
     Given a published slider question from 0 to 10 with step 2
     When a person opens the link
-    Then the slider is one line with a grey thumb and a grey number above it
+    Then the slider is one line with a hollow thumb and a dash above it, and the words "Tap the circle for 0" under it
     When the person presses the line near 7, or drags along it with a mouse or a finger
     Then the number box reads 6 or 8, a number on a step, and the thumb is filled
     And a finger that scrolls the page sets nothing
@@ -235,7 +235,7 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A range slider is one line with two thumbs
     Given a published range slider question from 10 to 60 with step 5
     When a person opens the link
-    Then there is one line with two grey thumbs and the grey ends of the scale above them
+    Then there is one line with two hollow thumbs and a dash above each, and the words "Tap a circle for 0 to 100" under it
     When the person presses or drags the line
     Then the nearer thumb moves in steps of 5 and the thumbs never cross
     And the number boxes "From" and "To" show the same values
@@ -262,3 +262,28 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
     And the form does not become taller
     When the two values are equal, or both at an end of the line
     Then the two numbers stand side by side, inside the line, and do not cover each other
+
+  @F-INP-08 @T-SLD-004
+  Scenario: A person who means 0 can answer 0
+    Given a published slider from 0 to 100 that is not answered
+    Then a dash stands above the thumb and not a number
+    When the person taps the circle, or presses Space on it
+    Then the answer is 0, the number 0 stands above the thumb, and the words under the line are gone
+    And after sending, the response holds 0
+
+  @F-INP-09 @T-RSL-004
+  Scenario: The ends of a range slider are an answer after one tap
+    Given a published range slider from 0 to 100 that is not answered
+    Then a dash stands above each thumb
+    When the person taps one of the circles
+    Then the answer is 0 to 100
+
+  @F-INP-08 @T-SLD-005
+  Scenario: Both ends of the scale can be read by everybody
+    Given a published slider from -5 to 40 and a published range slider from 0 to 2,000,000
+    Then "-5" and "40" stand under the ends of the first line, and "0" and "2M" under the ends of the second
+
+  @F-FIL-07 @T-LOK-004
+  Scenario: Long options do not touch each other
+    Given a published choice question with an option of more than 30 letters
+    Then the options stand one under the other with 8 px between them

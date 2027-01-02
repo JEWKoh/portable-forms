@@ -67,7 +67,7 @@ Common to every input of this file:
 
 ### F-INP-08: Slider
 - R1. THE question SHALL have a smallest, a largest and a step. The number stands in a box above the thumb and travels with it. A tap on the box opens it for typing, and from 10,000 on it is short (10K, 1.5M) until it is opened.
-- R2. THE slider SHALL start empty. Before an answer the thumb and the number are grey and "Not answered yet" is not on the screen. A screen reader still hears "Not answered". The range and the step are for a screen reader only, an x with a name clears the answer, and dots show the steps when there are 12 or fewer.
+- R2. THE slider SHALL start empty. Before an answer a dash SHALL stand in place of the number, the thumb SHALL be hollow, and a line under the track SHALL say how to answer with the value where the thumb stands. One tap on the thumb or the Space key SHALL set that value, also when it is 0 (T-SLD-004, T-RSL-004). A screen reader hears "Not answered". Both ends of the scale SHALL stand under the line for everybody (T-SLD-005). The step is for a screen reader only, an x with a name clears the answer, and dots show the steps when there are 12 or fewer.
 - R3. THE answer SHALL be inside the limits and on a step from the smallest.
 
 ### F-INP-09: Range slider

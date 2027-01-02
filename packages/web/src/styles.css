@@ -1346,13 +1346,45 @@ ul.file-problems {
   box-shadow: 0 1px 5px rgb(27 31 36 / 35%);
 }
 
-/* Not answered: all grey. The thumbs can be taken, and they do not look like a value. */
+/* Not answered: the thumb is hollow and the line is grey. It can be taken, and it does not look like a value. */
 .track .scale-range[data-empty='true']::-webkit-slider-thumb {
-  background: #7a8590;
+  border-color: #7a8590;
+  background: var(--paper);
 }
 
 .track .scale-range[data-empty='true']::-moz-range-thumb {
-  background: #7a8590;
+  border-color: #7a8590;
+  background: var(--paper);
+}
+
+/* Both ends of the scale for everybody, and between them how to answer while nothing is set. The height stays. */
+.scale-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 20px;
+  margin-top: -8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.scale-end {
+  flex: none;
+  min-width: 28px;
+  text-align: center;
+}
+
+.scale-end:last-child {
+  text-align: end;
+}
+
+.scale-tip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
 }
 
 .track .scale-range:focus-visible {
@@ -1656,6 +1688,14 @@ ul.file-problems {
 }
 
 /* A choice is a card. The whole card is pressed, and the chosen one is blue, has a thicker edge and a filled mark. */
+.field .choice + .choice {
+  margin-top: 0.5rem;
+}
+
+.field .in-columns .choice + .choice {
+  margin-top: 0;
+}
+
 .field .in-columns {
   gap: 0.5rem;
 }
