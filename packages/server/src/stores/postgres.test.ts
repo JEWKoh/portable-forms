@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FORMAT_VERSION } from '@portable-forms/core';
 import { storeContract } from '@portable-forms/core/testing';
 import { assertStep, EXPECTED_STEP, StepError } from '../backend.js';
-import { call, createForm, formBody, ifMatch, makeApp, question } from '../testing/app.js';
+import { call, createForm, formBody, ifMatch, makeApp, question, wizardBody } from '../testing/app.js';
 import { loadSteps } from '../migrations.js';
 import { createPostgresBackend } from './postgres.js';
 
@@ -119,6 +119,30 @@ describe.skipIf(!url)('PostgreSQL', () => {
     } finally {
       await before.close();
     }
+  });
+
+  it('T-FMT-004: a form of format 3 made before format 4 and a Wizard of format 4 both work, and no migration step is needed', async () => {
+    await backend.migrate();
+    expect(await backend.step()).toBe(EXPECTED_STEP);
+    await pool.query('DELETE FROM pf_answers; DELETE FROM pf_versions; DELETE FROM pf_history; DELETE FROM pf_forms');
+    const t = await makeApp({ store: backend.store });
+    const old = { ...formBody('form-fmt3-0001', [question('q-fmt3-00001', { dataName: 'name', required: true })]), formatVersion: 3, revision: 1 };
+    await backend.store.create('forms', { id: old.id, doc: old });
+    const read = await call(t.app, 'GET', `/api/forms/${old.id}`);
+    expect(read.as<{ formatVersion: number; layout?: string }>()).toMatchObject({ formatVersion: FORMAT_VERSION });
+    expect(read.as<object>()).not.toHaveProperty('layout');
+    expect((await call(t.app, 'POST', `/api/forms/${old.id}/publish`, { headers: ifMatch(1) })).status).toBe(200);
+    expect((await call(t.app, 'POST', `/api/public/forms/${old.id}/answers`, { body: { id: 'answer-fmt3-0001', version: 1, values: { name: 'Ann' } } })).status).toBe(201);
+    const wizard = await createForm(t.app, wizardBody('form-fmt4-0001', { stages: true }));
+    const back = await call(t.app, 'GET', `/api/forms/${wizard.id}`);
+    expect(back.as<{ layout: string; items: Record<string, { level?: string }> }>()).toMatchObject({ layout: 'wizard', items: { 'page-wiz-0001': { level: 'page' }, 'stage-wiz-0000': { level: 'stage' } } });
+    expect((await call(t.app, 'POST', `/api/forms/${wizard.id}/publish`, { headers: ifMatch(wizard.revision) })).status).toBe(200);
+    const sent = await call(t.app, 'POST', `/api/public/forms/${wizard.id}/answers`, { body: { id: 'answer-fmt4-0001', version: 1, values: { wiz_1: 'a', wiz_2: 'b', wiz_3: 'c' } } });
+    expect(sent.status).toBe(201);
+    const version = (await call(t.app, 'GET', `/api/forms/${wizard.id}/versions/1`)).as<{ form: { layout: string } }>();
+    expect(version.form.layout).toBe('wizard');
+    const refused = await call(t.app, 'POST', '/api/forms', { body: wizardBody('form-fmt4-0002', { extraPages: 19 }) });
+    expect(refused.as<{ code: string }>().code).toBe('E_LIMIT');
   });
 
   it('T-STO-001: the store leaves other tables alone and keeps odd text as text', async () => {

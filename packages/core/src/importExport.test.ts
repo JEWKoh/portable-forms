@@ -70,7 +70,7 @@ describe('import', () => {
   it('T-IMP-005: a round trip gives the same form apart from the new id, and draft, revision 1', () => {
     const original = sectioned();
     const imported = good(exportForm(original));
-    expect(imported).toMatchObject({ id: 'import-000001', status: 'draft', revision: 1, formatVersion: 3 });
+    expect(imported).toMatchObject({ id: 'import-000001', status: 'draft', revision: 1, formatVersion: 4 });
     expect(exportForm(imported)).toBe(exportForm(original));
     expect(imported.items).toEqual(original.items);
   });
@@ -141,10 +141,10 @@ describe('import', () => {
 
   it('T-IMP-003: format 1 and format 0 are converted', () => {
     const v1 = { ...(JSON.parse(exportForm(surveyForm())) as object), formatVersion: 1 };
-    expect(good(JSON.stringify(v1)).formatVersion).toBe(3);
+    expect(good(JSON.stringify(v1)).formatVersion).toBe(4);
     const v0 = { id: 'form-000001', title: 'Old', questions: [{ id: 'q-000001', type: 'text', label: 'Name', required: true }] };
     const form = good(JSON.stringify(v0));
-    expect(form.formatVersion).toBe(3);
+    expect(form.formatVersion).toBe(4);
     expect((form.items['q-000001'] as Question).type).toBe('shortText');
   });
 

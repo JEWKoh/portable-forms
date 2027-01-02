@@ -69,7 +69,7 @@ describe('forms API on the memory store', () => {
     const r = await call(app, 'POST', '/api/forms', { body: formBody(A) });
     expect(r.status).toBe(201);
     expect(r.headers['etag']).toBe('"1"');
-    expect(r.as<Form>()).toMatchObject({ id: A, revision: 1, status: 'draft', formatVersion: 3, root: ROOT });
+    expect(r.as<Form>()).toMatchObject({ id: A, revision: 1, status: 'draft', formatVersion: 4, root: ROOT });
     expect(r.as<Form>().items[ROOT]).toEqual({ id: ROOT, kind: 'container', children: [] });
     const read = await call(app, 'GET', `/api/forms/${A}`);
     expect(read.status).toBe(200);

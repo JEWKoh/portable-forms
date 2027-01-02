@@ -85,6 +85,36 @@ export function formBody(id: string, questions: Question[] = [], over: Partial<F
   return { formatVersion: 1, id, revision: 0, title: 'Lunch order', status: 'draft', root: ROOT, items, ...over };
 }
 
+/**
+ * A Wizard of format 4: Page 1 holds two questions, Page 2 holds a Section with one. With `stages` each Page stands in a Stage.
+ * `extraPages` adds empty Pages, `extraStages` adds empty Stages, for the limits.
+ */
+export function wizardBody(id: string, options: { stages?: boolean; extraPages?: number; extraStages?: number } = {}, over: Partial<Form> = {}): Form {
+  const items: Form['items'] = {};
+  for (const n of [1, 2, 3]) items[`q-wiz-000${n}`] = question(`q-wiz-000${n}`, { dataName: `wiz_${n}`, label: `Wizard question ${n}` });
+  items['sect-wiz-0001'] = { id: 'sect-wiz-0001', kind: 'container', title: 'Extras', children: ['q-wiz-0003'] };
+  items['page-wiz-0001'] = { id: 'page-wiz-0001', kind: 'container', level: 'page', title: 'Your details', children: ['q-wiz-0001', 'q-wiz-0002'] };
+  items['page-wiz-0002'] = { id: 'page-wiz-0002', kind: 'container', level: 'page', title: 'More', children: ['sect-wiz-0001'] };
+  const pages = ['page-wiz-0001', 'page-wiz-0002'];
+  for (let i = 0; i < (options.extraPages ?? 0); i++) {
+    const page = `page-extra-${String(i).padStart(4, '0')}`;
+    items[page] = { id: page, kind: 'container', level: 'page', title: `Extra ${i + 1}`, children: [] };
+    pages.push(page);
+  }
+  let top = pages;
+  if (options.stages || options.extraStages) {
+    top = [];
+    const count = (options.extraStages ?? 0) + 2;
+    for (let i = 0; i < count; i++) {
+      const stage = `stage-wiz-${String(i).padStart(4, '0')}`;
+      items[stage] = { id: stage, kind: 'container', level: 'stage', title: `Part ${i + 1}`, children: i === 0 ? pages : [] };
+      top.push(stage);
+    }
+  }
+  items[ROOT] = { id: ROOT, kind: 'container', children: top };
+  return { formatVersion: 4, id, revision: 0, title: 'Long form', status: 'draft', root: ROOT, layout: 'wizard', items, ...over };
+}
+
 export async function createForm(app: FastifyInstance, form: Form): Promise<Form> {
   const r = await call(app, 'POST', '/api/forms', { body: form });
   if (r.status !== 201 && r.status !== 200) throw new Error(`create failed: ${r.status} ${r.text}`);

@@ -81,7 +81,7 @@ describe('T-PHC-004: the start country is a setting of phone and address, and th
     const f = form(question('q-000001', { type: 'phone', dataName: 'mobile', country: 'MY' }), question('q-000002', { type: 'address', dataName: 'home', country: 'MY' }));
     const text = exportForm(f);
     const doc = JSON.parse(text) as { formatVersion: number; items: Record<string, Record<string, unknown>> };
-    expect(doc.formatVersion).toBe(3);
+    expect(doc.formatVersion).toBe(4);
     expect(doc.items['q-000001']).toMatchObject({ country: 'MY' });
     expect(doc.items['q-000002']).toMatchObject({ country: 'MY' });
     expect(doc.items['q-000002']).not.toHaveProperty('addressKind');

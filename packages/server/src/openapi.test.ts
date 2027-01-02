@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { createMemoryStore, type Form } from '@portable-forms/core';
-import { call, createForm, formBody, ifMatch, makeApp, question, spyStore, type CallOptions, type Reply, type TestApp } from './testing/app.js';
+import { call, createForm, formBody, ifMatch, makeApp, question, spyStore, wizardBody, type CallOptions, type Reply, type TestApp } from './testing/app.js';
 import { checkAgainstSpec, operations, seen } from './testing/openapi.js';
 
 const FORM = 'form-aaaa-0001';
@@ -183,14 +184,53 @@ describe('format versions through the API', () => {
     expect(await t.store.get('forms', FORM)).toBeUndefined();
   });
 
-  it('T-STO-004: a stored form of format 0 is read as format 3', async () => {
+  it('T-STO-004: a stored form of format 0 is read as format 4', async () => {
     const t = await makeApp();
     await t.store.create('forms', { id: FORM, doc: { id: FORM, title: 'Old form', status: 'draft', revision: 1, formatVersion: 0, questions: [{ id: 'q-old-00001', type: 'text', label: 'Your name', required: true }] } });
     const r = await checked(t, 'GET', `/api/forms/${FORM}`);
     expect(r.status).toBe(200);
     const form = r.as<Form>();
-    expect(form.formatVersion).toBe(3);
+    expect(form.formatVersion).toBe(4);
     expect(form.items['q-old-00001']).toMatchObject({ kind: 'question', type: 'shortText', dataName: 'your_name' });
+  });
+});
+
+describe('format 4 in the contract', () => {
+  const text = readFileSync(resolve(import.meta.dirname, '../../../openapi.yaml'), 'utf8');
+  const spec = parse(text) as { components: { schemas: Record<string, { properties: Record<string, Record<string, unknown>> }> } };
+  const schema = (name: string): { properties: Record<string, Record<string, unknown>> } => spec.components.schemas[name] as { properties: Record<string, Record<string, unknown>> };
+
+  it('T-FMT-004: the Form names formats 1 to 4 and the layout with its three values', () => {
+    expect(schema('Form').properties['formatVersion']).toMatchObject({ minimum: 1, maximum: 4 });
+    expect(schema('Form').properties['layout']).toMatchObject({ enum: ['all', 'scroll', 'wizard'] });
+  });
+
+  it('T-FMT-004: a container may have the level page or stage', () => {
+    expect(schema('Container').properties['level']).toMatchObject({ enum: ['page', 'stage'] });
+  });
+
+  it('T-RAT-007: a question may have halfStars, a true or false', () => {
+    expect(schema('Question').properties['halfStars']).toMatchObject({ type: 'boolean' });
+  });
+
+  it('T-FMT-006: the limits of Pages and Stages are in the words of the contract', () => {
+    expect(text).toMatch(/at most 20 Pages/);
+    expect(text).toMatch(/at most 10 Stages/);
+  });
+
+  it('T-FMT-004: a Wizard with Stages and a long form of format 1 both keep the contract on every route that carries a form', async () => {
+    const t = await makeApp({ step: 1 });
+    await checked(t, 'POST', '/api/forms', { body: wizardBody(FORM, { stages: true }) });
+    await checked(t, 'PUT', `/api/forms/${FORM}`, { body: wizardBody(FORM, { stages: true }, { title: 'Renamed' }), headers: ifMatch(1) });
+    await checked(t, 'POST', `/api/forms/${FORM}/publish`, { headers: ifMatch(2) });
+    const pub = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect(pub.as<{ form: Form }>().form.layout).toBe('wizard');
+    await checked(t, 'GET', `/api/forms/${FORM}/versions/1`);
+    await checked(t, 'POST', '/api/forms', { body: wizardBody('form-bbbb-0002', { extraPages: 19 }) });
+    await checked(t, 'POST', '/api/forms', { body: { ...wizardBody('form-cccc-0003'), layout: 'book' } });
+    await checked(t, 'POST', '/api/forms', { body: { ...wizardBody('form-dddd-0004'), formatVersion: 5 } });
+    const sent = await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(1), version: 1, values: { wiz_1: 'a', wiz_2: 'b', wiz_3: 'c' } } });
+    expect(sent.status).toBe(201);
   });
 });
 

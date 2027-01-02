@@ -147,7 +147,7 @@ describe('history API on the memory store', () => {
     await t.store.create('forms', { id: FORM, doc: { ...formBody(FORM, [question('q-aaaa-0001', { dataName: 'name' })]), revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
     const read = await call(t.app, 'GET', `/api/forms/${FORM}`);
     expect(read.status).toBe(200);
-    expect(read.as<Form>().formatVersion).toBe(3);
+    expect(read.as<Form>().formatVersion).toBe(4);
     const empty = await call(t.app, 'GET', `/api/forms/${FORM}/history`);
     expect(empty.status).toBe(200);
     expect(empty.as<Page<Summary>>()).toEqual({ items: [], nextCursor: null });
