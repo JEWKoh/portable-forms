@@ -13,7 +13,9 @@ Refers to `SPEC.md`, `DECISIONS.md` (D-54, D-69 to D-71, D-76 to D-87) and `UIUX
 | `packages/core/src/editor/pages.ts` | Add, rename, copy, delete Pages and Stages. Move is the Part 2 command with the new table |
 | `packages/core/src/conditions.ts` | Conditions for containers, only on earlier questions (F-CND-09) |
 | `packages/core/src/answer.ts`, `answerGate.ts` | Half stars, hidden containers, the same response in every layout |
-| `packages/core/src/wizard.ts` | Pure steps: the visible Pages, "Step 2 of 4", the next and the previous Page, the check of one Page |
+| `packages/core/src/infoText.ts` | The mark `{{id}}` in an information text, replaced by the answer as plain text (D-96) |
+| `packages/core/src/editor/special.ts` | Add, edit and delete an information text, make a declaration Page (D-98). The closing text and the review switch are `editForm` fields |
+| `packages/core/src/wizard.ts` | Pure steps: the visible Pages, the Page to check answers as the last step, "Step 2 of 4", the next and the previous Page, the check of one Page |
 | `packages/web/src/formpage/` | The Wizard steps (`useWizard`), the list of Stages, the line of mistakes (D-93, D-94) |
 | `packages/web/src/fill/` | The saved progress and the words about where answers are kept (D-85). Later: the review Page, the closing Page, load as you scroll (D-82) |
 | `packages/web/src/editor/` | Layout choice, Pages and Stages, the suggestion from 30 questions, the panel of inputs, the + places, the toolbar |
