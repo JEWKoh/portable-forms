@@ -4,11 +4,11 @@
 |---|---|
 | Updated | 2027-01-02 |
 | Done | Part 3 complete, 20 inputs. One look for all inputs and short mistakes of 5 to 12 words (D-68, code at faee9a5, documents and features after it). Slider with a grey thumb and numbers above the thumbs (D-67 corrected). Phone in one row |
-| Now | Branch inputs-look: the new look is built and documented. Waiting for the browser tests (Chromium, WebKit) and the iPhone check of the look, then review and CI |
+| Now | Branch inputs-look: the new look is built and documented. The look ran in Chromium (phone and desktop). Waiting for WebKit, the iPhone check of the look, then review and CI |
 | Branch | inputs-look |
 | Next | Part 4. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | At faee9a5: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped database tests), check-lifecycle, check-progress |
-| Not run | Browser tests in Chromium and WebKit (browsers cannot be installed here), so look.spec.ts, T-RSL-003 and the changed e2e texts did not run. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, check-licences, npm audit |
+| Verified | At faee9a5: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped database tests), check-lifecycle, check-progress, check-licences (294 packages). Chromium 151 e2e, phone and desktop: 207 passed, 7 skipped, 0 failed, with T-LOK-001 to 003 and T-RSL-003 on both |
+| Not run | WebKit projects. The six restart tests (T-TEC-01, 02, 10 in both projects, need PF_TEST_POSTGRES_URL) and T-FOC-002 on desktop (phone only) were skipped. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, npm audit |
 | Blocked by | none |
 
 ## Open findings
