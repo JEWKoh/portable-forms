@@ -1,0 +1,1309 @@
+{
+ "1-visit-feedback-no-sections": [
+  {
+   "page": 1,
+   "section": null,
+   "label": "Date of visit",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Time",
+   "input": "time"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "How did you hear about us?",
+   "input": "single choice",
+   "options": [
+    "Friend",
+    "Online",
+    "Walked past",
+    "Event"
+   ]
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "What did you have? Tick all that apply.",
+   "input": "multiple choice",
+   "options": [
+    "Coffee",
+    "Tea",
+    "Breakfast",
+    "Lunch",
+    "Cake",
+    "Something else"
+   ]
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Food",
+   "input": "star rating"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Service",
+   "input": "star rating"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Cleanliness",
+   "input": "star rating"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Value for money",
+   "input": "star rating"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Did you wait longer than 15 minutes?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Would you come again?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No",
+    "Not sure"
+   ]
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "What did you like most?",
+   "input": "message box"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "What should we do better?",
+   "input": "message box"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Name (optional)",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Email (optional)",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": null,
+   "label": "Phone",
+   "input": "phone"
+  }
+ ],
+ "2-class-registration-sections": [
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Full name *",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Date of birth * (DD MM YYYY)",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Gender",
+   "input": "single choice",
+   "options": [
+    "Female",
+    "Male",
+    "Prefer not to say"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Mobile number *",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Email *",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Address",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "A. PARTICIPANT",
+   "label": "Postal code",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "B. CLASS",
+   "label": "Choose one class *",
+   "input": "single choice",
+   "options": [
+    "Pottery",
+    "Drawing",
+    "Sewing",
+    "Photography",
+    "Cooking",
+    "Woodwork"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "B. CLASS",
+   "label": "Days that suit you",
+   "input": "multiple choice",
+   "options": [
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat",
+    "Sun"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "B. CLASS",
+   "label": "Level",
+   "input": "single choice",
+   "options": [
+    "Beginner",
+    "Some experience",
+    "Advanced"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "C. EMERGENCY CONTACT",
+   "label": "Name *",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "C. EMERGENCY CONTACT",
+   "label": "Relationship",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "C. EMERGENCY CONTACT",
+   "label": "Phone *",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "D. CONSENT",
+   "label": "I agree that photos of the class may be used in the course brochure.",
+   "input": "I agree"
+  },
+  {
+   "page": 1,
+   "section": "D. CONSENT",
+   "label": "The details above are correct. I accept the class rules. *",
+   "input": "I agree"
+  },
+  {
+   "page": 1,
+   "section": "D. CONSENT",
+   "label": "Signature of participant, or of a parent if under 18",
+   "input": "signature"
+  },
+  {
+   "page": 1,
+   "section": "D. CONSENT",
+   "label": "Date",
+   "input": "date"
+  }
+ ],
+ "3-volunteer-application-long": [
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Family name",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Given name",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Name you like to be called",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Date of birth",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Nationality",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Address",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "City",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Postal code",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Mobile",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Home phone",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Email",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": "PART 1: ABOUT YOU",
+   "label": "Best way to reach you",
+   "input": "single choice",
+   "options": [
+    "Phone call",
+    "Text message",
+    "Email"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "PART 2: LANGUAGES",
+   "label": "Languages you speak. Tick all that apply.",
+   "input": "multiple choice",
+   "options": [
+    "English",
+    "Mandarin",
+    "Malay",
+    "Tamil",
+    "Other"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "PART 2: LANGUAGES",
+   "label": "If other, please say",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 2: LANGUAGES",
+   "label": "Can you translate for visitors?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "PART 3: EMERGENCY CONTACT",
+   "label": "Name",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 3: EMERGENCY CONTACT",
+   "label": "Relationship",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "PART 3: EMERGENCY CONTACT",
+   "label": "Phone",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "PART 3: EMERGENCY CONTACT",
+   "label": "Second phone",
+   "input": "phone"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "You are now",
+   "input": "single choice",
+   "options": [
+    "Working",
+    "Studying",
+    "Retired",
+    "Looking for work",
+    "At home",
+    "Other"
+   ]
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Job or course",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Employer or school",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Organisation, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "What you did, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "From, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "To, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Organisation, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "What you did, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "From, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "To, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Organisation, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "What you did, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "From, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "To, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Organisation, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "What you did, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "From, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "To, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Name of course, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Year, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Valid until, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Name of course, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Year, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Valid until, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Name of course, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Year, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Valid until, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Skills you can bring. Tick all that apply.",
+   "input": "multiple choice",
+   "options": [
+    "First aid",
+    "Driving",
+    "Cooking",
+    "Teaching",
+    "Music",
+    "Design",
+    "Computers",
+    "Repairs",
+    "Gardening"
+   ]
+  },
+  {
+   "page": 2,
+   "section": "PART 4: WORK AND STUDY",
+   "label": "Tell us more about these skills",
+   "input": "message box"
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "You can start from",
+   "input": "date"
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "Hours each week",
+   "input": "number"
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "Weekdays",
+   "input": "multiple choice",
+   "options": [
+    "Morning",
+    "Afternoon",
+    "Evening",
+    "Not at all"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "Weekends",
+   "input": "multiple choice",
+   "options": [
+    "Morning",
+    "Afternoon",
+    "Evening",
+    "Not at all"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "How long would you like to help?",
+   "input": "single choice",
+   "options": [
+    "Once",
+    "3 months",
+    "6 months",
+    "1 year or more"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 5: WHEN AND WHERE",
+   "label": "Area you prefer",
+   "input": "single choice",
+   "options": [
+    "North",
+    "South",
+    "East",
+    "West",
+    "Central",
+    "Anywhere"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 6: HEALTH AND SAFETY",
+   "label": "Do you have a condition that we should know about?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 6: HEALTH AND SAFETY",
+   "label": "If yes, please describe",
+   "input": "short text"
+  },
+  {
+   "page": 3,
+   "section": "PART 6: HEALTH AND SAFETY",
+   "label": "Can you lift 10 kg?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No",
+    "Not sure"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 6: HEALTH AND SAFETY",
+   "label": "T-shirt size",
+   "input": "single choice",
+   "options": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ]
+  },
+  {
+   "page": 3,
+   "section": "PART 7: YOUR REASONS",
+   "label": "Why do you want to volunteer with us?",
+   "input": "message box"
+  },
+  {
+   "page": 3,
+   "section": "PART 7: YOUR REASONS",
+   "label": "What would you like to learn?",
+   "input": "message box"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 1",
+   "label": "Name",
+   "input": "short text"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 1",
+   "label": "How they know you",
+   "input": "short text"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 1",
+   "label": "Phone",
+   "input": "phone"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 1",
+   "label": "Email",
+   "input": "email"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 2",
+   "label": "Name",
+   "input": "short text"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 2",
+   "label": "How they know you",
+   "input": "short text"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 2",
+   "label": "Phone",
+   "input": "phone"
+  },
+  {
+   "page": 4,
+   "section": "PART 8: REFERENCES, Reference 2",
+   "label": "Email",
+   "input": "email"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "everything in this application is true and complete.",
+   "input": "I agree"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "I will tell the coordinator when something changes.",
+   "input": "I agree"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "I agree that my references may be contacted. I know that I can take this back at any time.",
+   "input": "I agree"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "I have read the rules for volunteers and I will follow them.",
+   "input": "I agree"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "Full name",
+   "input": "short text"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "Signature",
+   "input": "signature"
+  },
+  {
+   "page": 4,
+   "section": "PART 9: DECLARATION",
+   "label": "Date",
+   "input": "date"
+  }
+ ],
+ "4-equipment-loan-three-stages": [
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Name",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Team",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Extension",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Email",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Needed from",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Return by",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Item, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Quantity, row 1",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "What for, row 1",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Item, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Quantity, row 2",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "What for, row 2",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Item, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Quantity, row 3",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "What for, row 3",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Item, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Quantity, row 4",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "What for, row 4",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Where will it be used?",
+   "input": "single choice",
+   "options": [
+    "In the office",
+    "At an event",
+    "At home"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "I will return the items on time and report any damage.",
+   "input": "I agree"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Signature of borrower",
+   "input": "signature"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 1: REQUEST (borrower)",
+   "label": "Date",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Decision",
+   "input": "single choice",
+   "options": [
+    "Approved",
+    "Approved with changes",
+    "Not approved"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Reason or changes",
+   "input": "message box"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Name of approver",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Position",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Signature of approver",
+   "input": "signature"
+  },
+  {
+   "page": 1,
+   "section": "STAGE 2: APPROVAL (approver only)",
+   "label": "Date",
+   "input": "date"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Loan number",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Handed over on",
+   "input": "date"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Time",
+   "input": "time"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Checked before handover",
+   "input": "multiple choice",
+   "options": [
+    "Works",
+    "Complete",
+    "Cables",
+    "Case"
+   ]
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Signature of store staff",
+   "input": "signature"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Date",
+   "input": "date"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Returned on",
+   "input": "date"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Time",
+   "input": "time"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Received by",
+   "input": "short text"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Condition on return",
+   "input": "single choice",
+   "options": [
+    "Good",
+    "Worn",
+    "Damaged",
+    "Parts missing"
+   ]
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Notes on the condition",
+   "input": "message box"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Is a repair needed?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Cost of repair (SGD)",
+   "input": "number"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Loan closed on",
+   "input": "date"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Signature of store staff",
+   "input": "signature"
+  },
+  {
+   "page": 2,
+   "section": "STAGE 3: HANDOVER AND RETURN (store only)",
+   "label": "Date",
+   "input": "date"
+  }
+ ],
+ "8-room-booking-other-style": [
+  {
+   "page": 1,
+   "section": "Your details",
+   "label": "Name:",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Your details",
+   "label": "Department:",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Your details",
+   "label": "Email address:",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": "Your details",
+   "label": "Extension:",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Date needed",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Start time",
+   "input": "time"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "End time",
+   "input": "time"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Number of people",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Name of the event",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Is food served?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Is anyone coming from outside?",
+   "input": "single choice",
+   "options": [
+    "Yes",
+    "No",
+    "Not sure"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Which room do you want?",
+   "input": "single choice",
+   "options": [
+    "Small room, up to 6 people",
+    "Large room, up to 20 people",
+    "Hall"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "What do you need in the room?",
+   "input": "multiple choice",
+   "options": [
+    "Projector",
+    "Whiteboard",
+    "Microphone",
+    "Extra chairs"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Anything else we should know?",
+   "input": "message box"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "I will leave the room clean and pay for any damage.",
+   "input": "I agree"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Signature",
+   "input": "signature"
+  },
+  {
+   "page": 1,
+   "section": "The booking",
+   "label": "Date",
+   "input": "date"
+  }
+ ],
+ "9-visitor-pass-all-in-cells": [
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Full name",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Company",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Mobile",
+   "input": "phone"
+  },
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Email",
+   "input": "email"
+  },
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Car number",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Visitor",
+   "label": "Nationality",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Date of visit",
+   "input": "date"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Arrival time",
+   "input": "time"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Person to meet",
+   "input": "short text"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Number of visitors",
+   "input": "number"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Reason",
+   "input": "single choice",
+   "options": [
+    "Meeting",
+    "Delivery",
+    "Repair",
+    "Other"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "You bring",
+   "input": "multiple choice",
+   "options": [
+    "Laptop",
+    "Camera",
+    "Tools"
+   ]
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Remarks",
+   "input": "message box"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "I have read the rules for visitors and follow them.",
+   "input": "I agree"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Signature of visitor",
+   "input": "signature"
+  },
+  {
+   "page": 1,
+   "section": "Visit",
+   "label": "Date",
+   "input": "date"
+  }
+ ]
+}
