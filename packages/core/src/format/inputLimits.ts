@@ -53,6 +53,10 @@ export function inputSettingsProblem(type: unknown, q: Doc): string | undefined 
     if (type !== 'rating') return 'Only a rating has stars.';
     if (!isWhole(q['stars'], MIN_STARS, MAX_STARS)) return `A rating has ${MIN_STARS} to ${MAX_STARS} stars.`;
   }
+  if (has('halfStars')) {
+    if (type !== 'rating') return 'Only a rating can have half stars';
+    if (typeof q['halfStars'] !== 'boolean') return 'Half stars must be on or off';
+  }
   if (has('purpose')) {
     if (type !== 'shortText') return 'Only short text has something for the browser to fill in.';
     if (!isPurpose(q['purpose'])) return 'This is nothing that a browser can fill in.';

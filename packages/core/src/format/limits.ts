@@ -2,6 +2,8 @@ import type { Form } from './types.js';
 
 export const MAX_QUESTIONS = 100;
 export const MAX_SECTIONS = 50;
+export const MAX_PAGES = 20;
+export const MAX_STAGES = 10;
 export const COUNT_SHOWN_FROM = 80;
 
 export function questionCount(form: Form): number {
@@ -10,11 +12,23 @@ export function questionCount(form: Form): number {
   return n;
 }
 
-/** Containers other than the root. */
-export function sectionCount(form: Form): number {
+function containersOf(form: Form, level: 'page' | 'stage' | undefined): number {
   let n = 0;
-  for (const item of Object.values(form.items)) if (item.kind === 'container' && item.id !== form.root) n++;
+  for (const item of Object.values(form.items)) if (item.kind === 'container' && item.id !== form.root && item.level === level) n++;
   return n;
+}
+
+/** Containers other than the root that are neither a Page nor a Stage. */
+export function sectionCount(form: Form): number {
+  return containersOf(form, undefined);
+}
+
+export function pageCount(form: Form): number {
+  return containersOf(form, 'page');
+}
+
+export function stageCount(form: Form): number {
+  return containersOf(form, 'stage');
 }
 
 /** "80 of 100 questions" from 80 questions on, otherwise nothing. */

@@ -3,7 +3,7 @@ import type { Form, Item } from '../format/types.js';
 
 export interface ItemRef {
   id: string;
-  kind: 'question' | 'section';
+  kind: 'question' | 'section' | 'page' | 'stage';
   label: string;
 }
 
@@ -17,14 +17,18 @@ export interface FormDiff {
   removed: ItemRef[];
   changed: ItemChange[];
   moved: ItemRef[];
-  /** title, description, closing date, response limit. */
+  /** title, description, closing date, response limit, layout. */
   settings: string[];
 }
 
 const SECTION_WORD = 'Untitled section';
+const PAGE_WORD = 'Untitled page';
+const STAGE_WORD = 'Untitled stage';
 
 function refOf(item: Item): ItemRef {
   if (item.kind === 'question') return { id: item.id, kind: 'question', label: item.label };
+  if (item.level === 'page') return { id: item.id, kind: 'page', label: item.title ?? PAGE_WORD };
+  if (item.level === 'stage') return { id: item.id, kind: 'stage', label: item.title ?? STAGE_WORD };
   return { id: item.id, kind: 'section', label: item.title ?? SECTION_WORD };
 }
 
@@ -48,6 +52,7 @@ function fieldsChanged(before: Item, after: Item): string[] {
   if (!same(before.condition, after.condition)) out.push('condition');
   if (before.country !== after.country) out.push('start country');
   if (before.purpose !== after.purpose) out.push('filled in by the browser');
+  if ((before.halfStars ?? false) !== (after.halfStars ?? false)) out.push('half stars');
   if (before.minChoices !== after.minChoices || before.maxChoices !== after.maxChoices || before.minLength !== after.minLength || before.maxLength !== after.maxLength || SETTING_KEYS.some((key) => before[key] !== after[key])) out.push('limits');
   return out;
 }
@@ -101,6 +106,7 @@ function settingsChanged(before: Form | undefined, after: Form): string[] {
   if (before.description !== after.description) out.push('description');
   if (before.closesAt !== after.closesAt) out.push('closing date');
   if (before.maxAnswers !== after.maxAnswers) out.push('response limit');
+  if ((before.layout ?? 'all') !== (after.layout ?? 'all')) out.push('layout');
   return out;
 }
 

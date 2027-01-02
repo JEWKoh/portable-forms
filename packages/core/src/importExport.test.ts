@@ -29,7 +29,7 @@ describe('export', () => {
     const text = exportForm(sectioned());
     expect(exportForm(sectioned())).toBe(text);
     expect(text.endsWith('}\n')).toBe(true);
-    expect(text.split('\n')[1]).toMatch(/^ {2}"formatVersion": 3,$/);
+    expect(text.split('\n')[1]).toMatch(/^ {2}"formatVersion": 4,$/);
   });
 
   it('T-IMP-001: the keys come in a fixed order and the fields of the server are left out', () => {

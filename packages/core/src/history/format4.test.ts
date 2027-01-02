@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Form, Question } from '../format/types.js';
+import type { Form } from '../format/types.js';
 import { emptyForm, question, wizardForm, withQuestions } from '../testing/fixtures.js';
 import { describeChanges, diffForms, restoreForm, snapshotOf } from './index.js';
 
@@ -49,7 +49,7 @@ describe('T-HIS-008: history and format 4', () => {
 
   it('a half star setting that changes is named with the limits of the question', () => {
     const base = withQuestions(emptyForm(), question('q-000001', { type: 'rating', dataName: 'stars' }));
-    const after = withQuestions(emptyForm(), question('q-000001', { type: 'rating', dataName: 'stars', halfStars: true } as Partial<Question>));
+    const after = withQuestions(emptyForm(), question('q-000001', { type: 'rating', dataName: 'stars', halfStars: true }));
     expect(diffForms(base, after).changed.map((c) => c.fields)).toEqual([['half stars']]);
     expect(describeChanges(base, after)).toContain('1 changed');
   });

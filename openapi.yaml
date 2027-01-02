@@ -541,6 +541,9 @@ components:
           type: string
           maxLength: 22
           description: Format 3. As earliest. The last day, time or moment that an answer may have.
+        halfStars:
+          type: boolean
+          description: Format 4. Only on rating. true lets an answer be a half such as 3.5. Missing or false means whole stars. Turning it off changes only versions published later.
       additionalProperties: false
     Container:
       type: object
@@ -552,7 +555,11 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Format 2. Present on a section, absent on the top container. A section is a child of the top container and holds questions only, at most 50 sections in a form.
+          description: Format 2. Present on a section, a Page or a Stage, absent on the top container. A section is a child of the top container (or of a Page) and holds questions only, at most 50 sections in a form.
+        level:
+          type: string
+          enum: [page, stage]
+          description: Format 4. A container with a level is a Page or a Stage, and without one it is a Section. A Stage holds Pages only and stands in the top container. A Page holds Sections and questions and stands in the top container or in a Stage. A form has at most 20 Pages and at most 10 Stages (E_LIMIT). Answers, data names and the CSV stay flat.
         children:
           type: array
           maxItems: 100
@@ -562,7 +569,11 @@ components:
       type: object
       required: [formatVersion, id, revision, title, status, root, items]
       properties:
-        formatVersion: { type: integer, minimum: 1, maximum: 3, description: 'The server answers with the newest format, 3. A form of format 1 or 2 is a valid form of format 3.' }
+        formatVersion: { type: integer, minimum: 1, maximum: 4, description: 'The server answers with the newest format, 4. A form of format 1, 2 or 3 is a valid form of format 4 and is read as one long page with load all. A format above 4 is refused with E_FORMAT_TOO_NEW.' }
+        layout:
+          type: string
+          enum: [all, scroll, wizard]
+          description: Format 4. How the form is shown. all is one long page with load all, scroll is one long page that loads as you scroll, wizard is Pages. Missing means all. It is part of a version's copy, so it is frozen when the form is published. In a wizard the top container holds Pages only, or Stages only. In the other layouts it holds Sections and questions. A form has at most 20 Pages and at most 10 Stages (E_LIMIT).
         id: { $ref: '#/components/schemas/Id' }
         revision: { type: integer, minimum: 0 }
         title: { type: string, minLength: 1, maxLength: 200 }

@@ -83,7 +83,9 @@ describe('T-FMT-004: format 4 on the server', () => {
     await t.store.create('versions', { id: `${FORM}:1`, formId: FORM, doc: { formId: FORM, version: 1, publishedAt: '2029-01-01T00:00:00.000Z', form: version, answerSchema: {} } });
     const r = await call(t.app, 'GET', `/api/forms/${FORM}/versions/1`);
     expect(r.status).toBe(200);
-    expect(r.as<{ form: Form }>().form.formatVersion).toBe(4);
+    // A published version is the copy that was published (D-80). It is not converted, and it has no layout.
+    expect(r.as<{ form: Form }>().form).toMatchObject({ formatVersion: 3 });
+    expect(r.as<{ form: Form }>().form).not.toHaveProperty('layout');
   });
 
   it('a Wizard publishes, and the version keeps the layout and the levels (F-FMT-02)', async () => {

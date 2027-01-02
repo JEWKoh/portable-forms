@@ -10,6 +10,8 @@ Refers to `SPEC.md`. Order in each batch: failing tests (`test`), code (`feat`),
 
 ## Batch 5.1: Format 4 and the tree      Modules: core, server, docs
 
+Status: done (K-5.1.1 and K-5.1.2). Decisions D-88 to D-90. No database step is needed (D-90).
+
 | Task | Type | Description | F-IDs |
 |---|---|---|---|
 | K-5.1.1 | test | Format 4 and its migration, `level`, the table of parents, limits of 20 Pages and 10 Stages, import refusals, `layout`, conditions on containers | F-FMT-01 to F-FMT-04, F-CND-09, F-LYT-01 |

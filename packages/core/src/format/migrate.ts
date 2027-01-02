@@ -2,7 +2,7 @@ import { CoreError, fail, failWith, ok, type Result } from '../errors.js';
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import type { Form } from './types.js';
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 type Doc = Record<string, unknown>;
 
@@ -68,7 +68,15 @@ function v2ToV3(doc: Doc): Doc {
   return { ...doc, formatVersion: 3 };
 }
 
-export const MIGRATION_STEPS: MigrationSteps = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3 };
+/**
+ * Format 4 changes the number only (D-80). A missing layout means one long page with load all, a missing level means a Section,
+ * and a missing half star setting means whole stars, so a form of format 3 is valid as it is.
+ */
+function v3ToV4(doc: Doc): Doc {
+  return { ...doc, formatVersion: 4 };
+}
+
+export const MIGRATION_STEPS: MigrationSteps = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4 };
 
 /**
  * Brings a stored or received form to the current format, one step at a time.

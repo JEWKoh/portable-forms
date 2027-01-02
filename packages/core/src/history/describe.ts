@@ -37,8 +37,12 @@ export function describeChanges(before: Form | undefined, after: Form): string[]
   return [
     ...count(diff.added, 'question', 'added'),
     ...count(diff.added, 'section', 'added'),
+    ...count(diff.added, 'page', 'added'),
+    ...count(diff.added, 'stage', 'added'),
     ...count(diff.removed, 'question', 'removed'),
     ...count(diff.removed, 'section', 'removed'),
+    ...count(diff.removed, 'page', 'removed'),
+    ...count(diff.removed, 'stage', 'removed'),
     ...(diff.moved.length > 0 ? [`${diff.moved.length} moved`] : []),
     ...(diff.changed.length > 0 ? [`${diff.changed.length} changed`] : []),
     ...limitWords(diff.changed),
