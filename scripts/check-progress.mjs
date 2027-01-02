@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks PROGRESS.md against the format in the framework (documents.md). Project-independent: copy it unchanged.
-// Format 3.0.0. Usage: node scripts/check-progress.mjs [file]
+// Format 3.2.0. Usage: node scripts/check-progress.mjs [file]
 import { existsSync, readFileSync } from 'node:fs';
 
 const MAX_LINES = 25;

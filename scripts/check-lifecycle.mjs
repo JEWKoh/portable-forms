@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks LIFECYCLE.md against the fixed list of stages (framework 3.0.0). Project-independent: copy it unchanged.
+// Checks LIFECYCLE.md against the fixed list of stages (framework 3.2.0). Project-independent: copy it unchanged.
 // Usage: node scripts/check-lifecycle.mjs [--release] [--root <folder>]
 // --release also fails when an item marked "must" is still open.
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
