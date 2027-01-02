@@ -4,9 +4,9 @@
 |---|---|
 | Updated | 2027-01-02 |
 | Done | Parts 1 to 3 and the scan check of Part 4 (pull request #10, merged at 4c7ee4f). The owner ran it nine times on an iPhone 16 Pro Max without a crash |
-| Now | Branch part-4-scan: the rest of Part 4 is built and documented (F-SCN-01 to F-SCN-09, F-SUG-02, D-73 to D-75). Waiting for CI and the owner's iPhone check |
-| Branch | part-4-scan |
-| Next | Part 5, long forms and wizards. The open choice is D-66 |
+| Now | Branch part-5-wizards: the requirements, design, tasks, scenarios (`features/wizards.feature`) and D-76 to D-87 of Part 5 are written. No code yet (batch 5.0) |
+| Branch | part-5-wizards |
+| Next | Part 5 batch 5.1 (format 4 and the tree). The owner still decides the rows of D-66 that stay as built (D-78 removes only the count of mistakes) |
 | Verified | At 639dd52: typecheck, lint, build with and without PF_SCAN=1, npm test (2078 passed, 60 skipped, 106 files passed, 2 skipped), licences (321 packages), audit (0 vulnerabilities), fetch-opencv. The lifecycle and progress checks are run before the docs commit |
 | Not run | The Chromium and WebKit browser tests with PF_SCAN=1 (the sandbox has no browser and blocks its download; CI runs them), PostgreSQL and MongoDB tests, gitleaks, a scan of real paper, the owner's iPhone check |
 | Blocked by | none |
