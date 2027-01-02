@@ -141,6 +141,7 @@ Form guidance (forms.md 3.1.0, "Paper to screen", ours and not measured yet; num
 - F-SCN-03: WHEN a table is found THE review SHALL say "This table became 6 questions. Each cell is its own question." and the table heading becomes a Section title (D-59).
 - F-SCN-04: WHEN two neighbouring fields are labelled like a given name and a family name THE review SHALL suggest "Merge into one question: Name" as a "Please check" hint, because forms.md says one field for the whole name unless the parts are really needed. The designer decides, with the existing merge action.
 - F-SCN-05: Before publishing, the review page asks "Which question can go?". Every scanned question has Remove, and the page says that a question that is not needed is better removed than copied.
+- F-SCN-06: A page `scan-test.html` of the on-device version shows whether this device can scan. It reads a built-in form, a photo or the first page of a PDF, shows the time of each step, and says at which step the browser closed the page. Limits: 20 MB, 50 megapixels, 10 pages, longest side 2,200 pixels. It is not linked from the app. When the rest of Part 4 is done, it is removed.
 - F-SUG-02 (proposed, the owner may drop it, D-62; extends F-SUG-01, a suggestion only, the designer decides): WHEN a label such as "Name", "Email", "Phone", "Address" or "Birthday" suggests a purpose about the person THE editor offers "Let the browser fill this in" for short text, with one of the purposes of WCAG 2.2 1.3.5 (the HTML autocomplete tokens). It is stored as an optional setting of the question in format 3 (additive, as D-22 and D-49). Phone and address keep the tokens they have (D-62).
 
 Done when: every F-ID of Part 4 that the owner keeps (F-SUG-02 may be dropped) has a scenario and a passing test, the checks named under "Checks on every pull request" pass, the review questions of the forms guidance were asked, and PROGRESS.md names what is done and open.
@@ -274,6 +275,15 @@ Candidates from forms.md of framework 3.1.0, decided by the owner when this step
 - The same visible count of mistakes and way to the first one on the one-page fill page.
 - A check of each warning about weak questions from forms.md ("Tools that build forms"). Publishing already refuses a question with no text, a choice with fewer than two options and several broken conditions (`packages/core/src/publish.ts`, `packages/core/src/conditions.ts`). Only these are still open: options with the same text, and a condition that can never be true for a reason those checks do not see.
 
+Written down now. Nothing of it is built in Part 4.
+
+New look (framework 3.2.0, decided by the owner on 2 January 2027):
+
+- The look gets its own theme. The accent of today is 7 degrees of hue away from that of Parking Log, and at least 30 are wanted. First the card "Look" in UIUX.md is filled in, then three drafts are drawn on the same real form, light and dark, and the owner chooses one.
+- All colours become named values by role, for light and for dark, in one file that `check-theme.mjs` checks in CI. Keys, states and the places of things stay.
+- F-LKS-01: The line under a slider, such as "Tap the circle for 0", SHALL never be cut off. It wraps or stands on a line of its own. It is cut off today at 200 percent text, also for 0 to 100 at 390 px, and at 320 px for a range such as 1234 to 123456. Nothing under the slider SHALL move when it is answered. A failing browser test for these three cases comes first.
+- F-LKS-02: The slider gets a style of its own: a flat number box with a thin border like the other inputs, no shadow, and no white ring on the thumb. The dash, the hollow circle, both end numbers and typing in the box stay.
+
 ### Part 8: Security hardening
 
 No new feature.
@@ -384,7 +394,7 @@ Only the IDs from the forms guidance are listed now. The other IDs of Part 4 are
 
 | Area | F-IDs | Topic |
 |---|---|---|
-| SCN | F-SCN-01 to F-SCN-05 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go |
+| SCN | F-SCN-01 to F-SCN-06 | Scan review: required or not and the count, office use left out, a table as questions, one name field, which question can go, the scan check page (F-SCN-06) |
 | SUG | F-SUG-02 (proposed) | The editor suggests "Let the browser fill this in" from the label |
 
 ## Requirement IDs of Part 5

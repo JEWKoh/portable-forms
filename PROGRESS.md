@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-03 |
-| Done | Part 3 complete, 20 inputs. Pull request #8 (the look, D-68) is merged. A slider that is not answered shows a dash and the ends of its scale, and one tap or Space answers 0 (T-SLD-004, T-RSL-004, T-SLD-005). Long options keep 8 px apart (T-LOK-004) |
-| Now | Branch slider-not-answered: the fix is built and documented. Waiting for the iPhone check, WebKit, review and CI |
-| Branch | slider-not-answered |
-| Next | Part 4. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | At 7554e9a: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped). Chromium e2e, phone and desktop: 215 passed, 7 skipped, 0 failed. The four new tests failed first at 02af77c. check-lifecycle, check-progress, check-licences passed |
-| Not run | WebKit projects (not installed here). The six restart tests (T-TEC-01, 02, 10) and T-FOC-002 on desktop were skipped. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, npm audit |
+| Updated | 2027-01-02 |
+| Done | Part 3 complete, 20 inputs. Pull request #9 (the slider fix) is merged at ac0f551. The last entry was dated 2027-01-03 by mistake, the work was done on 2027-01-02 |
+| Now | Branch part-4-scan-check: the scan check page (F-SCN-06, D-72) is built and documented. Waiting for CI and the owner's iPhone check |
+| Branch | part-4-scan-check |
+| Next | The rest of Part 4 after the owner's iPhone result. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
+| Verified | At 54189f0: typecheck, lint, build, device build (scan page has 'wasm-unsafe-eval', index.html strict), npm test 2012 passed 60 skipped, licences, lifecycle, progress, audit 0. Chromium 151 e2e, PF_SCAN=1, phone and desktop: 223 passed, 7 skipped, 0 failed |
+| Not run | WebKit (not installed), the six restart tests and T-FOC-002 on desktop (skipped), PostgreSQL and MongoDB tests, CI, gitleaks, the owner's iPhone check |
 | Blocked by | none |
 
 ## Open findings
