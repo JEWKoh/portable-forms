@@ -88,3 +88,18 @@ describe('the Add question list and the Limits section (F-ADD-01, F-LIM-01)', ()
     expect(rule('.limits-toggle')).toMatch(/min-height:\s*44px/);
   });
 });
+
+describe('F-TST-04: a mistake that appears moves no button (D-53, D-91)', () => {
+  it('the line of the count has a place of 44 px of its own once Send or Next was pressed', () => {
+    expect(rule('.fill.attempted .mistake-line')).toMatch(/min-height:\s*2\.75rem/);
+  });
+
+  it('a field without a mistake keeps the height of a mistake after that, so the mistake comes and goes in its place', () => {
+    expect(rule('.fill.attempted .field:not(.wrong)::after')).toMatch(/height:\s*1\.5625rem/);
+    expect(rule('.fill.attempted .field .error')).toMatch(/min-height:\s*1\.3125rem/);
+  });
+
+  it('no rule of the fill page puts the buttons out of the flow, so nothing lies over the mistakes', () => {
+    expect(rule('.fill .actions')).not.toMatch(/position:\s*(fixed|absolute)/);
+  });
+});
