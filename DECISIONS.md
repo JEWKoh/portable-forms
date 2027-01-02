@@ -377,7 +377,7 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 
 ### D-69: Inputs are added by dragging from a panel on a wide screen and with + on every screen
 - Decided: on a wide screen the inputs stand in a panel beside the form and are dragged to a place. On every screen a + between two questions, at the start and at the end, opens the Add question list and the new question lands there. "Add question" stays and adds at the end. It is the same move command and one step of Undo. This is not built now. F-PAL-01 to F-PAL-04 in SPEC.md say it, and Part 5 builds it.
-- Options: only the Add question list (the place of the new question is always the end, and it has to be moved afterwards); only dragging (chosen for neither).
+- Options: only the Add question list (the place of the new question is always the end, and it has to be moved afterwards); only dragging (rejected).
 - Why: correctness for every person. Dragging is hard on a phone and without a mouse, so the + is the way that always works, and the drag is the quick way on a wide screen. Cost: two ways to explain and test.
 
 ### D-70: One toolbar with icons, and words where an icon is not known by nearly everybody
