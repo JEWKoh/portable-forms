@@ -1,5 +1,5 @@
 import { FORMAT_VERSION } from '../format/migrate.js';
-import type { Container, Form, Question } from '../format/types.js';
+import type { Container, Form, Item, Question } from '../format/types.js';
 
 /** Ids that are the same on every run: `id-000001`, `id-000002`, ... (at least 8 characters, as the id pattern needs). */
 export function counter(prefix = 'id'): () => string {
@@ -75,4 +75,65 @@ export function surveyForm(): Form {
     question('q-000004', { type: 'checkboxes', label: 'Toppings', dataName: 'toppings', options: [{ id: TOP_A, label: 'Cheese', value: TOP_A_VALUE }, { id: TOP_B, label: 'Olives', value: TOP_B_VALUE }] }),
     question('q-000005', { type: 'email', label: 'Email', dataName: 'mail' }),
   );
+}
+
+/** A Page or a Stage: a container with a level (D-79). */
+export function level(kind: 'page' | 'stage', id: string, title: string, ...children: string[]): Container {
+  return { id, kind: 'container', level: kind, title, children };
+}
+
+/**
+ * A Wizard of format 4 (D-79, D-81). Without Stages the root holds two Pages. With Stages the root holds two Stages with one Page each.
+ * Page 1 holds q-000001 and q-000002. Page 2 holds the Section sect-000001 with q-000003.
+ */
+export function wizardForm(withStages = false): Form {
+  const items: Form['items'] = {
+    'q-000001': question('q-000001'),
+    'q-000002': question('q-000002'),
+    'q-000003': question('q-000003'),
+    'sect-000001': { id: 'sect-000001', kind: 'container', title: 'Extras', children: ['q-000003'] },
+    'page-000001': level('page', 'page-000001', 'Your details', 'q-000001', 'q-000002'),
+    'page-000002': level('page', 'page-000002', 'More', 'sect-000001'),
+  };
+  const top = withStages ? ['stage-000001', 'stage-000002'] : ['page-000001', 'page-000002'];
+  if (withStages) {
+    items['stage-000001'] = level('stage', 'stage-000001', 'Part one', 'page-000001');
+    items['stage-000002'] = level('stage', 'stage-000002', 'Part two', 'page-000002');
+  }
+  items[ROOT_ID] = { id: ROOT_ID, kind: 'container', children: top };
+  return { ...emptyForm(), layout: 'wizard', items };
+}
+
+/** A form with `pages` Pages and `stages` Stages, each Page holding one question, for the limits. Stages hold the Pages in turn. */
+export function formWithLevels(pages: number, stages: number): Form {
+  const items: Form['items'] = {};
+  const pageIds: string[] = [];
+  for (let i = 1; i <= pages; i++) {
+    const q = question(`q-${String(i).padStart(6, '0')}`, { dataName: `question_${i}` });
+    const id = `page-${String(i).padStart(6, '0')}`;
+    items[q.id] = q;
+    items[id] = level('page', id, `Page ${i}`, q.id);
+    pageIds.push(id);
+  }
+  const stageIds: string[] = [];
+  for (let s = 1; s <= stages; s++) {
+    const id = `stage-${String(s).padStart(6, '0')}`;
+    const mine = stages === 0 ? [] : pageIds.filter((_, i) => i % stages === s - 1);
+    items[id] = level('stage', id, `Stage ${s}`, ...mine);
+    stageIds.push(id);
+  }
+  const top = stages > 0 ? stageIds : pageIds;
+  items[ROOT_ID] = { id: ROOT_ID, kind: 'container', children: top };
+  return { ...emptyForm(), layout: 'wizard', items };
+}
+
+/** An information text (D-84). */
+export function info(id: string, text: string): Item {
+  return { id, kind: 'info', text } as unknown as Item;
+}
+
+/** A copy of the form with an information text put at the start of the container. */
+export function withInfo(form: Form, containerId: string, id: string, text: string): Form {
+  const container = form.items[containerId] as Container;
+  return { ...form, items: { ...form.items, [id]: info(id, text), [containerId]: { ...container, children: [id, ...container.children] } } };
 }

@@ -29,7 +29,7 @@ describe('export', () => {
     const text = exportForm(sectioned());
     expect(exportForm(sectioned())).toBe(text);
     expect(text.endsWith('}\n')).toBe(true);
-    expect(text.split('\n')[1]).toMatch(/^ {2}"formatVersion": 3,$/);
+    expect(text.split('\n')[1]).toMatch(/^ {2}"formatVersion": 4,$/);
   });
 
   it('T-IMP-001: the keys come in a fixed order and the fields of the server are left out', () => {
@@ -70,7 +70,7 @@ describe('import', () => {
   it('T-IMP-005: a round trip gives the same form apart from the new id, and draft, revision 1', () => {
     const original = sectioned();
     const imported = good(exportForm(original));
-    expect(imported).toMatchObject({ id: 'import-000001', status: 'draft', revision: 1, formatVersion: 3 });
+    expect(imported).toMatchObject({ id: 'import-000001', status: 'draft', revision: 1, formatVersion: 4 });
     expect(exportForm(imported)).toBe(exportForm(original));
     expect(imported.items).toEqual(original.items);
   });
@@ -141,10 +141,10 @@ describe('import', () => {
 
   it('T-IMP-003: format 1 and format 0 are converted', () => {
     const v1 = { ...(JSON.parse(exportForm(surveyForm())) as object), formatVersion: 1 };
-    expect(good(JSON.stringify(v1)).formatVersion).toBe(3);
+    expect(good(JSON.stringify(v1)).formatVersion).toBe(4);
     const v0 = { id: 'form-000001', title: 'Old', questions: [{ id: 'q-000001', type: 'text', label: 'Name', required: true }] };
     const form = good(JSON.stringify(v0));
-    expect(form.formatVersion).toBe(3);
+    expect(form.formatVersion).toBe(4);
     expect((form.items['q-000001'] as Question).type).toBe('shortText');
   });
 

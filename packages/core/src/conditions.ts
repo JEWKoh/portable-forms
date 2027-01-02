@@ -1,6 +1,6 @@
 import type { Problem } from './errors.js';
-import { getQuestion, optionsOf, optionValues, orderedQuestionIds } from './format/access.js';
-import type { Condition, Form, InputType, Question } from './format/types.js';
+import { getQuestion, optionsOf, optionValues, orderedItemIds, orderedQuestionIds } from './format/access.js';
+import type { Condition, Form, InputType, Item, Question } from './format/types.js';
 import { INPUT_HANDLERS, type AnswerValue } from './inputs/index.js';
 
 /** Answers by data name. Text for the inputs with one value (an option value for a choice), a list of option values for checkboxes, an object of parts for an address. */
@@ -39,24 +39,34 @@ function holds(condition: Condition, source: Question, answers: Answers): boolea
 }
 
 /**
- * The ids of the questions that are shown for these answers, in order.
- * A question is shown when it has no condition, or when its source is shown and the condition holds.
+ * The ids of the questions and the information texts that are shown for these answers, in order.
+ * A question is shown when it has no condition, or when its source is shown and the condition holds, and when every Section, Page
+ * and Stage around it is shown (F-CND-09). A Section, a Page or a Stage has a condition like a question.
  * A source that is missing or not earlier cannot be read, so its dependant is hidden.
  */
 export function visibleItems(form: Form, answers: Answers): string[] {
-  const order = orderedQuestionIds(form);
   const shown = new Set<string>();
-  for (const id of order) {
-    const q = getQuestion(form, id);
-    const c = q?.condition;
-    if (!c) {
-      shown.add(id);
-      continue;
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const show = (id: string, parentShown: boolean): void => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const item = Object.hasOwn(form.items, id) ? form.items[id] : undefined;
+    if (!item) return;
+    const c = item.condition;
+    const source = c && shown.has(c.questionId) ? getQuestion(form, c.questionId) : undefined;
+    const open = parentShown && (!c || (source !== undefined && holds(c, source, answers)));
+    if (item.kind === 'question' || item.kind === 'info') {
+      if (open) {
+        if (item.kind === 'question') shown.add(id);
+        order.push(id);
+      }
+      return;
     }
-    const source = shown.has(c.questionId) ? getQuestion(form, c.questionId) : undefined;
-    if (source && holds(c, source, answers)) shown.add(id);
-  }
-  return order.filter((id) => shown.has(id));
+    for (const child of item.children) show(child, open);
+  };
+  show(form.root, true);
+  return order;
 }
 
 /** Ids of the shown questions that must be answered. A hidden question is never required. */
@@ -95,22 +105,33 @@ export function describeCondition(form: Form, question: Question): string | unde
   return `${head} none of ${labels.join(', ')}`;
 }
 
-/** Every condition that cannot work, each naming the questions affected (F-CND-06). Publishing waits until this is empty. */
+const WORDS = { question: 'Question', section: 'Section', page: 'Page', stage: 'Stage' } as const;
+
+function nameOf(item: Item): string {
+  if (item.kind === 'question') return `${WORDS.question} '${item.label}'`;
+  if (item.kind === 'info') return `Information text '${item.text.slice(0, 40)}'`;
+  return `${WORDS[item.level ?? 'section']} '${item.title ?? 'without a title'}'`;
+}
+
+/** Every condition that cannot work, each naming the questions, Sections, Pages or Stages affected (F-CND-06, F-CND-09). Publishing waits until this is empty. */
 export function findProblems(form: Form): Problem[] {
   const problems: Problem[] = [];
-  const order = orderedQuestionIds(form);
-  for (const id of order) {
-    const q = getQuestion(form, id);
-    const c = q?.condition;
-    if (!q || !c) continue;
-    const me = `Question '${q.label}'`;
+  // The reading order of every item. A part is before its own questions, so a source inside the part is not earlier than the part.
+  const place = new Map(orderedItemIds(form).map((id, i) => [id, i]));
+  for (const id of orderedItemIds(form)) {
+    const item = form.items[id];
+    const c = item?.condition;
+    if (!item || !c) continue;
+    const me = nameOf(item);
     const add = (rule: string, message: string): void => void problems.push({ path: id, rule, message });
     const source = getQuestion(form, c.questionId);
+    const at = place.get(id) ?? 0;
+    const sourceAt = place.get(c.questionId);
     if (c.questionId === id) {
       add('condition-self', `${me} depends on itself.`);
-    } else if (!source || !order.includes(c.questionId)) {
+    } else if (!source || sourceAt === undefined) {
       add('condition-deleted', `${me} depends on a question that was deleted.`);
-    } else if (order.indexOf(c.questionId) > order.indexOf(id)) {
+    } else if (sourceAt > at) {
       add('condition-later', `${me} depends on '${source.label}' which is now below it.`);
     } else if (!allowedOps(source.type).includes(c.op)) {
       add('condition-op', `${me} uses a rule that '${source.label}' cannot give.`);

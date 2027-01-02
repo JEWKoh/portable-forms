@@ -44,7 +44,7 @@ describe('form check', () => {
   });
 
   it('a newer format is E_FORMAT_TOO_NEW and is not parsed further', () => {
-    const result = parseForm({ ...emptyForm(), formatVersion: 4 });
+    const result = parseForm({ ...emptyForm(), formatVersion: 5 });
     expect(!result.ok && result.code).toBe('E_FORMAT_TOO_NEW');
   });
 

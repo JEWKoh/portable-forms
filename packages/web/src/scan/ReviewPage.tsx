@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { acceptField, acceptTable, addField, changeField, holdsOptions, INPUT_TYPES, mergeWithNext, newId, openChecks, problemOf, removeField, removeTable, reviewToForm, splitField, type Form, type InputType, type Review, type Reviewed, type ReviewPatch } from '@portable-forms/core';
+import { acceptField, acceptTable, addField, changeField, declarationIn, holdsOptions, INPUT_TYPES, mergeWithNext, newId, openChecks, problemOf, removeField, removeTable, reviewToForm, splitField, type Form, type InputType, type Review, type Reviewed, type ReviewPatch } from '@portable-forms/core';
 import { Confirm } from '../components';
 import { kindName } from '../editor/kinds';
 import { Mistake } from '../editor/Mistake';
@@ -120,6 +120,8 @@ export function ReviewPage(props: { review: Review; pictures: readonly Blob[]; o
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
+  // The words that look like a declaration are named, and nothing is changed by it (F-DCL-01, D-98).
+  const declaration = declarationIn(props.review);
   const title = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownFirst = useRef(current);
@@ -303,6 +305,9 @@ export function ReviewPage(props: { review: Review; pictures: readonly Blob[]; o
                 ))}
               </ul>
             </details>
+          ) : null}
+          {declaration !== undefined ? (
+            <p className="note">{`These words look like a declaration: "${declaration}". Use a declaration Page for them once the form is open.`}</p>
           ) : null}
           <p className="note">
             <strong>Which question can go?</strong> A question that nobody needs is better removed than copied.

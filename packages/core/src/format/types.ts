@@ -1,6 +1,6 @@
 import type { Purpose } from '../inputs/purpose.js';
 
-/** Form format version 3 (D-03, D-22, D-45, openapi.yaml schema Form). */
+/** Form format version 4 (D-03, D-22, D-45, D-79, openapi.yaml schema Form). */
 
 export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking', 'address'] as const;
 export type InputType = (typeof INPUT_TYPES)[number];
@@ -60,20 +60,53 @@ export interface Question {
   purpose?: Purpose;
   /** Address only. Old files only: read and ignored, never written. The country of the answer decides the shape (D-52). */
   addressKind?: 'sg' | 'any';
+  /** Rating only. Format 4. Answers may be halves such as "3.5". Missing means whole stars (D-83). */
+  halfStars?: boolean;
+}
+
+export const LAYOUTS = ['all', 'scroll', 'wizard'] as const;
+/** `all` is one long page with load all, `scroll` is one long page that loads as you scroll, `wizard` is Pages (D-81). */
+export type Layout = (typeof LAYOUTS)[number];
+
+export function isLayout(value: unknown): value is Layout {
+  return typeof value === 'string' && (LAYOUTS as readonly string[]).includes(value);
+}
+
+export const LEVELS = ['page', 'stage'] as const;
+export type Level = (typeof LEVELS)[number];
+
+export function isLevel(value: unknown): value is Level {
+  return typeof value === 'string' && (LEVELS as readonly string[]).includes(value);
 }
 
 /**
- * An ordered list of ids. The root holds sections and questions. A section is a container in the root with a title and questions only (D-22).
+ * An ordered list of ids. The root holds sections and questions, or Pages, or Stages (D-79).
+ * Without a level a container is a Section: a title and questions only (D-22).
  */
 export interface Container {
   id: string;
   kind: 'container';
-  /** Sections only. The root has none. */
+  /** Format 4. `page` or `stage`. Missing means a Section. The root has none. */
+  level?: Level;
+  /** Sections, Pages and Stages. The root has none. */
   title?: string;
+  /** Pages only. The Page holds a declaration: an information text and the question "I agree" (D-84). */
+  declaration?: boolean;
+  /** Shown when the earlier question has an answer that fits, as for a question. What is hidden is not required, not sent and not stored (F-CND-09). The root has none. */
+  condition?: Condition;
   children: string[];
 }
 
-export type Item = Question | Container;
+/** An information text: words on the page, no answer, no data name (D-84). Format 4. A mark `{{id}}` shows the answer to an earlier question. */
+export interface InfoItem {
+  id: string;
+  kind: 'info';
+  text: string;
+  /** An information text has no condition, so that every item that has one is a question or a container. */
+  condition?: undefined;
+}
+
+export type Item = Question | Container | InfoItem;
 
 /** What was published for one question id: its data name and the values of its options, for good. */
 export interface FrozenName {
@@ -107,6 +140,12 @@ export interface Form {
   closesAt?: string;
   /** Whole number, 1 to 10,000. Live form only (D-32). */
   maxAnswers?: number;
+  /** Format 4. How the form is shown. Missing means `all`, one long page with load all (D-80, D-81). Frozen with the published version. */
+  layout?: Layout;
+  /** Format 4. A Wizard shows a Page to check answers before Send. Missing means true (D-86). Frozen with the published version. */
+  review?: boolean;
+  /** Format 4. The words on the page after a successful send. Missing means "Your answer was sent." (D-84). Frozen with the published version. */
+  closing?: string;
   /** Id of the top container. */
   root: string;
   /** Owned by the store, written by publishing, never inside a version's copy of the form (D-21). */

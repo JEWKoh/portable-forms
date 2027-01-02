@@ -113,12 +113,12 @@ describe('format 1 to 2', () => {
   };
 
   it('T-FMT-002: the current format is 3', () => {
-    expect(FORMAT_VERSION).toBe(3);
+    expect(FORMAT_VERSION).toBe(4);
   });
 
   it('T-FMT-002: the step only changes the number, everything else stays', () => {
     const result = migrateForm(v1);
-    expect(result).toEqual({ ok: true, value: { ...v1, formatVersion: 3 } });
+    expect(result).toEqual({ ok: true, value: { ...v1, formatVersion: 4 } });
   });
 
   it('T-FMT-002: the input is not changed', () => {
@@ -129,21 +129,21 @@ describe('format 1 to 2', () => {
 
   it('T-FMT-002: format 0 goes through all steps', () => {
     const result = migrateForm({ id: 'form-000001', title: 'Old', questions: [{ id: 'q-000001', type: 'text', label: 'Name' }] });
-    expect(result.ok && result.value.formatVersion).toBe(3);
+    expect(result.ok && result.value.formatVersion).toBe(4);
   });
 
   it('T-FMT-002: a form of format 2 only gets the new number', () => {
     const doc = { ...v1, formatVersion: 2, closesAt: '2028-03-01T17:00:00.000Z' };
-    expect(migrateForm(doc)).toEqual({ ok: true, value: { ...doc, formatVersion: 3 } });
+    expect(migrateForm(doc)).toEqual({ ok: true, value: { ...doc, formatVersion: 4 } });
   });
 
-  it('T-FMT-002: a form of format 3 is returned as it is', () => {
+  it('T-FMT-002: a form of format 3 only gets the new number', () => {
     const doc = { ...v1, formatVersion: 3, closesAt: '2028-03-01T17:00:00.000Z' };
-    expect(migrateForm(doc)).toEqual({ ok: true, value: doc });
+    expect(migrateForm(doc)).toEqual({ ok: true, value: { ...doc, formatVersion: 4 } });
   });
 
-  it('T-FMT-002: format 4 is refused with E_FORMAT_TOO_NEW and is not cut', () => {
-    const doc = { ...v1, formatVersion: 4, future: { deep: [1] } };
+  it('T-FMT-002: format 5 is refused with E_FORMAT_TOO_NEW and is not cut', () => {
+    const doc = { ...v1, formatVersion: 5, future: { deep: [1] } };
     const result = migrateForm(doc);
     expect(!result.ok && result.code).toBe('E_FORMAT_TOO_NEW');
     expect(doc.future).toEqual({ deep: [1] });

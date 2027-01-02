@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkForm } from '../format/validate.js';
+import { checkForm, parseForm } from '../format/validate.js';
+import { exportForm } from '../importExport.js';
 import { orderedQuestionIds, getQuestion } from '../format/access.js';
 import type { Form } from '../format/types.js';
 import { MAX_QUESTIONS } from '../format/limits.js';
@@ -106,11 +107,21 @@ describe('T-SCN-013: from the review to a form', () => {
     expect(form.status).toBe('draft');
     const root = form.items[form.root];
     const top = root?.kind === 'container' ? root.children.map((c) => form.items[c]) : [];
-    expect(top.map((i) => (i?.kind === 'container' ? [i.title, i.children.length] : i?.label))).toEqual(['Name', ['Food', 2], ['Money', 1], 'End']);
+    expect(top.map((i) => (i?.kind === 'container' ? [i.title, i.children.length] : i?.kind === 'question' ? i.label : undefined))).toEqual(['Name', ['Food', 2], ['Money', 1], 'End']);
     const q = questionsInOrder(form);
     expect(q[1]).toMatchObject({ required: true, options: [{ label: 'Rice', value: 'rice' }, { label: 'Soup', value: 'soup' }] });
     expect(q[2]).toMatchObject({ stars: 7, help: 'From Poor to Excellent' });
     expect(q[3]).toMatchObject({ unit: 'SGD' });
+  });
+
+  it('T-FMT-008: the form from a scan is format 4, one long page, with Sections and no Page or Stage', () => {
+    const form = made(review([field('Name'), field('Dish', { type: 'radio', options: ['Rice', 'Soup'], section: 'Food' }), field('Service', { type: 'rating', stars: 5, section: 'Food' })]));
+    expect(form.formatVersion).toBe(4);
+    expect(checkForm(form).ok).toBe(true);
+    expect(form.layout).toBeUndefined();
+    expect(Object.values(form.items).some((i) => i.kind === 'container' && i.level !== undefined)).toBe(false);
+    expect(parseForm(JSON.parse(JSON.stringify(form))).ok).toBe(true);
+    expect(exportForm(form)).toContain('"formatVersion": 4');
   });
 
   it('settings of an earlier kind do not stay', () => {

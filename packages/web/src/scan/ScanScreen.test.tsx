@@ -155,6 +155,14 @@ describe('T-SCN-016: the review page', () => {
     expect(text(view)).toContain('Which question can go?');
   });
 
+  it('T-DCL-001: words like "I declare" are named as a declaration, and ordinary words are not (F-DCL-01)', async () => {
+    const { view } = await reviewOf(scan([field('Name')], { unused: [{ page: 1, text: 'I declare that the information above is true', reason: 'Text that asks nothing' }] }));
+    expect(text(view)).toContain('These words look like a declaration: "I declare that the information above is true".');
+    expect(text(view)).toContain('Use a declaration Page for them once the form is open.');
+    const plain = await reviewOf(scan([field('Name')], { unused: [{ page: 1, text: 'Checked by', reason: 'For office use: another person fills this on paper' }] }));
+    expect(text(plain.view)).not.toContain('look like a declaration');
+  });
+
   it('starting again asks first, because the work is lost', async () => {
     const { view } = await reviewOf(scan([field('Name')]));
     await click(getButton(view, 'Start again'));

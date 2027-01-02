@@ -1,4 +1,4 @@
-import { addQuestion, addSection, editQuestion, moveItem, type Form, type InputType, type Result } from '@portable-forms/core';
+import { addQuestion, addSection, editQuestion, moveItem, type Container, type Form, type InputType, type Item, type Result } from '@portable-forms/core';
 import { createBlankForm } from '../forms';
 
 /** Unwraps a core result in a test. A refusal fails the test with its message. */
@@ -78,4 +78,105 @@ export function sectioned(built: Built, sections: { title?: string; labels: stri
 export function middle(): { form: Form; ids: Record<string, string> } {
   const built = buildForm('Event feedback', ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label })));
   return { form: sectioned(built, [{ title: 'Extras', labels: ['B', 'C'], after: 'A' }]), ids: built.ids };
+}
+
+export interface WizardQuestion {
+  label: string;
+  type?: InputType;
+  required?: boolean;
+  /** Labels of the options of a choice question. */
+  options?: string[];
+}
+
+export interface WizardPageSpec {
+  title: string;
+  /** Pages that follow one another with the same Stage title are in one Stage. */
+  stage?: string;
+  /** The Page shows only when the earlier choice question has this option chosen. */
+  when?: { label: string; option: string };
+  /** Information texts, put at the start of the Page. Their ids are in `ids` as "info:" and the words. */
+  info?: string[];
+  /** The Page is a declaration Page (D-84). */
+  declaration?: boolean;
+  questions: WizardQuestion[];
+}
+
+const snake = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
+/**
+ * A Wizard of format 4 written by hand, because the editor commands for Pages come later. `ids` maps each question label to its id and
+ * each Page title to the id of the Page, written "page:Title". A Stage is written "stage:Title".
+ */
+export function wizardOf(title: string, pages: WizardPageSpec[]): Built {
+  const base = createBlankForm(title, counter('wiz'));
+  const items: Form['items'] = {};
+  const ids: Record<string, string> = {};
+  const top: string[] = [];
+  let stage: { title: string; id: string; children: string[] } | undefined;
+  let q = 0;
+  for (const [pageIndex, spec] of pages.entries()) {
+    const children: string[] = [];
+    for (const words of spec.info ?? []) {
+      const id = `info-wiz-${String(Object.keys(items).length + 1).padStart(6, '0')}`;
+      items[id] = { id, kind: 'info', text: words } as unknown as Item;
+      ids[`info:${words}`] = id;
+      children.push(id);
+    }
+    for (const question of spec.questions) {
+      const id = `q-wiz-${String(++q).padStart(6, '0')}`;
+      const type = question.type ?? 'shortText';
+      items[id] = {
+        id,
+        kind: 'question',
+        type,
+        label: question.label,
+        required: question.required === true,
+        dataName: snake(question.label),
+        ...(question.options ? { options: question.options.map((label, i) => ({ id: `opt-${q}-${String(i + 1).padStart(4, '0')}`, label, value: snake(label) })) } : {}),
+      };
+      ids[question.label] = id;
+      children.push(id);
+    }
+    const pageId = `page-wiz-${String(pageIndex + 1).padStart(6, '0')}`;
+    let condition: Container['condition'];
+    if (spec.when) {
+      const source = items[ids[spec.when.label] ?? ''];
+      const option = source?.kind === 'question' ? source.options?.find((o) => o.label === spec.when?.option) : undefined;
+      if (!source || !option) throw new Error('unknown condition in the spec');
+      condition = { questionId: source.id, op: 'oneOf', values: [option.id] };
+    }
+    items[pageId] = { id: pageId, kind: 'container', level: 'page', title: spec.title, children, ...(condition ? { condition } : {}), ...(spec.declaration ? { declaration: true } : {}) };
+    ids[`page:${spec.title}`] = pageId;
+    if (spec.stage === undefined) {
+      stage = undefined;
+      top.push(pageId);
+    } else if (stage?.title === spec.stage) {
+      stage.children.push(pageId);
+    } else {
+      stage = { title: spec.stage, id: `stage-wiz-${String(top.length + 1).padStart(6, '0')}`, children: [pageId] };
+      items[stage.id] = { id: stage.id, kind: 'container', level: 'stage', title: stage.title, children: stage.children };
+      ids[`stage:${spec.stage}`] = stage.id;
+      top.push(stage.id);
+    }
+  }
+  items[base.root] = { id: base.root, kind: 'container', children: top };
+  return { form: { ...base, layout: 'wizard', items }, ids };
+}
+
+/** A form of one long page with information texts added. Each goes right before the question named in `before`, or at the end. */
+export function withInfoTexts(built: Built, texts: { text: string; before?: string }[]): Form {
+  const form = built.form;
+  const root = form.items[form.root] as Container;
+  const children = [...root.children];
+  const items: Form['items'] = { ...form.items };
+  for (const [index, spec] of texts.entries()) {
+    const id = `info-lng-${String(index + 1).padStart(6, '0')}`;
+    items[id] = { id, kind: 'info', text: spec.text } as unknown as Item;
+    built.ids[`info:${spec.text}`] = id;
+    const at = spec.before === undefined ? -1 : children.indexOf(built.ids[spec.before] ?? '');
+    if (at === -1) children.push(id);
+    else children.splice(at, 0, id);
+  }
+  items[form.root] = { ...root, children };
+  return { ...form, items };
 }

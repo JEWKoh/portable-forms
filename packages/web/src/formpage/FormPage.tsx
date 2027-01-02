@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { getContainer, getQuestion, jsonSchemaFor, orderedQuestionIds, type Answers, type Form, type Version } from '@portable-forms/core';
 import { check } from './check';
 import { Field } from './Field';
+import { Info } from './Info';
+import { MistakeLine } from './MistakeLine';
+import { ReviewPage } from './ReviewPage';
+import { StageList } from './Stages';
+import { useWizard, type Progress } from './useWizard';
 import { AnswerStore, questionOf } from './store';
 import { idsToNames, namesToIds } from './values';
 
@@ -28,6 +33,12 @@ export interface FormPageProps {
   onValuesChange?: (values: Answers) => void;
   /** Called on each draw of a field. The render counter test uses it. */
   onFieldRender?: ((id: string) => void) | undefined;
+  /** A Wizard only. The open Page and the completed Stages at the start. Read once (D-85). */
+  initialProgress?: Progress | undefined;
+  /** A Wizard only. Called when the person moves to another Page, with the Page and the completed Stages. It holds no answers. */
+  onProgressChange?: ((progress: Progress) => void) | undefined;
+  /** A Wizard only. The words on the first Page that say where the answers are kept. */
+  keepNote?: string | undefined;
 }
 
 /** Goes to a field that needs attention, with its question and its message on the screen. */
@@ -37,19 +48,20 @@ const focusFirst = (id: string): void => {
   field?.scrollIntoView?.({ block: 'center' });
 };
 
-/** The shown questions in reading order, each section with its title above the questions that are shown. A section with none shows nothing. */
-function Body(props: { form: Form; shown: readonly string[]; store: AnswerStore; onRender: ((id: string) => void) | undefined; level: 'h2' | 'h3' }): ReactNode {
+/** The shown questions of the container in reading order, each section with its title above the questions that are shown. A section with none shows nothing. */
+function Body(props: { form: Form; containerId: string; shown: readonly string[]; store: AnswerStore; onRender: ((id: string) => void) | undefined; level: 'h2' | 'h3' | 'h4' }): ReactNode {
   const { form, store } = props;
   const shown = new Set(props.shown);
   const Heading = props.level;
   const field = (id: string): ReactNode => {
     const question = getQuestion(form, id);
-    return question ? <Field key={id} question={question} store={store} onRender={props.onRender} /> : null;
+    if (question) return <Field key={id} question={question} store={store} onRender={props.onRender} />;
+    return form.items[id]?.kind === 'info' ? <Info key={id} id={id} store={store} /> : null;
   };
   return (
     <>
-      {(getContainer(form, form.root)?.children ?? []).map((id) => {
-        if (getQuestion(form, id)) return shown.has(id) ? field(id) : null;
+      {(getContainer(form, props.containerId)?.children ?? []).map((id) => {
+        if (getQuestion(form, id) || form.items[id]?.kind === 'info') return shown.has(id) ? field(id) : null;
         const section = getContainer(form, id);
         const inside = (section?.children ?? []).filter((c) => shown.has(c));
         if (!section || inside.length === 0) return null;
@@ -78,6 +90,7 @@ export function FormPage(props: FormPageProps): ReactNode {
   const shown = useSyncExternalStore(store.subscribeShown, store.getShown);
   // The page draws again when a mistake appears or goes, so the spoken number follows.
   useSyncExternalStore(store.subscribeErrors, store.getErrorCount);
+  const wizard = useWizard(form, shown, { initial: props.initialProgress, onChange: props.onProgressChange, readOnly });
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [attempted, setAttempted] = useState(false);
@@ -115,17 +128,69 @@ export function FormPage(props: FormPageProps): ReactNode {
     if (id !== undefined) focusFirst(id);
   }, [focusRound, store, form]);
 
+  const markAttempted = (value: boolean): void => {
+    attemptedRef.current = value;
+    setAttempted(value);
+  };
+
+  /** Goes to the first mistake. A Wizard opens the Page of it first, and the focus then goes to the field (F-MSG-01). */
+  const goToFirst = (): void => {
+    const failing = new Set(store.errorList().map(([key]) => questionOf(key)));
+    const id = orderedQuestionIds(form).find((q) => failing.has(q));
+    const there = id === undefined ? undefined : wizard.pages.find((p) => p.questionIds.includes(id));
+    // From the Page to check answers the person goes to the Page with the mistake, and Next then comes back (D-76).
+    if (wizard.active && there && there.id !== wizard.current?.id) wizard.move(there.id, { focus: false, returning: wizard.current?.review === true });
+    setFocusRound((n) => n + 1);
+  };
+
+  /** Next checks the open Page only, and shows its mistakes (F-WIZ-01). It goes on when there is none. */
+  const goNext = (): void => {
+    const { current, next } = wizard;
+    if (!current || !next) return;
+    markAttempted(true);
+    const checked = check(store, version);
+    const here = new Set(current.questionIds);
+    const errors = new Map([...checked.errors].filter(([key]) => here.has(questionOf(key))));
+    store.setErrors(errors);
+    setGeneral([]);
+    setNotice(undefined);
+    if (errors.size > 0) {
+      setFocusRound((n) => n + 1);
+      return;
+    }
+    markAttempted(false);
+    // After a Change the person goes back to the Page to check answers, and skips the Pages between (D-76).
+    const target = wizard.returning && wizard.review ? wizard.review : next;
+    const completed = wizard.completes(target);
+    wizard.move(target.id, completed === undefined ? {} : { completed });
+  };
+
+  /** Back checks nothing and keeps every answer (F-WIZ-01). The mistakes of the Page it leaves are not shown again until Next. */
+  const goBack = (): void => {
+    const { previous } = wizard;
+    if (!previous) return;
+    markAttempted(false);
+    store.setErrors(new Map());
+    setGeneral([]);
+    setNotice(undefined);
+    wizard.move(previous.id);
+  };
+
   const send = (event: FormEvent): void => {
     event.preventDefault();
-    if (readOnly || busy.current) return;
-    attemptedRef.current = true;
-    setAttempted(true);
+    if (busy.current) return;
+    if (wizard.active && wizard.next) {
+      goNext();
+      return;
+    }
+    if (readOnly) return;
+    markAttempted(true);
     const checked = check(store, version);
     store.setErrors(checked.errors);
     setGeneral(checked.general);
     if (checked.errors.size > 0 || checked.general.length > 0) {
       setNotice(undefined);
-      setFocusRound((n) => n + 1);
+      goToFirst();
       return;
     }
     busy.current = true;
@@ -144,10 +209,24 @@ export function FormPage(props: FormPageProps): ReactNode {
   // A question with mistakes in several parts is one answer to check.
   const mistakes = new Set(store.errorList().map(([key]) => questionOf(key)));
   const total = mistakes.size + general.length;
+  const wizardMode = wizard.active;
+  const Heading = Title === 'h1' ? 'h2' : 'h3';
+  const declaration = wizardMode && wizard.current !== undefined && getContainer(form, wizard.current.id)?.declaration === true;
+  const body = <Body form={form} containerId={wizardMode && wizard.current ? wizard.current.id : form.root} shown={shown} store={store} onRender={onFieldRender} level={wizardMode ? (Title === 'h1' ? 'h3' : 'h4') : Title === 'h1' ? 'h2' : 'h3'} />;
   return (
-    <form className="page fill" onSubmit={send} noValidate>
+    <form className={`page fill${wizardMode ? ' wizard' : ''}${attempted ? ' attempted' : ''}`} onSubmit={send} noValidate>
       <Title>{form.title}</Title>
-      {form.description ? <p className="lead">{form.description}</p> : null}
+      {form.description && (!wizardMode || wizard.index === 0) ? <p className="lead">{form.description}</p> : null}
+      {wizardMode ? <StageList stages={wizard.stages} currentId={wizard.current?.stageId} done={wizard.done} onOpen={wizard.openStage} /> : null}
+      {wizardMode ? (
+        <>
+          <p className="wizard-step">{wizard.step}</p>
+          <Heading className="page-title" tabIndex={-1} ref={wizard.titleRef}>
+            {wizard.current?.title}
+          </Heading>
+          {wizard.index === 0 && props.keepNote ? <p className="note keep-note">{props.keepNote}</p> : null}
+        </>
+      ) : null}
       {/* Each mistake stands under its own field. A screen reader hears how many there are, because it cannot see them all at once. */}
       {attempted && total > 0 ? (
         <p className="sr-only" role="alert">
@@ -162,20 +241,41 @@ export function FormPage(props: FormPageProps): ReactNode {
         </div>
       ) : null}
       {orderedQuestionIds(form).length === 0 ? <p>This form has no questions.</p> : null}
-      <Body form={form} shown={shown} store={store} onRender={onFieldRender} level={Title === 'h1' ? 'h2' : 'h3'} />
+      {wizardMode && wizard.current?.review ? (
+        <ReviewPage pages={wizard.pages} store={store} level={Title === 'h1' ? 'h3' : 'h4'} onChange={(id) => wizard.move(id, { returning: true })} />
+      ) : declaration ? (
+        <div className="declaration">{body}</div>
+      ) : (
+        body
+      )}
       {notice ? (
         <p className="problem" role="alert">
           {notice}
         </p>
       ) : null}
-      {readOnly ? (
+      <MistakeLine count={attempted ? total : 0} onFirst={goToFirst} />
+      {readOnly && !wizardMode ? (
         <p className="muted">{props.note ?? 'This is a preview. Nothing is sent.'}</p>
       ) : (
-        <div className="actions">
-          <button type="submit" className="primary" disabled={sending}>
-            {sending ? 'Sending...' : 'Send'}
-          </button>
-        </div>
+        <>
+          {readOnly && !wizard.next ? <p className="muted">{props.note ?? 'This is a preview. Nothing is sent.'}</p> : null}
+          <div className="actions">
+            {wizardMode && wizard.previous ? (
+              <button type="button" onClick={goBack}>
+                Back
+              </button>
+            ) : null}
+            {wizardMode && wizard.next ? (
+              <button type="submit" className="primary">
+                Next
+              </button>
+            ) : readOnly ? null : (
+              <button type="submit" className="primary" disabled={sending}>
+                {sending ? 'Sending...' : 'Send'}
+              </button>
+            )}
+          </div>
+        </>
       )}
     </form>
   );

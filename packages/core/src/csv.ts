@@ -1,7 +1,8 @@
 import type { Answers } from './conditions.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import type { Form, Question } from './format/types.js';
-import { handlerFor, type AnswerValue } from './inputs/index.js';
+import { answerText } from './infoText.js';
+import type { AnswerValue } from './inputs/index.js';
 
 /** One stored answer with the form copy of the version it was made for. */
 export interface CsvEntry {
@@ -28,11 +29,8 @@ function field(cell: string): string {
 
 function textOf(q: Question | undefined, value: AnswerValue | undefined): string {
   if (value === undefined) return '';
-  if (typeof value === 'object' && !Array.isArray(value)) return q ? handlerFor(q.type).render(value, q) : Object.values(value).join('; ');
-  if (!q) return Array.isArray(value) ? value.join('; ') : value;
-  const handler = handlerFor(q.type);
-  const one = (v: string): string => handler.render(handler.isList ? [v] : v, q);
-  return Array.isArray(value) ? value.map(one).join('; ') : one(value);
+  if (!q) return Array.isArray(value) ? value.join('; ') : typeof value === 'string' ? value : Object.values(value).join('; ');
+  return answerText(q, value);
 }
 
 /** The column of one part of an address. A data name has no dot, so this name is never a data name (D-52). */

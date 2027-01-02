@@ -31,15 +31,15 @@ function must<T>(r: { ok: true; value: T } | { ok: false; code: string; problems
 const q1 = (f: Form): Question => f.items['q-000001'] as Question;
 const num = (extra: Partial<Question> = {}): Question => question('q-000001', { type: 'number', dataName: 'amount', ...extra });
 
-describe('T-FMT-003: format 3', () => {
-  it('the current format is 3 and a form of format 2 is valid as it is', () => {
-    expect(FORMAT_VERSION).toBe(3);
+describe('T-FMT-003: formats 3 and 4', () => {
+  it('the current format is 4 and a form of format 2 is valid as it is', () => {
+    expect(FORMAT_VERSION).toBe(4);
     const doc = { ...emptyForm(), formatVersion: 2 };
-    expect(migrateForm(doc)).toEqual({ ok: true, value: { ...doc, formatVersion: 3 } });
+    expect(migrateForm(doc)).toEqual({ ok: true, value: { ...doc, formatVersion: 4 } });
   });
 
-  it('format 4 is refused as too new', () => {
-    const r = migrateForm({ ...emptyForm(), formatVersion: 4 });
+  it('format 5 is refused as too new', () => {
+    const r = migrateForm({ ...emptyForm(), formatVersion: 5 });
     expect(!r.ok && r.code).toBe('E_FORMAT_TOO_NEW');
   });
 });
@@ -367,7 +367,7 @@ describe('T-IMP-008: the JSON file keeps the simple inputs', () => {
   it('exports and imports every input and its settings', () => {
     const text = exportForm(sample());
     const doc = JSON.parse(text) as { formatVersion: number; items: Record<string, Record<string, unknown>> };
-    expect(doc.formatVersion).toBe(3);
+    expect(doc.formatVersion).toBe(4);
     expect(doc.items['q-000003']).toMatchObject({ unit: 'SGD', min: '0', max: '1000', decimals: 2 });
     expect(doc.items['q-000006']).toMatchObject({ stars: 7 });
     const back = parseImport(text, { ids: counter('import') });

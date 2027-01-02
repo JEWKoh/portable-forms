@@ -5,7 +5,7 @@ import { addQuestion, createMemoryStore, deleteQuestion, newId, type Form, type 
 import { createDeviceBackend } from './device';
 import { openIdbStore } from './idb';
 import { BackendError, type FormsBackend } from './types';
-import { buildForm, must, survey } from '../testing/fixtures';
+import { buildForm, must, survey, wizardOf } from '../testing/fixtures';
 
 async function failure(promise: Promise<unknown>): Promise<BackendError> {
   try {
@@ -380,11 +380,11 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     expect((await store.get('forms', form.id))?.doc).toMatchObject({ formatVersion: 99 });
   });
 
-  it('T-STO-004: a form of format 0 is read as format 3', async () => {
+  it('T-STO-004: a form of format 0 is read as format 4', async () => {
     // Format 0 was a flat list of questions and had no formatVersion.
     await store.create('forms', { id: 'form-000001', doc: { id: 'form-000001', title: 'Old form', questions: [{ id: 'question-0001', type: 'text', label: 'Main dish' }] } });
     const read = await backend.getForm('form-000001');
-    expect(read.formatVersion).toBe(3);
+    expect(read.formatVersion).toBe(4);
     expect(read.items['question-0001']).toMatchObject({ kind: 'question', type: 'shortText', label: 'Main dish' });
   });
 
@@ -467,7 +467,7 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 1, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
     const read = await backend.getForm(form.id);
-    expect(read.formatVersion).toBe(3);
+    expect(read.formatVersion).toBe(4);
     expect(await backend.listHistory(form.id)).toEqual({ items: [], nextCursor: null });
     await backend.saveForm({ ...read, title: 'Renamed' }, read.revision);
     expect(await kinds(form.id)).toEqual(['edit', 'edit']);
@@ -724,6 +724,123 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
     await backend.createForm({ ...form, maxAnswers: 1 });
     expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: {} }))).code).toBe('E_FORM_NOT_PUBLISHED');
+  });
+
+  /** A Wizard of format 4: two Pages, the second with a Section. With `extraPages` more empty Pages, with `extraStages` more Stages. */
+  const wizard = (options: { stages?: boolean; extraPages?: number; extraStages?: number } = {}): Form => {
+    const { form, ids } = buildForm('Long form', [{ label: 'First' }, { label: 'Second' }, { label: 'Third' }], 'wiz');
+    const [a, b, c] = [ids['First'] ?? '', ids['Second'] ?? '', ids['Third'] ?? ''];
+    const items: Form['items'] = { ...form.items };
+    delete items[form.root];
+    items['sect-wiz-0001'] = { id: 'sect-wiz-0001', kind: 'container', title: 'Extras', children: [c] };
+    items['page-wiz-0001'] = { id: 'page-wiz-0001', kind: 'container', level: 'page', title: 'Your details', children: [a, b] };
+    items['page-wiz-0002'] = { id: 'page-wiz-0002', kind: 'container', level: 'page', title: 'More', children: ['sect-wiz-0001'] };
+    const pages = ['page-wiz-0001', 'page-wiz-0002'];
+    for (let i = 0; i < (options.extraPages ?? 0); i++) {
+      items[`page-extra-${i}00`] = { id: `page-extra-${i}00`, kind: 'container', level: 'page', title: `Extra ${i}`, children: [] };
+      pages.push(`page-extra-${i}00`);
+    }
+    let top = pages;
+    if (options.stages || options.extraStages) {
+      top = [];
+      for (let i = 0; i < (options.extraStages ?? 0) + 2; i++) {
+        items[`stage-wiz-000${i}`] = { id: `stage-wiz-000${i}`, kind: 'container', level: 'stage', title: `Part ${i}`, children: i === 0 ? pages : [] };
+        top.push(`stage-wiz-000${i}`);
+      }
+    }
+    items[form.root] = { id: form.root, kind: 'container', children: top };
+    return { ...form, formatVersion: 4, layout: 'wizard', items };
+  };
+
+  it('T-FMT-004: a Wizard with Stages is stored, read back, published, and its version keeps the layout and the levels', async () => {
+    const form = wizard({ stages: true });
+    const made = await backend.createForm(form);
+    expect(await backend.getForm(form.id)).toMatchObject({ formatVersion: 4, layout: 'wizard' });
+    await backend.publishForm(form.id, made.revision);
+    const version = await backend.getVersion(form.id, 1);
+    expect(version.form.layout).toBe('wizard');
+    expect(version.form.items['page-wiz-0001']).toMatchObject({ level: 'page' });
+    expect(version.form.items['stage-wiz-0000']).toMatchObject({ level: 'stage' });
+  });
+
+  it('T-FMT-004: the answers of a Wizard are flat, and a name of a Page is refused', async () => {
+    const form = wizard();
+    const made = await backend.createForm(form);
+    await backend.publishForm(form.id, made.revision);
+    const values = { first: 'a', second: 'b', third: 'c' };
+    expect((await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values })).values).toEqual(values);
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { ...values, 'page-wiz-0001': 'x' } }))).code).toBe('E_VALIDATION');
+    expect((await backend.listAnswers(form.id)).items).toHaveLength(1);
+  });
+
+  it('T-FMT-006: 21 Pages and 11 Stages are E_LIMIT and nothing is stored, 20 Pages and 10 Stages are stored', async () => {
+    const tooManyPages = wizard({ extraPages: 19 });
+    expect((await failure(backend.createForm(tooManyPages))).code).toBe('E_LIMIT');
+    expect(await store.get('forms', tooManyPages.id)).toBeUndefined();
+    const tooManyStages = wizard({ extraStages: 9 });
+    expect((await failure(backend.createForm(tooManyStages))).code).toBe('E_LIMIT');
+    expect(await store.get('forms', tooManyStages.id)).toBeUndefined();
+    const fine = wizard({ extraPages: 18, extraStages: 8 });
+    expect((await backend.createForm(fine)).id).toBe(fine.id);
+  });
+
+  it('T-FMT-004: a layout outside the three values and a Page inside a Page are E_VALIDATION', async () => {
+    const good = wizard();
+    expect((await failure(backend.createForm({ ...good, layout: 'book' as unknown as 'all' }))).code).toBe('E_VALIDATION');
+    const page = good.items['page-wiz-0001'];
+    if (page?.kind !== 'container') throw new Error('page expected');
+    const nested = { ...good, items: { ...good.items, 'page-wiz-0001': { ...page, children: ['page-wiz-0002'] } } };
+    expect((await failure(backend.createForm(nested))).code).toBe('E_VALIDATION');
+  });
+
+  it('T-FMT-004: a form of format 5 is refused and left as it is', async () => {
+    const form = wizard();
+    await store.create('forms', { id: form.id, doc: { ...form, formatVersion: 5, revision: 1 } });
+    expect((await failure(backend.getForm(form.id))).code).toBe('E_FORMAT_TOO_NEW');
+    expect((await store.get('forms', form.id))?.doc).toMatchObject({ formatVersion: 5 });
+  });
+
+  it.each([1, 2, 3])('T-FMT-004: a form of format %i stored on this device before format 4 opens, publishes and takes answers', async (format) => {
+    const { form } = buildForm('Lunch order', [{ label: 'Main dish' }]);
+    await store.create('forms', { id: form.id, doc: { ...form, formatVersion: format, revision: 1, createdAt: '2029-01-01T00:00:00.000Z', updatedAt: '2029-01-01T00:00:00.000Z' } });
+    const read = await backend.getForm(form.id);
+    expect(read.formatVersion).toBe(4);
+    expect(read).not.toHaveProperty('layout');
+    await backend.publishForm(form.id, read.revision);
+    expect((await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Rice' } })).values).toEqual({ main_dish: 'Rice' });
+    expect((await backend.getVersion(form.id, 1)).form).not.toHaveProperty('layout');
+  });
+
+  it('T-DCL-001: a form with an information text, a declaration Page, a closing text and the review switch works on this device, and the wording is frozen', async () => {
+    const { form } = wizardOf('Visit', [
+      { title: 'Details', questions: [{ label: 'Your name' }] },
+      { title: 'Declaration', declaration: true, info: ['I declare that this is true.'], questions: [{ label: 'I agree', type: 'agree', required: true }] },
+    ]);
+    const made = await backend.createForm({ ...form, closing: 'We will write to you.', review: false });
+    expect(made).toMatchObject({ closing: 'We will write to you.', review: false });
+    const live = await backend.publishForm(form.id, made.revision);
+    expect((await backend.getVersion(form.id, 1)).form).toMatchObject({ closing: 'We will write to you.', review: false });
+    const info = Object.values(live.items).find((item) => item.kind === ('info' as string));
+    expect(info).toMatchObject({ text: 'I declare that this is true.' });
+    await backend.saveForm({ ...live, closing: 'Changed.' }, live.revision);
+    expect((await backend.getPublicForm(form.id)).form.closing).toBe('We will write to you.');
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { your_name: 'Sam' } }))).code).toBe('E_VALIDATION');
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { your_name: 'Sam', i_agree: 'true', [(info as { id: string }).id]: 'x' } }))).code).toBe('E_VALIDATION');
+    expect((await backend.sendAnswer(form.id, { id: 'answer-00003', version: 1, values: { your_name: 'Sam', i_agree: 'true' } })).values).toEqual({ your_name: 'Sam', i_agree: 'true' });
+  });
+
+  it('T-HIS-008: history keeps the layout, and a restore of an old snapshot gives format 4', async () => {
+    const form = wizard();
+    const made = await backend.createForm(form);
+    minutes(1);
+    const flat = buildForm('Long form', [{ label: 'First' }], 'wiz').form;
+    const saved = await backend.saveForm({ ...flat, id: form.id, revision: made.revision }, made.revision);
+    const entries = (await backend.listHistory(form.id)).items;
+    const first = entries[entries.length - 1];
+    if (!first) throw new Error('an entry was expected');
+    expect((await backend.getHistoryEntry(form.id, first.id)).form.layout).toBe('wizard');
+    const restored = await backend.restoreHistoryEntry(form.id, first.id, saved.revision);
+    expect(restored).toMatchObject({ formatVersion: 4, layout: 'wizard' });
   });
 }
 

@@ -107,11 +107,11 @@ describe('the simple inputs on the server', () => {
     expect(r.status).toBe(422);
   });
 
-  it('T-FMT-003: the server answers with format 3, and a form of format 2 is read as format 3', async () => {
+  it('T-FMT-003: the server answers with format 4, and a form of format 2 is read as format 4', async () => {
     const t = await makeApp();
     await t.store.create('forms', { id: FORM, doc: { ...formBody(FORM, [question('q-aaaa-0001')]), formatVersion: 2, revision: 1 } });
     const r = await call(t.app, 'GET', `/api/forms/${FORM}`);
-    expect(r.as<Form>().formatVersion).toBe(3);
+    expect(r.as<Form>().formatVersion).toBe(4);
   });
 });
 

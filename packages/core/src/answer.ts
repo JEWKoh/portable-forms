@@ -4,7 +4,7 @@ import { visibleItems, type Answers } from './conditions.js';
 import { failWith, ok, type Problem, type Result } from './errors.js';
 import { getQuestion, orderedQuestionIds } from './format/access.js';
 import { TEXT_CAPS } from './format/limits.js';
-import type { Form, Question, Version } from './format/types.js';
+import type { Condition, Container, Form, Item, Question, Version } from './format/types.js';
 import { handlerFor, lengthMessage, lengthProblem, type AnswerValue, type JsonSchema } from './inputs/index.js';
 
 const DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema';
@@ -15,24 +15,35 @@ function present(name: string): JsonSchema {
 }
 
 /** The schema of "this condition holds", for the source question. */
-function conditionSchema(q: Question, source: Question): JsonSchema {
+function conditionSchema(c: Condition, source: Question): JsonSchema {
   const name = source.dataName;
-  const c = q.condition;
-  if (c?.op === 'given') return present(name);
-  const match = handlerFor(source.type).oneOfSchema(source, c?.values);
+  if (c.op === 'given') return present(name);
+  const match = handlerFor(source.type).oneOfSchema(source, c.values);
   const oneOf: JsonSchema = { type: 'object', required: [name], properties: { [name]: match ?? {} } };
-  return c?.op === 'noneOf' ? { allOf: [present(name), { not: oneOf }] } : oneOf;
+  return c.op === 'noneOf' ? { allOf: [present(name), { not: oneOf }] } : oneOf;
 }
 
-/** The fragments that must all hold for q to be shown: its own condition and those of the chain above it. false = never shown. */
-function visibility(form: Form, q: Question, seen = new Set<string>()): JsonSchema[] | false {
-  const c = q.condition;
-  if (!c) return [];
-  const source = getQuestion(form, c.questionId);
-  if (!source || seen.has(q.id)) return false;
-  seen.add(q.id);
-  const above = visibility(form, source, seen);
-  return above === false ? false : [conditionSchema(q, source), ...above];
+/**
+ * The fragments that must all hold for an item to be shown: its own condition, those of the Sections, Pages and Stages around it,
+ * and those of the chain above each source. false = never shown. `path` holds the items being read, so a loop ends (F-CND-09).
+ */
+function visibility(form: Form, item: Item, parents: Map<string, Container>, path = new Set<string>()): JsonSchema[] | false {
+  if (path.has(item.id)) return false;
+  path.add(item.id);
+  const out: JsonSchema[] = [];
+  for (let at: Item | undefined = item; at; at = parents.get(at.id)) {
+    const c = at.condition;
+    if (!c) continue;
+    const source = getQuestion(form, c.questionId);
+    const above = source ? visibility(form, source, parents, path) : false;
+    if (!source || above === false) {
+      path.delete(item.id);
+      return false;
+    }
+    out.push(conditionSchema(c, source), ...above);
+  }
+  path.delete(item.id);
+  return out;
 }
 
 /**
@@ -44,11 +55,13 @@ export function jsonSchemaFor(source: Form | { form: Form }): JsonSchema {
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];
   const allOf: JsonSchema[] = [];
+  const parents = new Map<string, Container>();
+  for (const item of Object.values(form.items)) if (item.kind === 'container') for (const child of item.children) parents.set(child, item);
   for (const id of orderedQuestionIds(form)) {
     const q = getQuestion(form, id);
     if (!q) continue;
     properties[q.dataName] = handlerFor(q.type).schema(q);
-    const shown = visibility(form, q);
+    const shown = visibility(form, q, parents);
     if (shown === false) allOf.push({ not: present(q.dataName) });
     else if (shown.length === 0) {
       if (q.required) required.push(q.dataName);

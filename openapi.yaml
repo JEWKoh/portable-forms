@@ -541,6 +541,21 @@ components:
           type: string
           maxLength: 22
           description: Format 3. As earliest. The last day, time or moment that an answer may have.
+        halfStars:
+          type: boolean
+          description: Format 4. Only on rating. true lets an answer be a half such as 3.5. Missing or false means whole stars. Turning it off changes only versions published later.
+      additionalProperties: false
+    InfoItem:
+      type: object
+      required: [id, kind, text]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        kind: { type: string, const: info }
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Format 4. Words on the page with no answer and no data name. It may stand in the top container of a form that is not a Wizard, in a Page and in a Section, and not in a Stage. A form has at most 50 information texts (E_LIMIT). A mark of two braces, the id of an earlier question and two braces shows the answer to that question as plain text, or nothing when there is none. A response never holds a key for an information text.
       additionalProperties: false
     Container:
       type: object
@@ -552,7 +567,14 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Format 2. Present on a section, absent on the top container. A section is a child of the top container and holds questions only, at most 50 sections in a form.
+          description: Format 2. Present on a section, a Page or a Stage, absent on the top container. A section is a child of the top container (or of a Page) and holds questions only, at most 50 sections in a form.
+        declaration:
+          type: boolean
+          description: Format 4. Only on a Page. true marks a declaration Page, which holds an information text with the words and the question "I agree". The wording is frozen with the published version, and the server requires the answer that the published version requires.
+        level:
+          type: string
+          enum: [page, stage]
+          description: Format 4. A container with a level is a Page or a Stage, and without one it is a Section. A Stage holds Pages only and stands in the top container. A Page holds Sections and questions and stands in the top container or in a Stage. A form has at most 20 Pages and at most 10 Stages (E_LIMIT). Answers, data names and the CSV stay flat.
         children:
           type: array
           maxItems: 100
@@ -562,7 +584,19 @@ components:
       type: object
       required: [formatVersion, id, revision, title, status, root, items]
       properties:
-        formatVersion: { type: integer, minimum: 1, maximum: 3, description: 'The server answers with the newest format, 3. A form of format 1 or 2 is a valid form of format 3.' }
+        formatVersion: { type: integer, minimum: 1, maximum: 4, description: 'The server answers with the newest format, 4. A form of format 1, 2 or 3 is a valid form of format 4 and is read as one long page with load all. A format above 4 is refused with E_FORMAT_TOO_NEW.' }
+        layout:
+          type: string
+          enum: [all, scroll, wizard]
+          description: Format 4. How the form is shown. all is one long page with load all, scroll is one long page that loads as you scroll, wizard is Pages. Missing means all. It is part of a version's copy, so it is frozen when the form is published. In a wizard the top container holds Pages only, or Stages only. In the other layouts it holds Sections and questions. A form has at most 20 Pages and at most 10 Stages (E_LIMIT).
+        review:
+          type: boolean
+          description: Format 4. A Wizard shows a Page to check answers as its last step before Send. Missing means true. false removes it. It is part of a version's copy, so it is frozen when the form is published.
+        closing:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Format 4. The words shown after a successful send. Missing means "Your answer was sent." It is part of a version's copy, so it is frozen when the form is published. It never holds a reference number.
         id: { $ref: '#/components/schemas/Id' }
         revision: { type: integer, minimum: 0 }
         title: { type: string, minLength: 1, maxLength: 200 }
@@ -596,11 +630,12 @@ components:
             additionalProperties: false
         items:
           type: object
-          description: All containers and questions by id. The item named by root is the top container.
+          description: All containers, questions and information texts by id. The item named by root is the top container.
           additionalProperties:
             oneOf:
               - $ref: '#/components/schemas/Question'
               - $ref: '#/components/schemas/Container'
+              - $ref: '#/components/schemas/InfoItem'
       additionalProperties: false
     FormSummary:
       type: object

@@ -1,7 +1,7 @@
 import { deriveDataName, deriveOptionValue } from '../dataName.js';
 import { fail, ok, type Result } from '../errors.js';
 import { findParent, getContainer, getQuestion } from '../format/access.js';
-import { MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
+import { MAX_CLOSING, MAX_QUESTIONS, questionCount, textLimitProblem } from '../format/limits.js';
 import { holdsOptions, inputSettingsProblem } from '../format/inputLimits.js';
 import { choiceLimitProblem, isValidClosesAt, isValidMaxAnswers } from '../format/rules.js';
 import { isInputType, UNNAMED_QUESTION, type Condition, type Form, type InputType, type Item, type Option, type Question } from '../format/types.js';
@@ -25,7 +25,7 @@ function isChoice(type: InputType): boolean {
 }
 
 /** The names a question may not take: those of the other questions and those frozen for other question ids (D-21). */
-function usedNames(form: Form, except?: string): Set<string> {
+export function usedNames(form: Form, except?: string): Set<string> {
   const names = new Set<string>();
   for (const item of Object.values(form.items)) if (item.kind === 'question' && item.id !== except) names.add(item.dataName);
   for (const [id, frozen] of Object.entries(form.frozenNames ?? {})) if (id !== except) names.add(frozen.dataName);
@@ -212,6 +212,10 @@ export interface FormPatch {
   closesAt?: string | null;
   /** 1 to 10,000. null removes the limit. */
   maxAnswers?: number | null;
+  /** The words after a send, 1 to 2000 characters. null or an empty text goes back to "Your answer was sent." (D-84). */
+  closing?: string | null;
+  /** The Page to check answers of a Wizard. true removes the setting, because true is the default (D-86). */
+  review?: boolean;
 }
 
 export function editForm(form: Form, patch: FormPatch): Result<Form> {
@@ -239,6 +243,21 @@ function editSettings(next: Form, patch: FormPatch): Result<Form> {
     if (patch.maxAnswers === null) delete next.maxAnswers;
     else if (!isValidMaxAnswers(patch.maxAnswers)) return fail('E_VALIDATION', 'maxAnswers', 'maxAnswers', 'The response limit must be a whole number from 1 to 10,000.');
     else next.maxAnswers = patch.maxAnswers;
+  }
+  return editWords(next, patch);
+}
+
+/** The closing text and the switch of the Page to check answers. What is the default is not stored (D-84, D-86). */
+function editWords(next: Form, patch: FormPatch): Result<Form> {
+  if (patch.closing !== undefined) {
+    const closing = patch.closing?.trim() ?? '';
+    if (closing === '') delete next.closing;
+    else if (closing.length > MAX_CLOSING) return fail('E_VALIDATION', 'closing', 'closing', `The closing text needs 1 to ${MAX_CLOSING} characters.`);
+    else next.closing = closing;
+  }
+  if (patch.review !== undefined) {
+    if (patch.review) delete next.review;
+    else next.review = false;
   }
   return ok(next);
 }
