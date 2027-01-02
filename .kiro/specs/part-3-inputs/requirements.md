@@ -45,10 +45,10 @@ Common to every input of this file:
 - R2. THE designer MAY set a start country in the editor. It is stored in the optional question field `country` (allowed on a phone only), and Singapore is used when it is missing. The format number stays 3.
 - R3. THE number field SHALL take the number with its area code and no separate area field. Spaces, hyphens, dots and brackets may be typed, and nothing SHALL be reformatted while typing.
 - R4. WHEN the typed or pasted number starts with `+` or holds a country code THE country field SHALL change to that country. WHEN several countries share the code (such as +1) and the chosen country is one of them and the number fits it, THE chosen country SHALL stay.
-- R5. THE check SHALL use the possible lengths of the chosen country from libphonenumber-js with its `min` metadata. IF the number does not fit THEN THE message under the field SHALL say "Enter a phone number for Singapore, like 8123 4567." with the country name and an example number of that country.
+- R5. THE check SHALL use the possible lengths of the chosen country from libphonenumber-js with its `min` metadata. IF the number does not fit THEN THE message under the field SHALL say "Enter a number like 8123 4567" with an example number of that country, and "Enter a valid phone number here" when the country has no example.
 - R6. THE system SHALL NOT check that the number is in use or belongs to anyone.
 - R7. THE answer SHALL be stored as one text in international form. The JSON Schema and `openapi.yaml` carry `^\+[0-9]{7,15}$`. The server SHALL run the same core code as the page. The country is not stored, so the server checks the number against the countries of its calling code (D-51).
-- R8. THE country field SHALL have `autocomplete="tel-country-code"` and the number field `tel-national`, and the number field SHALL open a telephone keyboard (`inputMode="tel"`). At 320 px the two fields SHALL stand one under the other. Keyboard and screen reader SHALL work as for the dropdown.
+- R8. THE country field SHALL have `autocomplete="tel-country-code"` and the number field `tel-national`, and the number field SHALL open a telephone keyboard (`inputMode="tel"`). THE phone SHALL be one row: the calling code, then the number. WHEN the country search is open THE country field SHALL take the whole row. Keyboard and screen reader SHALL work as for the dropdown.
 - R9. THE responses, the JSON file and the CSV SHALL show the international form. The CSV guard of F-CSV-01 stays, so the cell starts with a single quote.
 
 ### F-INP-16: Address
@@ -61,17 +61,17 @@ Common to every input of this file:
 - R7. A condition on an address SHALL only be able to ask "is given". The overview SHALL count the answers and never list an address.
 - R8. THE type of an address question MAY only change to the message box, and the notice SHALL say that the parts become one text.
 - R9. THE page SHALL NOT search for an address, call another service or say that an address was verified.
-- R10. Autocomplete tokens: Singapore `address-line1`, `address-line2` and `postal-code` (the building name has none); every address `country` on the country field, and another country `street-address` and `postal-code`. The postal code of Singapore SHALL open a numeric keyboard. At 320 px the parts SHALL stand one under the other.
+- R10. Autocomplete tokens: Singapore `address-line1`, `address-line2` and `postal-code` (the building name has none); every address `country` on the country field, and another country `street-address` and `postal-code`. The postal code of Singapore SHALL open a numeric keyboard. The parts SHALL stand one under the other at every width.
 
 ## Other inputs (INP 08 to 14)
 
 ### F-INP-08: Slider
-- R1. THE question SHALL have a smallest, a largest and a step. A number box sits beside the slider.
-- R2. THE slider SHALL start empty. "Not answered" never looks like an answer until the person moves it or types a number.
+- R1. THE question SHALL have a smallest, a largest and a step. The number stands in a box above the thumb and travels with it. A tap on the box opens it for typing, and from 10,000 on it is short (10K, 1.5M) until it is opened.
+- R2. THE slider SHALL start empty. Before an answer the thumb and the number are grey and "Not answered yet" is not on the screen. A screen reader still hears "Not answered". The range and the step are for a screen reader only, an x with a name clears the answer, and dots show the steps when there are 12 or fewer.
 - R3. THE answer SHALL be inside the limits and on a step from the smallest.
 
 ### F-INP-09: Range slider
-- R1. As F-INP-08, with two values. The lower value SHALL NOT be above the upper one.
+- R1. As F-INP-08, with two values, named "From" and "To". "From" SHALL NOT be above "To", and the two boxes SHALL NOT cover each other.
 
 ### F-INP-10: Date with calendar
 - R1. THE answer SHALL be a real calendar day, also 29 February of a leap year, stored as YYYY-MM-DD. The question MAY have an earliest and a latest day.
@@ -89,6 +89,16 @@ Common to every input of this file:
 ### F-INP-14: Ranking
 - R1. THE question SHALL have at least two options, each with a text. The answer SHALL hold every option exactly once, in the order the person chose.
 - R2. THE person SHALL be able to rank by dragging and with buttons, and with the keyboard.
+
+## One look for all inputs (D-68)
+
+- R1. A mistake SHALL have 5 to 12 words, say what to do, have no full stop, and stand in one small line on the right under its field. The field SHALL have a thin red edge (T-LOK-003).
+- R2. An option of a choice SHALL be a card that is pressed as a whole. The chosen one SHALL be blue with a thicker edge and a filled mark. A group SHALL have no frame.
+- R3. The calendar button SHALL stand inside the date field. The calendar SHALL lie over the page, move nothing, and close on a press outside it (T-LOK-002). The start and the end of a date range SHALL stand side by side where both fit, and one under the other at 320 px.
+- R4. A phone SHALL be one row: the calling code, then the number. The open country search SHALL take the whole row (T-LOK-001). An address SHALL keep its parts one under the other.
+- R5. A dropdown SHALL have an arrow inside its box. A ranking SHALL have quiet rows with arrows and no boxes.
+- R6. Corners SHALL be 6 px for small marks, 10 px for fields, cards and buttons, and 14 px for what lies over the page. They SHALL be the variables `--corner-s`, `--corner` and `--corner-l` in `packages/web/src/styles.css`.
+- R7. The number of a slider and the two numbers of a range slider SHALL stand above their thumbs and travel with them (T-RSL-003, T-SLD-003).
 
 ## Around the inputs
 
@@ -114,7 +124,7 @@ Common to every input of this file:
 - R1. THE Answers screen SHALL show, for each question, a short overview of its answers: a count per option for choices, yes/no, dropdown, rating and agree, a smallest, a largest and a mean for numbers, and a count of answers for the others. Phone and address show the count only.
 
 ### F-QST-09: Mistakes show when a field is left
-- R1. WHEN the designer leaves a field of an open question THE editor SHALL check it. A mistake SHALL show under the field in red with the red edge and the sentence Publish uses. This holds for the text of the question and for each option of every input that has options.
+- R1. WHEN the designer leaves a field of an open question THE editor SHALL check it. A mistake SHALL show under the field, in one small line on the right, with the thin red edge and the sentence Publish uses. This holds for the text of the question and for each option of every input that has options.
 - R2. THE editor SHALL mark only fields that were left. A question that was just added SHALL show no red while no field was left.
 - R3. WHILE a person types in a field for the first time THE editor SHALL mark nothing. A mistake that is shown SHALL go as soon as the field is right.
 - R4. "Back to the list" SHALL NOT leave a question while its text is missing, an option is empty, a choice has fewer than 2 options with a text, or a limit is refused. It SHALL show every mistake of the question and move the focus to the first. "Delete question" SHALL always work, and Undo SHALL bring the question back. WHEN another question is chosen in the list on a wide screen THE row of the unfinished one SHALL show what is missing.

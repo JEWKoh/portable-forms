@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Updated | 2027-01-01 |
-| Done | Part 3 complete, 20 inputs in core, server, web and device. Phone with a searchable country and the address came in 3.6. Slider on one line with thumbs (D-67). F-QST-09 (D-53): a mistake shows when a field is left, Back waits for a complete question |
-| Now | Fix of Part 3 on this branch: the address is built around its country (D-52, documents, tests and code done), the slider is one line with thumbs (D-67). Waiting for review and CI |
-| Branch | fix-part-3-phone-check |
+| Updated | 2027-01-02 |
+| Done | Part 3 complete, 20 inputs. One look for all inputs and short mistakes of 5 to 12 words (D-68, code at faee9a5, documents and features after it). Slider with a grey thumb and numbers above the thumbs (D-67 corrected). Phone in one row |
+| Now | Branch inputs-look: the new look is built and documented. Waiting for the browser tests (Chromium, WebKit) and the iPhone check of the look, then review and CI |
+| Branch | inputs-look |
 | Next | Part 4. Form guidance of forms.md 3.1.0 applies from Part 4 (D-57 to D-66, SPEC.md). The open choices are D-62 and D-66 |
-| Verified | At 8884249: typecheck, lint, build, device build, npm test (1993 passed, 60 skipped), check-lifecycle, check-progress, check-licences, npm audit (0 found). e2e Chromium phone and desktop: 199 passed, 7 skipped |
-| Not run | CI on the new commits, PostgreSQL and MongoDB tests (no container runtime), WebKit, the iPhone check, gitleaks (not installed). Chromium here is build 1232, linked under the name Playwright 1.66.1 asks for |
+| Verified | At faee9a5: typecheck, lint, build, device build, npm test (2001 passed, 60 skipped database tests), check-lifecycle, check-progress |
+| Not run | Browser tests in Chromium and WebKit (browsers cannot be installed here), so look.spec.ts, T-RSL-003 and the changed e2e texts did not run. The iPhone check. PostgreSQL and MongoDB tests, CI, gitleaks, check-licences, npm audit |
 | Blocked by | none |
 
 ## Open findings

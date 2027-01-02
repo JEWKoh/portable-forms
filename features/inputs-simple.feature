@@ -331,3 +331,21 @@ Feature: Simple inputs: phone, web address, number, yes/no, dropdown, rating, "I
     Given a published form with each simple input
     When an object, a list or a number is sent in place of a text, or a key such as "$where" or "__proto__"
     Then the server refuses it with a 4xx and stores nothing
+
+  @F-INP-15 @T-LOK-001
+  Scenario: A phone is one row, and the open country search takes the whole row
+    Given a published phone question
+    When a person opens the link
+    Then the calling code "+65" and the number field stand on one row
+    When the person opens the country search
+    Then the search takes the whole row
+    When the person chooses "Malaysia (+60)"
+    Then the row shows "+60" and the number field again
+
+  @F-FIL-02 @T-LOK-003
+  Scenario: A mistake is one short line on the right under its field
+    Given a published form with an email, a web address, a number, a date, a date range and a phone
+    And a phone of 390 px width
+    When the person types "x" in each field and presses Send
+    Then each mistake has 5 to 12 words and stands in one line, aligned right, under its own field
+    And axe finds no violation

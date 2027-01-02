@@ -221,7 +221,7 @@ Add-on of Part 2. It refers to `SPEC.md` and does not repeat it.
 
 `core/src/inputs/length.ts` exports `codePoints(text): number` (`[...text].length` style, without building the array for long text: a loop over `codePointAt`) and `lengthProblem(text, { min, max }): { kind: 'over' | 'under'; by: number } | undefined`. The answer checker of short text and message box uses it after trimming. The JSON Schema of the answers keeps `minLength` and `maxLength`. Because JSON Schema counts code units, the text handlers do not pass these two words to the schema validator when the limits differ from the cap, they check by `lengthProblem` in `isShape`/`validate` instead, and keep the schema for the cap alone (`maxLength` of the cap is safe because code points never exceed code units). The fill page calls the same `lengthProblem` for the counter and the mistake, so the browser and the server cannot differ (T-LIM-004).
 
-Sentences come from one function of core, `lengthMessage(problem)`: "2 characters too many", "1 character too many", "3 more characters needed", "1 more character needed". The hint before typing comes from `lengthHint({ min, max }, cap)`: "At most 100 characters", "At least 3 characters", "Between 3 and 100 characters". A handler that has no `maxLength` says the cap ("At most 500 characters") only in the editor, not on the fill page, unless the designer set it.
+Sentences come from one function of core, `lengthMessage(problem)`: "Your answer is 2 characters too long", "Your answer is 1 character too long", "Your answer is 3 characters too short", "Your answer is 1 character too short". The hint before typing comes from `lengthHint({ min, max }, cap)`: "At most 100 characters", "At least 3 characters", "Between 3 and 100 characters". A handler that has no `maxLength` says the cap ("At most 500 characters") only in the editor, not on the fill page, unless the designer set it.
 
 ### Fill page
 
@@ -317,7 +317,7 @@ On a phone (up to 719 px) the open question covers the list. The editor sets the
 | T-ADD-002 | F-ADD-02 | web | Every `InputType` of core has a name, an icon and a help line in `KINDS` |
 | T-ADD-003 | F-ADD-01 | e2e | The list passes axe and works with the keyboard in both modes |
 | T-LIM-001 | F-LIM-01, F-LIM-04 | core | The text limit rules: caps 500 and 5000, min not above max, refused on other types |
-| T-LIM-002 | F-LIM-02, F-LIM-03 | core | Counting by code points (an emoji is one), the sentences "2 characters too many", "3 more characters needed", the fewest counts only when answered |
+| T-LIM-002 | F-LIM-02, F-LIM-03 | core | Counting by code points (an emoji is one), the sentences "Your answer is 2 characters too long", "Your answer is 3 characters too short", the fewest counts only when answered |
 | T-LIM-003 | F-LIM-02 | web | The fill page says the limit before typing, counts, never cuts pasted text, shows the mistake |
 | T-LIM-004 | F-LIM-03 | core, api | Browser and server checks give the same result for the same text, and a Part 1 form opens as before |
 | T-LIM-005 | F-LIM-01, F-LIM-04 | web | The Limits section is closed at first, shows the cap, refuses unmeetable limits with a sentence and saves nothing |

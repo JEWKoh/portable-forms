@@ -96,7 +96,7 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 ### F-TYP-03: Limits on the number of choices   (Part 2)
 
 - R1. A question of the type multiple choice MAY have a smallest and a largest number of choices, each a whole number from 1 to the number of options, smallest not above largest.
-- R2. WHEN a version has such limits THE schema of its answers SHALL enforce them, and the fill page SHALL say "Choose at least 2" or "Choose at most 3".
+- R2. WHEN a version has such limits THE schema of its answers SHALL enforce them, and the fill page SHALL say "Choose at least 2 of these" or "Choose at most 3 of these".
 - R3. IF a limit is above the number of options or the limits cross THEN THE system SHALL refuse the form, returning E_VALIDATION.
 - R4. WHEN an option is deleted THE editor SHALL lower a limit that is now above the number of options and say so.
 
@@ -134,7 +134,7 @@ Refers to `SPEC.md` (scope of the Part, error codes, order of checks) and does n
 - R1. WHEN a question has a limit THE fill page SHALL say it before anything is typed, such as "At most 100 characters", "At least 3 characters" or "Between 3 and 100 characters".
 - R2. WHILE typing in a text question with a limit THE fill page SHALL show a counter such as "12 of 100 characters" that changes at once on every key (changed in Part 3). A second element, hidden from the eye, holds the same sentence in a polite live region and follows the text after a pause of 800 ms, so a screen reader hears it after a pause and not on every key.
 - R3. THE fill page SHALL NOT cut typed or pasted text.
-- R4. IF the text is over the most THEN the mistake SHALL say by how much ("2 characters too many"). IF it is under the fewest THEN it SHALL say "3 more characters needed". One character is "1 character too many" and "1 more character needed".
+- R4. IF the text is over the most THEN the mistake SHALL say by how much ("Your answer is 2 characters too long"). IF it is under the fewest THEN it SHALL say "Your answer is 3 characters too short". One character is "Your answer is 1 character too long" and "Your answer is 1 character too short".
 - R5. A fewest SHALL count only when something was answered. An optional question that is empty has no mistake from its fewest, and a required one has the mistake of F-FIL-02.
 
 ### F-LIM-03: One count in browser and server   (Part 2, add-on)
