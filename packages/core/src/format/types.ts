@@ -90,9 +90,18 @@ export interface Container {
   level?: Level;
   /** Sections, Pages and Stages. The root has none. */
   title?: string;
+  /** Pages only. The Page holds a declaration: an information text and the question "I agree" (D-84). */
+  declaration?: boolean;
   /** Shown when the earlier question has an answer that fits, as for a question. What is hidden is not required, not sent and not stored (F-CND-09). The root has none. */
   condition?: Condition;
   children: string[];
+}
+
+/** An information text: words on the page, no answer, no data name (D-84). Format 4. A mark `{{id}}` shows the answer to an earlier question. */
+export interface InfoItem {
+  id: string;
+  kind: 'info';
+  text: string;
 }
 
 export type Item = Question | Container;
@@ -131,6 +140,10 @@ export interface Form {
   maxAnswers?: number;
   /** Format 4. How the form is shown. Missing means `all`, one long page with load all (D-80, D-81). Frozen with the published version. */
   layout?: Layout;
+  /** Format 4. A Wizard shows a Page to check answers before Send. Missing means true (D-86). Frozen with the published version. */
+  review?: boolean;
+  /** Format 4. The words on the page after a successful send. Missing means "Your answer was sent." (D-84). Frozen with the published version. */
+  closing?: string;
   /** Id of the top container. */
   root: string;
   /** Owned by the store, written by publishing, never inside a version's copy of the form (D-21). */

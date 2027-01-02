@@ -5,7 +5,7 @@ import { addQuestion, createMemoryStore, deleteQuestion, newId, type Form, type 
 import { createDeviceBackend } from './device';
 import { openIdbStore } from './idb';
 import { BackendError, type FormsBackend } from './types';
-import { buildForm, must, survey } from '../testing/fixtures';
+import { buildForm, must, survey, wizardOf } from '../testing/fixtures';
 
 async function failure(promise: Promise<unknown>): Promise<BackendError> {
   try {
@@ -809,6 +809,24 @@ function rulesOf(makeStore: () => Promise<Store>): void {
     await backend.publishForm(form.id, read.revision);
     expect((await backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { main_dish: 'Rice' } })).values).toEqual({ main_dish: 'Rice' });
     expect((await backend.getVersion(form.id, 1)).form).not.toHaveProperty('layout');
+  });
+
+  it('T-DCL-001: a form with an information text, a declaration Page, a closing text and the review switch works on this device, and the wording is frozen', async () => {
+    const { form } = wizardOf('Visit', [
+      { title: 'Details', questions: [{ label: 'Your name' }] },
+      { title: 'Declaration', declaration: true, info: ['I declare that this is true.'], questions: [{ label: 'I agree', type: 'agree', required: true }] },
+    ]);
+    const made = await backend.createForm({ ...form, closing: 'We will write to you.', review: false });
+    expect(made).toMatchObject({ closing: 'We will write to you.', review: false });
+    const live = await backend.publishForm(form.id, made.revision);
+    expect((await backend.getVersion(form.id, 1)).form).toMatchObject({ closing: 'We will write to you.', review: false });
+    const info = Object.values(live.items).find((item) => item.kind === ('info' as string));
+    expect(info).toMatchObject({ text: 'I declare that this is true.' });
+    await backend.saveForm({ ...live, closing: 'Changed.' }, live.revision);
+    expect((await backend.getPublicForm(form.id)).form.closing).toBe('We will write to you.');
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00001', version: 1, values: { your_name: 'Sam' } }))).code).toBe('E_VALIDATION');
+    expect((await failure(backend.sendAnswer(form.id, { id: 'answer-00002', version: 1, values: { your_name: 'Sam', i_agree: 'true', [(info as { id: string }).id]: 'x' } }))).code).toBe('E_VALIDATION');
+    expect((await backend.sendAnswer(form.id, { id: 'answer-00003', version: 1, values: { your_name: 'Sam', i_agree: 'true' } })).values).toEqual({ your_name: 'Sam', i_agree: 'true' });
   });
 
   it('T-HIS-008: history keeps the layout, and a restore of an old snapshot gives format 4', async () => {

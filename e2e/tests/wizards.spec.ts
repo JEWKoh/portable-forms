@@ -90,13 +90,13 @@ test('T-WIZ-001: Next checks the open Page, Back never does, and a required answ
   const made = await wizard(request);
   await page.goto(made.link);
   await expect(page.getByRole('heading', { level: 1, name: made.title })).toBeVisible();
-  await expect(stepLine(page)).toHaveText('Step 1 of 3');
+  await expect(stepLine(page)).toHaveText('Step 1 of 4');
   await expect(pageTitle(page, 'About you')).toBeVisible();
   await expect(page.getByLabel('Your email')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('[data-question] .error')).toHaveText(['Please fill in this field']);
-  await expect(stepLine(page)).toHaveText('Step 1 of 3');
+  await expect(stepLine(page)).toHaveText('Step 1 of 4');
   await expect(page.locator('.mistake-line')).toContainText('1 answer needs checking');
   await expect(page.getByRole('button', { name: 'Go to the first one' })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -106,7 +106,7 @@ test('T-WIZ-001: Next checks the open Page, Back never does, and a required answ
   await expect(page.locator('[data-question] .error')).toHaveCount(0);
   await expect(page.locator('.mistake-line')).toHaveText('');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(stepLine(page)).toHaveText('Step 2 of 3');
+  await expect(stepLine(page)).toHaveText('Step 2 of 4');
   await expect(page.locator('[data-question] .error')).toHaveCount(0);
 
   // Back checks nothing, and the email that is half typed is still there.
@@ -121,15 +121,15 @@ test('T-WIZ-001: Next checks the open Page, Back never does, and a required answ
 test('T-WIZ-002: the step is in words, a hidden Page is not counted, and the browser page title follows', async ({ page, request }) => {
   const made = await wizard(request);
   await page.goto(made.link);
-  await expect(stepLine(page)).toHaveText('Step 1 of 3');
-  await expect(page).toHaveTitle(`Step 1 of 3: About you - ${made.title}`);
-  await page.getByRole('radio', { name: 'No', exact: true }).check();
   await expect(stepLine(page)).toHaveText('Step 1 of 4');
+  await expect(page).toHaveTitle(`Step 1 of 4: About you - ${made.title}`);
+  await page.getByRole('radio', { name: 'No', exact: true }).check();
+  await expect(stepLine(page)).toHaveText('Step 1 of 5');
   await page.getByRole('radio', { name: 'Yes', exact: true }).check();
-  await expect(stepLine(page)).toHaveText('Step 1 of 3');
+  await expect(stepLine(page)).toHaveText('Step 1 of 4');
   await page.getByLabel('Your name').fill('Sam');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page).toHaveTitle(`Step 2 of 3: Details - ${made.title}`);
+  await expect(page).toHaveTitle(`Step 2 of 4: Details - ${made.title}`);
 });
 
 test('T-WIZ-003: after Next and Back the focus is on the title of the Page', async ({ page, request }) => {
@@ -149,7 +149,7 @@ test('T-WIZ-005: choosing an answer does not move to the next Page', async ({ pa
   const made = await wizard(request);
   await page.goto(made.link);
   await page.getByRole('radio', { name: 'Yes', exact: true }).check();
-  await expect(stepLine(page)).toHaveText('Step 1 of 3');
+  await expect(stepLine(page)).toHaveText('Step 1 of 4');
   await expect(pageTitle(page, 'About you')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toHaveCount(0);
 });
@@ -167,7 +167,7 @@ test('T-WIZ-004 and T-STG-001: a reload in the middle goes on at the same Page, 
   await page.getByRole('button', { name: 'Next' }).click();
   // Yes hides the Reasons Page, so the second Stage opens on the last Page, and the first Stage is completed.
   await expect(pageTitle(page, 'Last words')).toBeVisible();
-  await expect(stepLine(page)).toHaveText('Step 3 of 3');
+  await expect(stepLine(page)).toHaveText('Step 3 of 4');
   await expect(page.getByRole('button', { name: 'Your details' })).toBeVisible();
   await page.getByLabel('Notes').fill('Good');
   // The draft is kept a moment after the last key.
@@ -176,7 +176,7 @@ test('T-WIZ-004 and T-STG-001: a reload in the middle goes on at the same Page, 
 
   await page.reload();
   await expect(pageTitle(page, 'Last words')).toBeVisible();
-  await expect(stepLine(page)).toHaveText('Step 3 of 3');
+  await expect(stepLine(page)).toHaveText('Step 3 of 4');
   await expect(page.getByLabel('Notes')).toHaveValue('Good');
   await page.getByRole('button', { name: 'Your details' }).click();
   await expect(pageTitle(page, 'About you')).toBeVisible();
@@ -185,6 +185,10 @@ test('T-WIZ-004 and T-STG-001: a reload in the middle goes on at the same Page, 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(pageTitle(page, 'Last words')).toBeVisible();
 
+  // Send is on the Page to check answers, which is the last step.
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Check your answers')).toBeVisible();
+  await expect(stepLine(page)).toHaveText('Step 4 of 4');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   const stored = await answersOf(request, made.id);
@@ -210,6 +214,7 @@ test('T-CND-013: the questions of a hidden Page are not asked and not sent', asy
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(pageTitle(page, 'Last words')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   const stored = await answersOf(request, made.id);
@@ -314,4 +319,157 @@ test('T-WIZ-002: a Wizard has no accessibility violations on a Page, with mistak
   await page.getByLabel('Your name').fill('Sam');
   await page.getByRole('button', { name: 'Next' }).click();
   await expectNoAxeViolations(page);
+});
+
+/**
+ * Two Pages and a declaration Page, with closing words. "Hello" shows the name from Page 1 inside an information text.
+ * The declaration holds the words, "I agree" and a full name, all required.
+ */
+async function declarationForm(request: APIRequestContext, over: Doc = {}): Promise<Made & { root: string }> {
+  const id = randomUUID();
+  const root = randomUUID();
+  const title = unique('Visit form');
+  const items: Record<string, Doc> = {
+    'q-name-00001': question('q-name-00001', 'Your name', 'your_name', { required: true }),
+    'info-hello-1': { id: 'info-hello-1', kind: 'info', text: 'Hello {{q-name-00001}}, please read this.' },
+    'info-decl-01': { id: 'info-decl-01', kind: 'info', text: 'I declare that the information I gave is true.' },
+    'q-agree-0001': question('q-agree-0001', 'I agree', 'i_agree', { type: 'agree', required: true }),
+    'q-full-00001': question('q-full-00001', 'Full name', 'full_name', { required: true }),
+    'page-one-0001': page('page-one-0001', 'About you', ['q-name-00001']),
+    'page-two-0001': page('page-two-0001', 'Please read', ['info-hello-1']),
+    'page-decl-001': page('page-decl-001', 'Declaration', ['info-decl-01', 'q-agree-0001', 'q-full-00001'], { declaration: true }),
+    [root]: { id: root, kind: 'container', children: ['page-one-0001', 'page-two-0001', 'page-decl-001'] },
+  };
+  const made = await publishForm(request, { formatVersion: 4, id, revision: 0, title, status: 'draft', root, layout: 'wizard', closing: 'We will call you on Monday.', items, ...over }, id, title);
+  return { ...made, root };
+}
+
+const reviewRows = (page: Page): Locator => page.locator('.review .review-item');
+
+test('T-DCL-001: a declaration Page needs "I agree", says so in words, and its wording is frozen with the published version', async ({ page, request }) => {
+  const made = await declarationForm(request);
+  await page.goto(made.link);
+  await page.getByLabel('Your name').fill('Sam');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Declaration')).toBeVisible();
+  await expect(page.getByText('I declare that the information I gave is true.')).toBeVisible();
+  await expect(page.getByLabel('I agree')).not.toBeChecked();
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('[data-question] .error')).toHaveText(['Tick the box to agree', 'Please fill in this field']);
+  await expect(page.locator('.mistake-line')).toContainText('2 answers need checking');
+  await expect(pageTitle(page, 'Declaration')).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // The server checks with the published version, whatever the page did.
+  const refused = await request.post(`/api/public/forms/${made.id}/answers`, { data: { id: randomUUID(), version: 1, values: { your_name: 'Sam', full_name: 'Sam Lee' } } });
+  expect(refused.status()).toBe(422);
+  expect(await answersOf(request, made.id)).toHaveLength(0);
+
+  // A change of the draft after publishing does not reach the person who fills the form.
+  const draft = (await (await request.get(`/api/forms/${made.id}`)).json()) as Doc & { revision: number; items: Record<string, Doc> };
+  const changed = { ...draft, closing: 'Other words.', items: { ...draft.items, 'info-decl-01': { id: 'info-decl-01', kind: 'info', text: 'Changed words.' } } };
+  const saved = await request.put(`/api/forms/${made.id}`, { data: changed, headers: { 'If-Match': `"${draft.revision}"` } });
+  expect(saved.status()).toBe(200);
+  await page.reload();
+  await expect(page.getByText('I declare that the information I gave is true.')).toBeVisible();
+  await expect(page.getByText('Changed words.')).toHaveCount(0);
+});
+
+test('T-RVW-001: the Page to check answers lists every answer, Change comes back to it, and a finished Stage shows no summary', async ({ page, request }) => {
+  const made = await wizard(request, true);
+  await page.goto(made.link);
+  await page.getByLabel('Your name').fill('Sam');
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Your email').fill('sam@example.com');
+  await page.getByRole('button', { name: 'Next' }).click();
+  // The first Stage is completed. Nothing lists its answers again.
+  await expect(pageTitle(page, 'Last words')).toBeVisible();
+  await expect(page.locator('.review')).toHaveCount(0);
+  await page.getByLabel('Notes').fill('Good');
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  await expect(pageTitle(page, 'Check your answers')).toBeVisible();
+  await expect(stepLine(page)).toHaveText('Step 4 of 4');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
+  await expect(page.locator('.review').getByRole('heading', { name: 'Your details', exact: true })).toBeVisible();
+  await expect(page.locator('.review').getByRole('heading', { name: 'Your view', exact: true })).toBeVisible();
+  await expect(reviewRows(page).locator('dt')).toHaveText(['Your name', 'Did you enjoy it?', 'Your email', 'Nickname', 'Notes']);
+  await expect(reviewRows(page).locator('.review-answer')).toHaveText(['Sam', 'Yes', 'sam@example.com', 'Not answered', 'Good']);
+  await expect(page.getByText('What went wrong?')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  // Change goes to the Page of the answer, and Next comes straight back.
+  await page.getByRole('button', { name: 'Change Your email' }).click();
+  await expect(pageTitle(page, 'Details')).toBeVisible();
+  await page.getByLabel('Your email').fill('sam.lee@example.com');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Check your answers')).toBeVisible();
+  await expect(reviewRows(page).locator('.review-answer').nth(2)).toHaveText('sam.lee@example.com');
+
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  const stored = await answersOf(request, made.id);
+  expect(stored).toHaveLength(1);
+  expect(stored[0]?.values).toEqual({ your_name: 'Sam', enjoy: 'yes', email: 'sam.lee@example.com', notes: 'Good' });
+});
+
+test('T-RVW-001: the Change buttons are touch targets of 44 px at 320 px wide, and the Page has no axe violations there', async ({ page, request }) => {
+  const made = await wizard(request);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(made.link);
+  await page.getByLabel('Your name').fill('Sam');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Your email').fill('sam@example.com');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Check your answers')).toBeVisible();
+  const buttons = page.locator('.review .review-item button');
+  expect(await buttons.count()).toBeGreaterThan(3);
+  for (const box of await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as { width: number; height: number }))) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectNoAxeViolations(page);
+});
+
+test('T-INF-001: an information text shows an earlier answer as text, and the closing Page says the words of the designer', async ({ page, request }) => {
+  const made = await declarationForm(request);
+  await page.goto(made.link);
+  const hostile = '<img src=x onerror="window.__pwned=1">';
+  await page.getByLabel('Your name').fill(hostile);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Please read')).toBeVisible();
+  await expect(page.locator('.info-text')).toHaveText(`Hello ${hostile}, please read this.`);
+  await expect(page.locator('.info-text img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+  await expectNoAxeViolations(page);
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('I agree').check();
+  await page.getByLabel('Full name').fill('Sam Lee');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(pageTitle(page, 'Check your answers')).toBeVisible();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await expect(page.getByText('We will call you on Monday.')).toBeVisible();
+  await expect(page.getByText('Your answer was sent.')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  const stored = await answersOf(request, made.id);
+  expect(stored[0]?.values).toEqual({ your_name: hostile, i_agree: 'true', full_name: 'Sam Lee' });
+});
+
+test('T-INF-001: a form without closing words says "Your answer was sent."', async ({ page, request }) => {
+  const made = await longPage(request);
+  await page.goto(made.link);
+  await page.getByLabel('Your name').fill('Sam');
+  await page.getByLabel('Your email').fill('sam@example.com');
+  await page.getByRole('radio', { name: 'Soup', exact: true }).check();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await expect(page.getByText('Your answer was sent.')).toBeVisible();
 });

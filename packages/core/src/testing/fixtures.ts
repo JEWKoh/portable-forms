@@ -1,5 +1,5 @@
 import { FORMAT_VERSION } from '../format/migrate.js';
-import type { Container, Form, Question } from '../format/types.js';
+import type { Container, Form, Item, Question } from '../format/types.js';
 
 /** Ids that are the same on every run: `id-000001`, `id-000002`, ... (at least 8 characters, as the id pattern needs). */
 export function counter(prefix = 'id'): () => string {
@@ -125,4 +125,15 @@ export function formWithLevels(pages: number, stages: number): Form {
   const top = stages > 0 ? stageIds : pageIds;
   items[ROOT_ID] = { id: ROOT_ID, kind: 'container', children: top };
   return { ...emptyForm(), layout: 'wizard', items };
+}
+
+/** An information text (D-84). */
+export function info(id: string, text: string): Item {
+  return { id, kind: 'info', text } as unknown as Item;
+}
+
+/** A copy of the form with an information text put at the start of the container. */
+export function withInfo(form: Form, containerId: string, id: string, text: string): Form {
+  const container = form.items[containerId] as Container;
+  return { ...form, items: { ...form.items, [id]: info(id, text), [containerId]: { ...container, children: [id, ...container.children] } } };
 }

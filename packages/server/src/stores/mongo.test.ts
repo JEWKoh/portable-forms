@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FORMAT_VERSION } from '@portable-forms/core';
 import { storeContract } from '@portable-forms/core/testing';
 import { assertStep, EXPECTED_STEP, StepError } from '../backend.js';
-import { call, createForm, formBody, ifMatch, makeApp, question, wizardBody } from '../testing/app.js';
+import { call, createForm, declarationBody, formBody, ifMatch, makeApp, question, wizardBody } from '../testing/app.js';
 import { createMongoBackend } from './mongo.js';
 
 // These tests need a MongoDB database and run where PF_TEST_MONGO_URL is set (the db-tests job of CI).
@@ -117,6 +117,24 @@ describe.skipIf(!url)('MongoDB', () => {
     expect(version.form.layout).toBe('wizard');
     const refused = await call(t.app, 'POST', '/api/forms', { body: wizardBody('form-fmt4-0002', { extraPages: 19 }) });
     expect(refused.as<{ code: string }>().code).toBe('E_LIMIT');
+  });
+
+  it('T-DCL-001: a form with an information text, a declaration Page, a closing text and the review switch goes through the store and back, and its wording is frozen', async () => {
+    await backend.migrate();
+    for (const name of COLLECTIONS.filter((n) => n !== 'pf_steps')) await client.db().collection(name).deleteMany({});
+    const t = await makeApp({ store: backend.store });
+    const made = await createForm(t.app, declarationBody('form-decl-0001', { review: false }));
+    const back = (await call(t.app, 'GET', `/api/forms/${made.id}`)).as<{ review: boolean; closing: string; items: Record<string, Record<string, unknown>> }>();
+    expect(back).toMatchObject({ review: false, closing: 'We will write to you within a week.' });
+    expect(back.items['info-decl-0001']).toEqual({ id: 'info-decl-0001', kind: 'info', text: 'I declare that this is true.' });
+    expect(back.items['page-decl-0001']?.['declaration']).toBe(true);
+    expect((await call(t.app, 'POST', `/api/forms/${made.id}/publish`, { headers: ifMatch(made.revision) })).status).toBe(200);
+    const version = (await call(t.app, 'GET', `/api/forms/${made.id}/versions/1`)).as<{ form: { closing: string; review: boolean } }>();
+    expect(version.form).toMatchObject({ closing: 'We will write to you within a week.', review: false });
+    const missing = await call(t.app, 'POST', `/api/public/forms/${made.id}/answers`, { body: { id: 'answer-decl-0001', version: 1, values: { wiz_1: 'a', full_name: 'Ann Lee' } } });
+    expect(missing.status).toBe(422);
+    const sent = await call(t.app, 'POST', `/api/public/forms/${made.id}/answers`, { body: { id: 'answer-decl-0002', version: 1, values: { wiz_1: 'a', i_agree: 'true', full_name: 'Ann Lee' } } });
+    expect(sent.status).toBe(201);
   });
 
   it('T-STO-001: the store leaves other collections alone and keeps odd text as text', async () => {

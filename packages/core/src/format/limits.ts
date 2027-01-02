@@ -5,6 +5,9 @@ export const MAX_SECTIONS = 50;
 export const MAX_PAGES = 20;
 export const MAX_STAGES = 10;
 export const COUNT_SHOWN_FROM = 80;
+export const MAX_INFO_TEXTS = 50;
+export const MAX_INFO_TEXT = 2000;
+export const MAX_CLOSING = 2000;
 
 export function questionCount(form: Form): number {
   let n = 0;

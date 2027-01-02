@@ -1,4 +1,4 @@
-import { addQuestion, addSection, editQuestion, moveItem, type Container, type Form, type InputType, type Result } from '@portable-forms/core';
+import { addQuestion, addSection, editQuestion, moveItem, type Container, type Form, type InputType, type Item, type Result } from '@portable-forms/core';
 import { createBlankForm } from '../forms';
 
 /** Unwraps a core result in a test. A refusal fails the test with its message. */
@@ -94,6 +94,10 @@ export interface WizardPageSpec {
   stage?: string;
   /** The Page shows only when the earlier choice question has this option chosen. */
   when?: { label: string; option: string };
+  /** Information texts, put at the start of the Page. Their ids are in `ids` as "info:" and the words. */
+  info?: string[];
+  /** The Page is a declaration Page (D-84). */
+  declaration?: boolean;
   questions: WizardQuestion[];
 }
 
@@ -112,6 +116,12 @@ export function wizardOf(title: string, pages: WizardPageSpec[]): Built {
   let q = 0;
   for (const [pageIndex, spec] of pages.entries()) {
     const children: string[] = [];
+    for (const words of spec.info ?? []) {
+      const id = `info-wiz-${String(Object.keys(items).length + 1).padStart(6, '0')}`;
+      items[id] = { id, kind: 'info', text: words } as unknown as Item;
+      ids[`info:${words}`] = id;
+      children.push(id);
+    }
     for (const question of spec.questions) {
       const id = `q-wiz-${String(++q).padStart(6, '0')}`;
       const type = question.type ?? 'shortText';
@@ -135,7 +145,7 @@ export function wizardOf(title: string, pages: WizardPageSpec[]): Built {
       if (!source || !option) throw new Error('unknown condition in the spec');
       condition = { questionId: source.id, op: 'oneOf', values: [option.id] };
     }
-    items[pageId] = { id: pageId, kind: 'container', level: 'page', title: spec.title, children, ...(condition ? { condition } : {}) };
+    items[pageId] = { id: pageId, kind: 'container', level: 'page', title: spec.title, children, ...(condition ? { condition } : {}), ...(spec.declaration ? { declaration: true } : {}) };
     ids[`page:${spec.title}`] = pageId;
     if (spec.stage === undefined) {
       stage = undefined;
@@ -151,4 +161,22 @@ export function wizardOf(title: string, pages: WizardPageSpec[]): Built {
   }
   items[base.root] = { id: base.root, kind: 'container', children: top };
   return { form: { ...base, layout: 'wizard', items }, ids };
+}
+
+/** A form of one long page with information texts added. Each goes right before the question named in `before`, or at the end. */
+export function withInfoTexts(built: Built, texts: { text: string; before?: string }[]): Form {
+  const form = built.form;
+  const root = form.items[form.root] as Container;
+  const children = [...root.children];
+  const items: Form['items'] = { ...form.items };
+  for (const [index, spec] of texts.entries()) {
+    const id = `info-lng-${String(index + 1).padStart(6, '0')}`;
+    items[id] = { id, kind: 'info', text: spec.text } as unknown as Item;
+    built.ids[`info:${spec.text}`] = id;
+    const at = spec.before === undefined ? -1 : children.indexOf(built.ids[spec.before] ?? '');
+    if (at === -1) children.push(id);
+    else children.splice(at, 0, id);
+  }
+  items[form.root] = { ...root, children };
+  return { ...form, items };
 }

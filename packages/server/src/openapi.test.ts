@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { createMemoryStore, type Form } from '@portable-forms/core';
-import { call, createForm, formBody, ifMatch, makeApp, question, spyStore, wizardBody, type CallOptions, type Reply, type TestApp } from './testing/app.js';
+import { call, createForm, declarationBody, formBody, ifMatch, makeApp, question, spyStore, wizardBody, type CallOptions, type Reply, type TestApp } from './testing/app.js';
 import { checkAgainstSpec, operations, seen } from './testing/openapi.js';
 
 const FORM = 'form-aaaa-0001';
@@ -216,6 +216,30 @@ describe('format 4 in the contract', () => {
   it('T-FMT-006: the limits of Pages and Stages are in the words of the contract', () => {
     expect(text).toMatch(/at most 20 Pages/);
     expect(text).toMatch(/at most 10 Stages/);
+  });
+
+  it('T-INF-001: the contract has the information text, the declaration, the review switch and the closing words', () => {
+    const schemas = spec.components.schemas as unknown as Record<string, { properties?: Record<string, Record<string, unknown>> }>;
+    expect(schemas['InfoItem']?.properties?.['kind']).toMatchObject({ enum: ['info'] });
+    expect(schemas['InfoItem']?.properties?.['text']).toMatchObject({ type: 'string', minLength: 1, maxLength: 2000 });
+    expect(schema('Container').properties['declaration']).toMatchObject({ type: 'boolean' });
+    expect(schema('Form').properties['review']).toMatchObject({ type: 'boolean' });
+    expect(schema('Form').properties['closing']).toMatchObject({ type: 'string', minLength: 1, maxLength: 2000 });
+    expect(text).toMatch(/at most 50 information texts/);
+  });
+
+  it('T-DCL-001: a Wizard with a declaration Page keeps the contract on every route that carries a form', async () => {
+    const t = await makeApp({ step: 1 });
+    await checked(t, 'POST', '/api/forms', { body: declarationBody(FORM) });
+    await checked(t, 'PUT', `/api/forms/${FORM}`, { body: declarationBody(FORM, { review: false, title: 'Renamed' }), headers: ifMatch(1) });
+    await checked(t, 'POST', `/api/forms/${FORM}/publish`, { headers: ifMatch(2) });
+    const pub = await checked(t, 'GET', `/api/public/forms/${FORM}`);
+    expect(pub.as<{ form: Form }>().form.closing).toBe('We will write to you within a week.');
+    await checked(t, 'GET', `/api/forms/${FORM}/versions/1`);
+    await checked(t, 'POST', '/api/forms', { body: { ...declarationBody('form-bbbb-0002'), closing: '' } });
+    const sent = await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(1), version: 1, values: { wiz_1: 'a', i_agree: 'true', full_name: 'Ann Lee' } } });
+    expect(sent.status).toBe(201);
+    await checked(t, 'POST', `/api/public/forms/${FORM}/answers`, { body: { id: id(2), version: 1, values: { wiz_1: 'a', full_name: 'Ann Lee' } } });
   });
 
   it('T-FMT-004: a Wizard with Stages and a long form of format 1 both keep the contract on every route that carries a form', async () => {

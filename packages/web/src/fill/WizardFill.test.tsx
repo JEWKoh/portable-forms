@@ -71,6 +71,8 @@ describe('T-WIZ-004: a Wizard is sent once at the end (F-WIZ-04)', () => {
     expect((await store.list('answers', { limit: 10 })).items).toHaveLength(0);
     await choose(view, 'Main dish', 'Soup');
     expect((await store.list('answers', { limit: 10 })).items).toHaveLength(0);
+    await click(getButton(view, 'Next'));
+    expect((await store.list('answers', { limit: 10 })).items).toHaveLength(0);
     await click(getButton(view, 'Send'));
     await settle();
     expect(text(view)).toContain('Thank you');
@@ -86,7 +88,7 @@ describe('T-WIZ-004: a Wizard is sent once at the end (F-WIZ-04)', () => {
     await typeInto(control(view, 'Your name'), 'Sam');
     await click(getButton(view, 'Next'));
     await click(getButton(view, 'Next'));
-    await click(getButton(view, 'Send'));
+    await click(getButton(view, 'Next'));
     await settle();
     expect(field(view, 'Main dish').querySelector('.error')?.textContent).toBe('Please fill in this field');
     expect((await store.list('answers', { limit: 10 })).items).toHaveLength(0);
@@ -108,7 +110,7 @@ describe('T-STG-001: a completed Stage is saved on this device (F-STG-01)', () =
 
     const second = await fill(backend, built.form.id);
     expect(title(second)).toBe('Lunch');
-    expect(step(second)).toBe('Step 3 of 3');
+    expect(step(second)).toBe('Step 3 of 4');
     expect(queryButton(second, 'Your details')).toBeDefined();
     await click(getButton(second, 'Your details'));
     expect((control(second, 'Your name') as HTMLInputElement).value).toBe('Sam');
@@ -136,6 +138,7 @@ describe('T-STG-001: a completed Stage is saved on this device (F-STG-01)', () =
     await click(getButton(view, 'Next'));
     expect(window.localStorage.getItem(progressKey(built.form.id, 1))).not.toBeNull();
     await choose(view, 'Main dish', 'Salad');
+    await click(getButton(view, 'Next'));
     await click(getButton(view, 'Send'));
     await settle();
     expect(window.localStorage.getItem(progressKey(built.form.id, 1))).toBeNull();
@@ -148,7 +151,7 @@ describe('T-STG-001: a completed Stage is saved on this device (F-STG-01)', () =
     window.localStorage.setItem(progressKey(built.form.id, 1), JSON.stringify({ page: 'page-gone-0001', stages: ['stage-gone-001'] }));
     const view = await fill(backend, built.form.id);
     expect(title(view)).toBe('Name');
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
   });
 
   it('the first Page says where the answers are kept and until when', async () => {

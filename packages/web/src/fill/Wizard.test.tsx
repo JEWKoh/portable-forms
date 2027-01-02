@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Form } from '@portable-forms/core';
+import { REVIEW_STEP_ID, type Form } from '@portable-forms/core';
 import { FormPage, type FormPageProps } from '../formpage';
 import { cleanup, click, getButton, mount, queryButton, text, type as typeInto } from '../testing/dom';
 import { wizardOf, type WizardPageSpec } from '../testing/fixtures';
@@ -47,7 +47,7 @@ describe('T-WIZ-002: the open Page and its progress in words (F-WIZ-02)', () => 
   it('only the open Page is drawn, with the step and the title of the Page', async () => {
     const { view } = await open();
     expect(view.querySelector('h1')?.textContent).toBe('Event feedback');
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
     expect(title(view).textContent).toBe('About you');
     expect(hasField(view, 'Your name')).toBe(true);
     expect(hasField(view, 'Email')).toBe(false);
@@ -58,19 +58,19 @@ describe('T-WIZ-002: the open Page and its progress in words (F-WIZ-02)', () => 
 
   it('a Page that a condition hides is not counted, and the count follows the answer', async () => {
     const { view } = await open();
-    expect(step(view)).toBe('Step 1 of 3');
-    await choose(view, 'Did you enjoy it?', 'No');
     expect(step(view)).toBe('Step 1 of 4');
+    await choose(view, 'Did you enjoy it?', 'No');
+    expect(step(view)).toBe('Step 1 of 5');
     await choose(view, 'Did you enjoy it?', 'Yes');
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
   });
 
   it('the title of the browser page holds the step, the title of the Page and the form', async () => {
     const { view } = await open();
     await typeInto(control(view, 'Your name'), 'Sam');
-    expect(document.title).toBe('Step 1 of 3: About you - Event feedback');
+    expect(document.title).toBe('Step 1 of 4: About you - Event feedback');
     await click(getButton(view, 'Next'));
-    expect(document.title).toBe('Step 2 of 3: Details - Event feedback');
+    expect(document.title).toBe('Step 2 of 4: Details - Event feedback');
   });
 
   it('the title of the browser page goes back when the form is left, and a preview never sets it', async () => {
@@ -78,7 +78,7 @@ describe('T-WIZ-002: the open Page and its progress in words (F-WIZ-02)', () => 
     await cleanup();
     const { form } = wizardOf('Event feedback', PAGES);
     await mount(<FormPage form={form} />);
-    expect(document.title).toBe('Step 1 of 3: About you - Event feedback');
+    expect(document.title).toBe('Step 1 of 4: About you - Event feedback');
     await cleanup();
     expect(document.title).toBe('Before');
     await mount(<FormPage form={form} readOnly />);
@@ -91,7 +91,7 @@ describe('T-WIZ-001: Next checks and Back never does (F-WIZ-01)', () => {
     const { view, onSubmit } = await open();
     await click(getButton(view, 'Next'));
     expect(errorOf(view, 'Your name')).toBe('Please fill in this field');
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
     expect(line(view)).toContain('1 answer needs checking');
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('T-WIZ-001: Next checks and Back never does (F-WIZ-01)', () => {
     const { view } = await open();
     await typeInto(control(view, 'Your name'), 'Sam');
     await click(getButton(view, 'Next'));
-    expect(step(view)).toBe('Step 2 of 3');
+    expect(step(view)).toBe('Step 2 of 4');
     expect(view.querySelectorAll('.error')).toHaveLength(0);
     expect(line(view)).toBe('');
   });
@@ -119,10 +119,10 @@ describe('T-WIZ-001: Next checks and Back never does (F-WIZ-01)', () => {
     const { view } = await open();
     await typeInto(control(view, 'Your name'), 'Sam');
     await click(getButton(view, 'Next'));
-    expect(step(view)).toBe('Step 2 of 3');
+    expect(step(view)).toBe('Step 2 of 4');
     await typeInto(control(view, 'Email'), 'half typed');
     await click(getButton(view, 'Back'));
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
     expect(view.querySelectorAll('.error')).toHaveLength(0);
     expect((control(view, 'Your name') as HTMLInputElement).value).toBe('Sam');
     await click(getButton(view, 'Next'));
@@ -146,7 +146,7 @@ describe('T-WIZ-001: Next checks and Back never does (F-WIZ-01)', () => {
     await typeInto(control(view, 'Email'), 'sam@example.com');
     await click(getButton(view, 'Next'));
     expect(title(view).textContent).toBe('Last words');
-    expect(step(view)).toBe('Step 3 of 3');
+    expect(step(view)).toBe('Step 3 of 4');
     await click(getButton(view, 'Back'));
     expect(title(view).textContent).toBe('Details');
   });
@@ -175,7 +175,7 @@ describe('T-WIZ-005: choosing never moves on (F-WIZ-05)', () => {
     const { view, onSubmit } = await open();
     await choose(view, 'Did you enjoy it?', 'Yes');
     expect(title(view).textContent).toBe('About you');
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
     await typeInto(control(view, 'Your name'), 'Sam');
     expect(title(view).textContent).toBe('About you');
     expect(onSubmit).not.toHaveBeenCalled();
@@ -193,6 +193,9 @@ describe('T-WIZ-004: one response, at the end (F-WIZ-04)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(queryButton(view, 'Next')).toBeUndefined();
     await typeInto(control(view, 'Notes'), 'Good');
+    await click(getButton(view, 'Next'));
+    expect(title(view).textContent).toBe('Check your answers');
+    expect(onSubmit).not.toHaveBeenCalled();
     await click(getButton(view, 'Send'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith({ your_name: 'Sam', did_you_enjoy_it: 'yes', email: 'sam@example.com', notes: 'Good' });
@@ -213,16 +216,16 @@ describe('T-WIZ-004: one response, at the end (F-WIZ-04)', () => {
     await click(getButton(view, 'Next'));
     await click(getButton(view, 'Next'));
     expect(title(view).textContent).toBe('Last words');
+    await click(getButton(view, 'Next'));
     await click(getButton(view, 'Send'));
     expect(onSubmit).toHaveBeenCalledWith({ your_name: 'Sam', did_you_enjoy_it: 'yes', email: 'sam@example.com' });
   });
 
   it('a mistake on an earlier Page found at Send opens that Page, with the count of the whole form', async () => {
     const built = wizardOf('Event feedback', PAGES);
-    const last = built.ids['page:Last words'];
     const onSubmit = vi.fn(() => ({ ok: true as const }));
-    const view = await mount(<FormPage form={built.form} onSubmit={onSubmit} initialProgress={{ page: last ?? '', stages: [] }} />);
-    expect(title(view).textContent).toBe('Last words');
+    const view = await mount(<FormPage form={built.form} onSubmit={onSubmit} initialProgress={{ page: REVIEW_STEP_ID, stages: [] }} />);
+    expect(title(view).textContent).toBe('Check your answers');
     await click(getButton(view, 'Send'));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(title(view).textContent).toBe('About you');
@@ -243,7 +246,7 @@ describe('T-WIZ-004: one response, at the end (F-WIZ-04)', () => {
       form.requestSubmit();
       await Promise.resolve();
     });
-    expect(step(view)).toBe('Step 2 of 3');
+    expect(step(view)).toBe('Step 2 of 4');
   });
 });
 
@@ -300,7 +303,7 @@ describe('T-STG-001: Stages are saved when completed (F-STG-01)', () => {
     const built = wizardOf('Event feedback', STAGED);
     const view = await mount(<FormPage form={built.form} initialProgress={{ page: built.ids['page:Lunch'] ?? '', stages: [built.ids['stage:Your details'] ?? ''] }} />);
     expect(title(view).textContent).toBe('Lunch');
-    expect(step(view)).toBe('Step 3 of 3');
+    expect(step(view)).toBe('Step 3 of 4');
     expect(queryButton(view, 'Your details')).toBeDefined();
     expect(document.activeElement).not.toBe(title(view));
   });
@@ -324,10 +327,11 @@ describe('T-WIZ-001: a Wizard in a preview (F-EDT-04)', () => {
   it('shows one Page with Next and Back, and says nothing is sent on the last one', async () => {
     const built = wizardOf('Event feedback', PAGES);
     const view = await mount(<FormPage form={built.form} readOnly />);
-    expect(step(view)).toBe('Step 1 of 3');
+    expect(step(view)).toBe('Step 1 of 4');
     await typeInto(control(view, 'Your name'), 'Sam');
     await click(getButton(view, 'Next'));
     await typeInto(control(view, 'Email'), 'sam@example.com');
+    await click(getButton(view, 'Next'));
     await click(getButton(view, 'Next'));
     expect(queryButton(view, 'Send')).toBeUndefined();
     expect(text(view)).toContain('This is a preview. Nothing is sent.');

@@ -115,6 +115,23 @@ export function wizardBody(id: string, options: { stages?: boolean; extraPages?:
   return { formatVersion: 4, id, revision: 0, title: 'Long form', status: 'draft', root: ROOT, layout: 'wizard', items, ...over };
 }
 
+/**
+ * A Wizard with a declaration Page: Page 1 holds one question, the declaration Page holds the words, the required "I agree" and a required
+ * full name. The form has closing words and shows a Page to check answers (D-84, D-86).
+ */
+export function declarationBody(id: string, over: Partial<Form> = {}): Form {
+  const items = {
+    'q-wiz-0001': question('q-wiz-0001', { dataName: 'wiz_1', label: 'Wizard question 1' }),
+    'info-decl-0001': { id: 'info-decl-0001', kind: 'info', text: 'I declare that this is true.' },
+    'q-agree-0001': question('q-agree-0001', { type: 'agree', label: 'I agree', dataName: 'i_agree', required: true }),
+    'q-fname-0001': question('q-fname-0001', { label: 'Full name', dataName: 'full_name', required: true }),
+    'page-wiz-0001': { id: 'page-wiz-0001', kind: 'container', level: 'page', title: 'Your details', children: ['q-wiz-0001'] },
+    'page-decl-0001': { id: 'page-decl-0001', kind: 'container', level: 'page', declaration: true, title: 'Declaration', children: ['info-decl-0001', 'q-agree-0001', 'q-fname-0001'] },
+    [ROOT]: { id: ROOT, kind: 'container', children: ['page-wiz-0001', 'page-decl-0001'] },
+  };
+  return { formatVersion: 4, id, revision: 0, title: 'Long form', status: 'draft', root: ROOT, layout: 'wizard', closing: 'We will write to you within a week.', items, ...over } as unknown as Form;
+}
+
 export async function createForm(app: FastifyInstance, form: Form): Promise<Form> {
   const r = await call(app, 'POST', '/api/forms', { body: form });
   if (r.status !== 201 && r.status !== 200) throw new Error(`create failed: ${r.status} ${r.text}`);

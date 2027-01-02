@@ -106,3 +106,11 @@ export function stageCompletedBy(pages: readonly WizardPage[], from: string, to:
   const next = pages.find((p) => p.id === to);
   return next?.stageId === here.stageId ? undefined : here.stageId;
 }
+
+/** The id of the last step, the Page to check answers (D-86). It is no item of the form. */
+export const REVIEW_STEP_ID = 'review-step';
+
+/** The steps of a Wizard and, last, the Page to check answers unless the form switched it off (D-86). */
+export function wizardSteps(form: Form, shown: readonly string[]): WizardPage[] {
+  return wizardPages(form, shown);
+}

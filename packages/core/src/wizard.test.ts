@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { visibleItems } from './conditions.js';
-import type { Form } from './format/types.js';
-import { emptyForm, formWithCount, level, question, ROOT_ID, wizardForm } from './testing/fixtures.js';
-import { pageAfter, pageBefore, stageCompletedBy, stepOf, stepText, wizardPages, wizardStages } from './wizard.js';
+import type { Container, Form } from './format/types.js';
+import { emptyForm, formWithCount, info, level, question, ROOT_ID, wizardForm } from './testing/fixtures.js';
+import { pageAfter, pageBefore, REVIEW_STEP_ID, stageCompletedBy, stepOf, stepText, wizardPages, wizardSteps, wizardStages } from './wizard.js';
 
 const shownOf = (form: Form, answers: Record<string, string> = {}): string[] => visibleItems(form, answers);
 
@@ -89,5 +89,74 @@ describe('T-WIZ-002: the steps of a Wizard (F-WIZ-01, F-WIZ-02)', () => {
     expect(pages.map((p) => p.id)).toEqual(['page-000001', 'page-000003', 'page-000002']);
     expect(stageCompletedBy(pages, 'page-000001', 'page-000003')).toBeUndefined();
     expect(stageCompletedBy(pages, 'page-000003', 'page-000002')).toBe('stage-000001');
+  });
+});
+
+describe('T-RVW-001: the Page to check answers is the last step, and it counts (F-RVW-01, D-86)', () => {
+  it('a Wizard of two Pages has three steps, the last one is the review', () => {
+    const form = wizardForm();
+    const steps = wizardSteps(form, shownOf(form));
+    expect(steps.map((p) => p.id)).toEqual(['page-000001', 'page-000002', REVIEW_STEP_ID]);
+    expect(steps[2]).toMatchObject({ review: true, questionIds: [], title: 'Check your answers' });
+    expect(stepOf(steps, REVIEW_STEP_ID)).toEqual({ index: 2, count: 3 });
+    expect(stepText(2, 3)).toBe('Step 3 of 3');
+  });
+
+  it('three Pages with the review read Step 1 of 4 to Step 4 of 4', () => {
+    const base = wizardForm();
+    const items = { ...base.items, 'q-000004': question('q-000004'), 'page-000003': level('page', 'page-000003', 'Third', 'q-000004'), [ROOT_ID]: { id: ROOT_ID, kind: 'container' as const, children: ['page-000001', 'page-000002', 'page-000003'] } };
+    const form = { ...base, items } as Form;
+    const steps = wizardSteps(form, shownOf(form));
+    expect(steps).toHaveLength(4);
+    expect(stepText(stepOf(steps, 'page-000001').index, steps.length)).toBe('Step 1 of 4');
+    expect(stepText(stepOf(steps, REVIEW_STEP_ID).index, steps.length)).toBe('Step 4 of 4');
+  });
+
+  it('review false leaves it out, and review true or missing keeps it', () => {
+    const form = wizardForm();
+    expect(wizardSteps({ ...form, review: false }, shownOf(form)).map((p) => p.id)).toEqual(['page-000001', 'page-000002']);
+    expect(wizardSteps({ ...form, review: true }, shownOf(form))).toHaveLength(3);
+  });
+
+  it('a form that is not a Wizard, or a Wizard with nothing shown, has no steps at all', () => {
+    expect(wizardSteps(formWithCount(3), ['q-000001'])).toEqual([]);
+    expect(wizardSteps(wizardForm(), [])).toEqual([]);
+  });
+
+  it('a hidden Page is still not counted, and the review follows the answer', () => {
+    const base = wizardForm();
+    const radio = question('q-000001', { type: 'radio', label: 'Go on?', dataName: 'go', options: [{ id: 'opt-yes-01', label: 'Yes', value: 'yes' }, { id: 'opt-no-001', label: 'No', value: 'no' }] });
+    const form: Form = { ...base, items: { ...base.items, 'q-000001': radio, 'q-000002': { ...question('q-000002'), condition: { questionId: 'q-000001', op: 'oneOf', values: ['opt-yes-01'] } }, 'q-000003': { ...question('q-000003'), condition: { questionId: 'q-000001', op: 'oneOf', values: ['opt-yes-01'] } } } };
+    expect(wizardSteps(form, shownOf(form, { go: 'no' })).map((p) => p.id)).toEqual(['page-000001', REVIEW_STEP_ID]);
+    expect(wizardSteps(form, shownOf(form, { go: 'yes' })).map((p) => p.id)).toEqual(['page-000001', 'page-000002', REVIEW_STEP_ID]);
+  });
+
+  it('the last Stage is completed when the person goes on to the review', () => {
+    const form = wizardForm(true);
+    const steps = wizardSteps(form, shownOf(form));
+    expect(wizardStages(steps).map((s) => s.pageIds)).toEqual([['page-000001'], ['page-000002']]);
+    expect(stageCompletedBy(steps, 'page-000002', REVIEW_STEP_ID)).toBe('stage-000002');
+    expect(pageAfter(steps, 'page-000002')?.id).toBe(REVIEW_STEP_ID);
+    expect(pageAfter(steps, REVIEW_STEP_ID)).toBeUndefined();
+  });
+});
+
+describe('T-INF-001: a Page that holds only an information text is a step (F-INF-01, D-92)', () => {
+  it('counts when the text is shown, and not when the Page is hidden', () => {
+    const base = wizardForm();
+    const items = { ...base.items, 'info-000001': info('info-000001', 'Bring your card.'), 'page-000003': level('page', 'page-000003', 'Before you start', 'info-000001'), [ROOT_ID]: { id: ROOT_ID, kind: 'container' as const, children: ['page-000003', 'page-000001', 'page-000002'] } };
+    const form = { ...base, items } as Form;
+    const steps = wizardPages(form, shownOf(form));
+    expect(steps.map((p) => p.id)).toEqual(['page-000003', 'page-000001', 'page-000002']);
+    expect(steps[0]).toMatchObject({ title: 'Before you start', questionIds: [] });
+    const hidden = { ...form, items: { ...form.items, 'page-000003': { ...(form.items['page-000003'] as Container), condition: { questionId: 'q-000001', op: 'given' as const } } } } as Form;
+    expect(wizardPages(hidden, shownOf(hidden)).map((p) => p.id)).toEqual(['page-000001', 'page-000002']);
+  });
+
+  it('an information text inside a Section of a Page counts too', () => {
+    const base = wizardForm();
+    const items = { ...base.items, 'info-000001': info('info-000001', 'Note.'), 'sect-000002': { id: 'sect-000002', kind: 'container' as const, title: 'Notes', children: ['info-000001'] }, 'page-000003': level('page', 'page-000003', 'Notes', 'sect-000002'), [ROOT_ID]: { id: ROOT_ID, kind: 'container' as const, children: ['page-000001', 'page-000002', 'page-000003'] } };
+    const form = { ...base, items } as Form;
+    expect(wizardPages(form, shownOf(form)).map((p) => p.id)).toEqual(['page-000001', 'page-000002', 'page-000003']);
   });
 });

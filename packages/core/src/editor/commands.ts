@@ -212,6 +212,10 @@ export interface FormPatch {
   closesAt?: string | null;
   /** 1 to 10,000. null removes the limit. */
   maxAnswers?: number | null;
+  /** The words after a send, 1 to 2000 characters. null or an empty text goes back to "Your answer was sent." (D-84). */
+  closing?: string | null;
+  /** The Page to check answers of a Wizard. true removes the setting, because true is the default (D-86). */
+  review?: boolean;
 }
 
 export function editForm(form: Form, patch: FormPatch): Result<Form> {

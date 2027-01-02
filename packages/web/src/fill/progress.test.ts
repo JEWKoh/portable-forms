@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import { REVIEW_STEP_ID } from '@portable-forms/core';
 import { wizardOf } from '../testing/fixtures';
 import { clearDraft, saveDraft } from './draft';
 import { clearProgress, loadProgress, progressKey, saveProgress } from './progress';
@@ -24,6 +25,12 @@ describe('T-STG-001: the progress of a Wizard is kept in the browser (D-85)', ()
     saveProgress(window.localStorage, 'form-aaaa-0001', 1, { page, stages: [stage] });
     expect(JSON.parse(window.localStorage.getItem(progressKey('form-aaaa-0001', 1)) ?? '')).toEqual({ page, stages: [stage] });
     expect(loadProgress(window.localStorage, 'form-aaaa-0001', 1, built.form)).toEqual({ page, stages: [stage] });
+  });
+
+  it('the Page to check answers can be the open Page, unless the form has none (D-86)', () => {
+    saveProgress(window.localStorage, 'form-aaaa-0001', 1, { page: REVIEW_STEP_ID, stages: [stage] });
+    expect(loadProgress(window.localStorage, 'form-aaaa-0001', 1, built.form)).toEqual({ page: REVIEW_STEP_ID, stages: [stage] });
+    expect(loadProgress(window.localStorage, 'form-aaaa-0001', 1, { ...built.form, review: false })).toEqual({ stages: [stage] });
   });
 
   it('nothing kept gives an empty progress', () => {
