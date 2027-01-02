@@ -210,6 +210,38 @@ Tests:
 - F-TST-03: The attack tests and axe run on every layout.
 - F-TST-04: A test with a real click shows that a mistake appearing does not move a button between press and release (as D-53 for the editor).
 
+Not built now. The screens keep their present names and buttons until this Part is built.
+
+**Building a form**
+
+**Add an input at a place**
+- F-PAL-01: On a wide screen the inputs stand in a panel beside the form, each with its picture and name. An input is dragged to a place between two questions, into a Section, a Page or a Stage, and dropped there. The places light up as when a question is moved, and it is the same move command and one step of Undo.
+- F-PAL-02: On every screen there is a + between two questions, and at the start and the end. It opens the Add question list, and the new question lands exactly there. This is the way on a phone and with the keyboard. Nobody has to drag.
+- F-PAL-03: When a question is open on a wide screen, the panel of inputs makes room for it. The form itself never becomes narrower than it is today.
+- F-PAL-04: "Add question" stays and adds at the end. The limit of 100 questions counts for every way.
+
+**Toolbar with icons**
+- F-TLB-01: The actions of a form stand in one toolbar of one line that stays at the top while the page scrolls, also at 320 px.
+- F-TLB-02: Icon alone only where nearly everybody knows it: Undo, Redo, Preview, Copy, Delete, Move up, Move down, More. Publish stays a word. Everything else has an icon and a word.
+- F-TLB-03: Behind More, each with icon and word: Close automatically, Close form now, Export form, History, and Delete form last and apart from the others. Responses stays visible once the form was published.
+  New names: "Closing and limit" becomes "Close automatically" everywhere (button, heading, documents, tests), with one line under the heading: "The form stops taking responses at a date, after a number of responses, or whichever comes first." "Close form" becomes "Close form now". The fields and the rules stay.
+  "Save as file" becomes "Export form", and "Open a file" in the list of forms becomes "Import form". The button for responses stays "Export CSV".
+- F-TLB-04: An icon alone has a name for a screen reader, and the name shows on hover and on keyboard focus. Each target is at least 44 px. Delete asks or can be undone, as today.
+- F-TLB-05: The save state ("All changes saved") stays as words.
+- The icons and where they come from are chosen when this Part is built, after reading ui-ux.md of the framework (outside this repository) and https://uxdesign.cc/7-principles-of-icon-design-e7187539e4a2. The choice goes into UIUX.md and the reason into DECISIONS.md. Fixed are only: a free licence that is recorded, the files served by the app itself, and no inline styles.
+- Tests: drop into each kind of place, + at each place, Undo, keyboard only, 320 px, axe, and that every icon alone has a name.
+
+**Address**
+- F-ADR-01: The country field of an address shows the country without the calling code ("Singapore", not "Singapore (+65)"). The phone keeps the code.
+
+**Half stars**
+- F-RAT-01: A star rating has a switch "Allow half stars" in the editor, beside "Number of stars". It is off at first, and a form without the setting keeps whole stars.
+- F-RAT-02: With the switch on, a tap on a star gives that whole star. A tap on the same star again gives half a star less, and one more tap gives the whole star back. So each target stays 44 px. A line under the question says: "Tap the same star again for half a star". The smallest answer is 0.5.
+- F-RAT-03: The arrow keys move by half a star. A half star is drawn as half a shape and not only by colour, and a screen reader hears "3.5 of 5 stars".
+- F-RAT-04: The answer is stored as text, such as "3.5". The server takes halves only when the published version allows them. The CSV and the overview show the halves.
+- F-RAT-05: The setting belongs to form format 4. Turning it off changes only versions published later, and given answers stay as they are.
+- Tests: the switch on and off, a tap, a second and a third tap, the keyboard, 320 px, axe, a half star refused by the server when it is not allowed, CSV, overview, and a form of format 3 opened after the change.
+
 Done when: every F-ID of Part 5 has a scenario and a passing test, the checks named under "Checks on every pull request" pass, and PROGRESS.md names what is done and open.
 
 ### Part 6: Files
@@ -371,6 +403,10 @@ The text of each requirement is in `.kiro/specs/part-5-wizards/requirements.md`,
 | FMT | F-FMT-01 to F-FMT-04 | Containers in the item map, frozen layout, flat data, limits |
 | DCL, RVW, INF | F-DCL-01, F-RVW-01, F-INF-01 | Declaration Page, Page to check answers, information text and closing Page |
 | TST | F-TST-01 to F-TST-04 | Same response in every layout, 100 questions measured, attack tests and axe, no moving button |
+| PAL | F-PAL-01 to F-PAL-04 | Inputs in a panel to drag, + at every place, room for the open question, Add question at the end |
+| TLB | F-TLB-01 to F-TLB-05 | One toolbar of one line, icons and words, More, names and targets, save state in words |
+| ADR | F-ADR-01 | The country of an address without the calling code |
+| RAT | F-RAT-01 to F-RAT-05 | Half stars: the switch, taps, keys and drawing, storage and server, format 4 |
 
 ## Error codes
 
