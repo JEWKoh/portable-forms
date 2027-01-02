@@ -1,3 +1,5 @@
+import type { Purpose } from '../inputs/purpose.js';
+
 /** Form format version 3 (D-03, D-22, D-45, openapi.yaml schema Form). */
 
 export const INPUT_TYPES = ['shortText', 'longText', 'email', 'radio', 'checkboxes', 'phone', 'url', 'number', 'yesNo', 'dropdown', 'rating', 'agree', 'slider', 'rangeSlider', 'date', 'dateRange', 'time', 'datetime', 'ranking', 'address'] as const;
@@ -54,6 +56,8 @@ export interface Question {
   latest?: string;
   /** Phone and address. The start country of the country field, two capital letters of the list of countries. Singapore when missing (D-51). */
   country?: string;
+  /** Short text only. What the browser may fill in, a word of HTML autocomplete such as name. Nothing when missing (D-62). */
+  purpose?: Purpose;
   /** Address only. Old files only: read and ignored, never written. The country of the answer decides the shape (D-52). */
   addressKind?: 'sg' | 'any';
 }

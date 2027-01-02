@@ -106,4 +106,11 @@ describe('forms list', () => {
     await settle();
     expect(text(server)).not.toContain('kept in this browser');
   });
+
+  it('T-SCN-017: "From a scan" stands beside New form only in a build that holds the scan', async () => {
+    const { backend } = await seeded();
+    const link = (view: HTMLElement): HTMLAnchorElement | undefined => [...view.querySelectorAll('a')].find((a) => a.textContent === 'From a scan');
+    expect(link(await mount(<FormsList backend={backend} />))).toBeUndefined();
+    expect(link(await mount(<FormsList backend={backend} scan />))?.getAttribute('href')).toBe('scan.html');
+  });
 });

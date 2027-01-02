@@ -1,3 +1,4 @@
+import { isPurpose } from '../inputs/purpose.js';
 import { isClockTime, isMoment, isRealDay, momentMs } from '../inputs/days.js';
 import { isCountryCode } from '../inputs/countries.js';
 import { compareDecimal, isDecimalText, isOnStep } from '../inputs/decimal.js';
@@ -51,6 +52,10 @@ export function inputSettingsProblem(type: unknown, q: Doc): string | undefined 
   if (has('stars')) {
     if (type !== 'rating') return 'Only a rating has stars.';
     if (!isWhole(q['stars'], MIN_STARS, MAX_STARS)) return `A rating has ${MIN_STARS} to ${MAX_STARS} stars.`;
+  }
+  if (has('purpose')) {
+    if (type !== 'shortText') return 'Only short text has something for the browser to fill in.';
+    if (!isPurpose(q['purpose'])) return 'This is nothing that a browser can fill in.';
   }
   const placeProblem = placeSettingsProblem(type, q);
   return placeProblem ?? dayLimitsProblem(type, q);

@@ -261,6 +261,7 @@ fieldset {
 /* A mistake stands in red under its field, and the field has a red edge. The words say what to do, so no "Problem:". */
 .field .error::before,
 .panel .missing::before,
+.scan-card .missing::before,
 .row .missing::before {
   content: none;
 }
@@ -268,7 +269,8 @@ fieldset {
 .wrong fieldset,
 .field input[aria-invalid='true'],
 .field textarea[aria-invalid='true'],
-.panel input[aria-invalid='true'] {
+.panel input[aria-invalid='true'],
+.scan-card [aria-invalid='true'] {
   border: 2px solid var(--bad);
 }
 
@@ -1014,6 +1016,102 @@ ul.file-problems {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* A new form from a scan: the questions, and beside them the paper. On a phone the paper comes last, and each question shows its own part. */
+.scan-review input,
+.scan-review select {
+  max-width: 100%;
+}
+
+.scan-card,
+.scan-paper {
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  padding: 0.75rem;
+  margin: 1rem 0;
+}
+
+.scan-card h2:focus,
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+.paper,
+.paper-part {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-s);
+}
+
+.paper {
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.paper-part {
+  width: 100%;
+  max-height: 15rem;
+  object-fit: contain;
+  object-position: left;
+}
+
+.scan-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.scan-list button {
+  width: 100%;
+  margin-top: 0.4rem;
+  justify-content: flex-start;
+  text-align: left;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+/* A long text wraps beside its number. */
+.scan-list .row-label {
+  max-width: calc(100% - 2.75rem);
+}
+
+.scan-card .notice {
+  margin-top: 0.75rem;
+}
+
+.scan-card .notice p,
+.scan-card .notice ul {
+  margin: 0.25rem 0;
+}
+
+.scan-paper [aria-pressed='true'],
+.scan-list [aria-current='true'] {
+  border: 2px solid var(--accent);
+}
+
+.scan-review summary {
+  min-height: 44px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .scan-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .scan-paper {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
   }
 }
 

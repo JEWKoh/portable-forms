@@ -169,6 +169,7 @@ export function changeType(form: Form, id: string, to: InputType, options: { con
   }
   delete next.country;
   delete next.addressKind;
+  delete next.purpose;
   if (to !== 'checkboxes') {
     delete next.minChoices;
     delete next.maxChoices;

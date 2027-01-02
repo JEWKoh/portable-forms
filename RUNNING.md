@@ -48,6 +48,7 @@ VITE_PF_MODE=device PF_BASE=/ npm run build -w @portable-forms/web
 | `PF_ALLOWED_HOSTS` | Extra host names a request may use, comma separated | none |
 | `PF_WEB_DIR` | Folder of the built web files | `packages/web/dist` |
 | `PF_BASE`, `VITE_PF_MODE` | Build time: site path, and `device` for the on-device build | `/`, server |
+| `PF_SCAN` | Build time: `1` adds "From a scan". Run `node scripts/fetch-opencv.mjs` first, it fetches 136 MB once | off |
 
 ## Tests
 

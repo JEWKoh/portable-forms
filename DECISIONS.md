@@ -128,10 +128,10 @@ Every package has an exact version (`.npmrc` sets `save-exact=true`). Licences w
 | @playwright/test | 1.66.1 | Apache-2.0 | End-to-end tests in Chromium and WebKit. | e2e |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks in the e2e tests. The licence applies to changes of its own files only. It is a dev dependency and is not shipped. | e2e |
 | uqr | 0.1.3 | MIT | QR code of the fill link (D-27). No dependencies, ships types. Only `encode` is used, and the web app draws the matrix as SVG elements. Read with `npm view uqr@0.1.3 license` on 2027-01-01 and again when it was installed. | web |
-| tesseract.js | 7.0.0 | Apache-2.0 | Reads text on the scan check page (F-SCN-06, D-72). It runs in a worker. Its program tesseract.js-core 7.0.0 (Apache-2.0) comes with it. Licences were read from the package.json of each installed package on 2027-01-02. | web |
+| tesseract.js | 7.0.0 | Apache-2.0 | Reads the words of a scan (F-SCN-08, D-55). It runs in a worker. Its program tesseract.js-core 7.0.0 (Apache-2.0) comes with it. Licences were read from the package.json of each installed package on 2027-01-02. | web |
 | @tesseract.js-data/eng | 1.0.0 | MIT | English language data for tesseract.js, served from our own site so that nothing comes from another server. | web |
-| pdfjs-dist | 6.5.438 | Apache-2.0 | Opens the first page of a PDF on the scan check page. | web |
-| OpenCV.js | 5.1.0 | Apache-2.0 | Finds circles, squares and lines on the scan check page. Not an npm package: `scripts/fetch-opencv.mjs` fetches it from the official release and checks it by SHA-256. It is not committed (D-72). | web |
+| pdfjs-dist | 6.5.438 | Apache-2.0 | Opens the pages of a PDF for the scan. Its standard fonts are not served, because a part of them has GPL-2.0. The fonts of the device are used instead. | web |
+| OpenCV.js | 5.1.0 | Apache-2.0 | Straightens a scan and finds circles, squares, cells and lines. Not an npm package: `scripts/fetch-opencv.mjs` fetches it from the official release and checks it by SHA-256. It is not committed (D-72). | web |
 
 What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Express, an ORM, a state library, a router library (a small hash router is enough for Part 1), a CSS framework. Packages that a later batch adds are added to this table in that batch.
 
@@ -398,3 +398,18 @@ What lost: Ajv at runtime (D-09), `@fastify/static` (D-13), `idb` (D-18), Expres
 - Decided: a page `scan-test.html` of the on-device build, built only when `PF_SCAN=1`. It shows whether a phone can scan, before the rest of Part 4 is built. OpenCV.js is fetched at build time by `scripts/fetch-opencv.mjs` and checked by SHA-256, and it is not committed, because it has 16 MB. The page follows D-55 (own rules for the scan): OpenCV runs in a closed frame, and the page has its own policy.
 - Options: put it into the app; a page on another address.
 - Why: the app does not grow, its policy stays as strict as it is, and only this page may run WebAssembly. Cost: each publish fetches 136 MB. A visitor of the scan check downloads about 24 MB before compression.
+
+### D-73: A poor photo is named before the words are read, with limits from our own photos
+- Decided: the page warns below a sharpness of 30 (0 to 100) and a lightness of 140 (0 to 255), and when the paper touches the edge of the picture. Our good photo has 60 and 221, our poor one 12 and 122. The person decides whether to go on.
+- Options: read everything and let the review show the result (34 wrong questions from the poor photo, and work for the person); refuse a poor photo (the limits are not certain enough for that); warn (chosen).
+- Why: taking the picture again costs seconds, correcting a wrong scan costs minutes. Cost: two numbers that come from only two photos made by a program, so they may have to change.
+
+### D-74: The scan is a page of its own, for the device and for the server, and it is on for phones
+- Decided: `scan.html` is built with `PF_SCAN=1` in both modes and linked from the list of forms. It replaces the scan check page of D-72. The server sends each page its own policy by its exact path. An iPhone 16 Pro Max ran the scan check nine times without a crash, so phones may scan.
+- Options: a screen inside the app (then every screen could run WebAssembly); only on the device (then a form made with the server could not come from a scan); a page of its own (chosen).
+- Why: security. `index.html` keeps the strict policy in both modes. Cost: two entries in the build, and a full page load between the scan and the editor.
+
+### D-75: The rules are measured by the browser tests, not by Python in GitHub Actions
+- Decided: each test form has the list of its questions, and a browser test in CI compares it with what the page finds. A limit for each form lets the test fail when a change makes it worse. Python only draws the forms, by hand. This replaces that line of D-55.
+- Options: a Python job started by hand, as planned (it would measure a second copy of the program and not the one that people use); no limits (a change could make it worse without anybody seeing it); browser tests with limits (chosen).
+- Why: correctness. Cost: about three minutes more in the `e2e` job.
