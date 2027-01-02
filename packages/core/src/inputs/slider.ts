@@ -5,9 +5,9 @@ import { isText, isTexts, tidyText, tidyTexts } from './shapes.js';
 import { asText, type InputHandler } from './types.js';
 
 const MOST_CHARACTERS = 40;
-const SHAPE = 'Use digits only, with a dot for decimals, like 12.5.';
-const BOTH = 'Give both values.';
-const ORDER = 'The lower value cannot be above the upper value.';
+const SHAPE = 'Use digits only, like 12.5';
+const BOTH = 'Enter both the From and To values';
+const ORDER = 'From cannot be higher than To';
 const DECIMAL_PATTERN = '^-?[0-9]+(\\.[0-9]+)?$';
 
 function bounds(q: Question): Record<string, unknown> {
@@ -19,9 +19,9 @@ function bounds(q: Question): Record<string, unknown> {
 function problemOf(text: string, q: Question): { rule: string; message: string } | undefined {
   if (!isDecimalText(text)) return { rule: 'pattern', message: SHAPE };
   const { min, max, step } = sliderBounds(q);
-  if (compareDecimal(text, min) < 0) return { rule: 'range', message: `At least ${min}.` };
-  if (compareDecimal(text, max) > 0) return { rule: 'range', message: `At most ${max}.` };
-  if (!isOnStep(text, min, step)) return { rule: 'step', message: `Choose a value on a step of ${step}, counted from ${min}.` };
+  if (compareDecimal(text, min) < 0) return { rule: 'range', message: `Enter a number of at least ${min}` };
+  if (compareDecimal(text, max) > 0) return { rule: 'range', message: `Enter a number of at most ${max}` };
+  if (!isOnStep(text, min, step)) return { rule: 'step', message: `Use steps of ${step}, starting from ${min}` };
   return undefined;
 }
 

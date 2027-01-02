@@ -1,7 +1,7 @@
 import { getExampleNumber, isPossiblePhoneNumber, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/min';
 import examples from 'libphonenumber-js/examples.mobile.json';
 import { PHONE_DIGITS } from '../format/inputLimits.js';
-import { callingCodeOf, countriesOfCallingCode, countryName, DEFAULT_COUNTRY, isCountryCode } from './countries.js';
+import { callingCodeOf, countriesOfCallingCode, DEFAULT_COUNTRY, isCountryCode } from './countries.js';
 
 /** Spaces, hyphens, dots and brackets may be typed. They are not stored. */
 const TYPED = /^\+?[0-9\s\-.()]+$/;
@@ -14,10 +14,10 @@ export function exampleNumber(country: string): string | undefined {
   return getExampleNumber(code, examples)?.formatNational();
 }
 
-/** The sentence under the number field, in the words of the country: `Enter a phone number for Singapore, like 8123 4567.` */
+/** The sentence under the number field, with an example of the country: `Enter a number like 8123 4567` */
 export function phoneMessage(country: string): string {
   const example = exampleNumber(country);
-  return `Enter a phone number for ${countryName(country)}${example === undefined ? '' : `, like ${example}`}.`;
+  return example === undefined ? 'Enter a valid phone number here' : `Enter a number like ${example}`;
 }
 
 export interface PhoneReading {

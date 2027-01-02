@@ -107,7 +107,7 @@ describe('answer schema and check', () => {
     const paths = r.problems.map((p) => p.path).sort();
     expect(paths).toEqual(['q-000002', 'q-000004', 'q-000005']);
     for (const p of r.problems) expect(p.message).not.toBe('');
-    expect(r.problems.find((p) => p.path === 'q-000002')?.message).toBe('This field is required.');
+    expect(r.problems.find((p) => p.path === 'q-000002')?.message).toBe('Please fill in this field');
   });
 
   it('T-CND-003: an answer to a hidden question is refused with E_HIDDEN_ANSWER', () => {

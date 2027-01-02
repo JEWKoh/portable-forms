@@ -9,7 +9,7 @@ function places(q: Question): number {
   return q.decimals ?? MAX_DECIMALS;
 }
 
-const SHAPE = 'Use digits only, with a dot for decimals, like 12.5.';
+const SHAPE = 'Use digits only, like 12.5';
 
 /**
  * A plain decimal: digits, one sign, a dot. The fill page turns what was typed (comma or dot, by language) into this text (D-46).
@@ -36,9 +36,9 @@ export const number: InputHandler = {
     const text = asText(value);
     if (!isDecimalText(text)) return { rule: 'pattern', message: SHAPE };
     const d = places(q);
-    if (decimalPlaces(text) > d) return { rule: 'pattern', message: d === 0 ? 'Whole numbers only.' : `At most ${d} ${d === 1 ? 'decimal' : 'decimals'}.` };
-    if (q.min !== undefined && compareDecimal(text, q.min) < 0) return { rule: 'range', message: `At least ${q.min}.` };
-    if (q.max !== undefined && compareDecimal(text, q.max) > 0) return { rule: 'range', message: `At most ${q.max}.` };
+    if (decimalPlaces(text) > d) return { rule: 'pattern', message: d === 0 ? 'Enter a whole number without decimals' : `Use at most ${d} ${d === 1 ? 'decimal' : 'decimals'} here` };
+    if (q.min !== undefined && compareDecimal(text, q.min) < 0) return { rule: 'range', message: `Enter a number of at least ${q.min}` };
+    if (q.max !== undefined && compareDecimal(text, q.max) > 0) return { rule: 'range', message: `Enter a number of at most ${q.max}` };
     return undefined;
   },
   message: (rule) => (rule === 'pattern' || rule === 'maxLength' ? SHAPE : undefined),

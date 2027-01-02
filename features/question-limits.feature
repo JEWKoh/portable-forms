@@ -142,7 +142,7 @@ Feature: Add question list and limits per question
     Given a published short text with at most 10 characters
     When a person pastes 12 characters
     Then all 12 characters stay in the field
-    And the mistake says "2 characters too many"
+    And the mistake says "Your answer is 2 characters too long"
 
   @F-LIM-02 @T-LIM-002
   Scenario Outline: The mistake says by how much
@@ -152,10 +152,10 @@ Feature: Add question list and limits per question
 
     Examples:
       | length | sentence                   |
-      | 1      | 2 more characters needed   |
-      | 2      | 1 more character needed    |
-      | 11     | 1 character too many       |
-      | 12     | 2 characters too many      |
+      | 1      | Your answer is 2 characters too short   |
+      | 2      | Your answer is 1 character too short    |
+      | 11     | Your answer is 1 character too long       |
+      | 12     | Your answer is 2 characters too long      |
 
   @F-LIM-02 @T-LIM-002
   Scenario: The fewest counts only when something was answered
@@ -163,7 +163,7 @@ Feature: Add question list and limits per question
     When a person sends it empty
     Then the answer is stored
     When a person sends 1 character
-    Then the mistake says "2 more characters needed"
+    Then the mistake says "Your answer is 2 characters too short"
 
   @F-LIM-03 @T-LIM-002
   Scenario: Characters are counted by code points
@@ -171,7 +171,7 @@ Feature: Add question list and limits per question
     When a person sends 3 emoji
     Then the answer is stored
     When a person sends 4 emoji
-    Then the mistake says "1 character too many"
+    Then the mistake says "Your answer is 1 character too long"
 
   @F-LIM-03 @T-LIM-004
   Scenario: Browser and server count the same
@@ -253,7 +253,7 @@ Feature: Add question list and limits per question
     When a person opens the link and types 2 characters
     Then the hint "Between 3 and 10 characters" and the counter "2 of 10 characters" are shown
     When the person presses Send
-    Then the mistake says "1 more character needed"
+    Then the mistake says "Your answer is 1 character too short"
 
   @F-LIM-06
   Scenario: Limits of Part 3 inputs are planned

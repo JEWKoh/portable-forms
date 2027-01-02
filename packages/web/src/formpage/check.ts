@@ -1,14 +1,14 @@
 import { ADDRESS_PARTS, addressProblems, getQuestion, phoneMessage, validateAnswer, type Answers, type Problem, type Question, type Version } from '@portable-forms/core';
 import { partKey, type AnswerStore } from './store';
 
-const EMAIL_SENTENCE = 'Enter an email address, for example name@example.com.';
+const EMAIL_SENTENCE = 'Enter an email like name@example.com';
 
 /** One sentence for a broken rule, in the words of UIUX.md. */
 function sentence(store: AnswerStore, problem: Problem): string {
   const form = store.form;
   const q = getQuestion(form, problem.path);
-  if (q?.type === 'checkboxes' && problem.rule === 'minItems' && q.minChoices !== undefined) return `Choose at least ${q.minChoices}.`;
-  if (q?.type === 'checkboxes' && problem.rule === 'maxItems' && q.maxChoices !== undefined) return `Choose at most ${q.maxChoices}.`;
+  if (q?.type === 'checkboxes' && problem.rule === 'minItems' && q.minChoices !== undefined) return `Choose at least ${q.minChoices} of these`;
+  if (q?.type === 'checkboxes' && problem.rule === 'maxItems' && q.maxChoices !== undefined) return `Choose at most ${q.maxChoices} of these`;
   // The phone says the country and shows an example number of it.
   if (q?.type === 'phone' && problem.rule !== 'required') return phoneMessage(store.countryOf(q.id));
   if (q?.type === 'email' && (problem.rule === 'pattern' || problem.rule === 'format' || problem.rule === 'type')) return EMAIL_SENTENCE;
@@ -55,6 +55,6 @@ export function check(store: AnswerStore, version: Pick<Version, 'form' | 'answe
     }
   }
   // A doubtful number such as 1,234 is asked about. The sentence replaces the one about its form.
-  for (const id of store.pendingNumbers()) errors.set(id, 'Choose which number you mean.');
+  for (const id of store.pendingNumbers()) errors.set(id, 'Choose which number you mean');
   return { errors, general, values };
 }

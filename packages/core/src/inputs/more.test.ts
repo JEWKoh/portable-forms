@@ -199,7 +199,7 @@ describe('T-RSL-001: range slider', () => {
   });
 
   it('says which rule broke', () => {
-    expect(check(r(), ['40', '10']).message).toMatch(/lower/i);
+    expect(check(r(), ['40', '10']).message).toMatch(/higher than/i);
     expect(check(r(), ['10']).message).toMatch(/both/i);
   });
 

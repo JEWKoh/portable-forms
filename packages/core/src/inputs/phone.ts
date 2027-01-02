@@ -9,7 +9,7 @@ const SEPARATORS = /[\s\-.()]/g;
 const MOST_TYPED = 64;
 const STORED = new RegExp(`^\\+[0-9]{7,${PHONE_DIGITS}}$`);
 
-const SENTENCE = `Enter a phone number with 7 to ${PHONE_DIGITS} digits and its country code, like +65 8123 4567.`;
+const SENTENCE = 'Start the phone number with +, like +65 8123 4567';
 
 /**
  * A + and 7 to 15 digits (E.164), stored without what was typed between the digits (D-51). The server does not know the country

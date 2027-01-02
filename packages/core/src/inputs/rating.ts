@@ -16,6 +16,6 @@ export const rating: InputHandler = {
   normalise: (value) => ((value as string) === '' ? undefined : (value as string)),
   schema: (q) => ({ type: 'string', enum: Array.from({ length: stars(q) }, (_, i) => String(i + 1)) }),
   oneOfSchema: (q, values) => ({ enum: optionValues(q, values) }),
-  message: (rule, q) => (rule === 'enum' ? `Pick a rating from 1 to ${stars(q)}.` : undefined),
+  message: (rule, q) => (rule === 'enum' ? `Pick a rating from 1 to ${stars(q)}` : undefined),
   render: (value, q) => `${asText(value)} of ${stars(q)} stars`,
 };

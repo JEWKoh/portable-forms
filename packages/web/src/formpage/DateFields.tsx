@@ -31,14 +31,24 @@ function DayBox(props: {
 }): ReactNode {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const calendarId = `${useId()}-calendar`;
+  // The calendar lies over the page, so a press anywhere else closes it.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event): void => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
   // The calendar only limits what is real. A typed text that is no day leaves the calendar as it was.
   const close = (): void => {
     setOpen(false);
     toggle.current?.focus();
   };
   return (
-    <>
+    <div className="day-field" ref={box}>
       <div className="day-box">
         <input
           id={props.id}
@@ -71,7 +81,7 @@ function DayBox(props: {
           />
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 

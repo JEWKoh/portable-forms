@@ -22,15 +22,17 @@ export function PhoneField(p: Parts): ReactNode {
           {p.mark}
         </legend>
         {p.help}
-        <div className="part">
-          <label htmlFor={countryId}>Country</label>
-          <CountryField id={countryId} value={country} describedBy={undefined} invalid={false} autoComplete="tel-country-code" onChoose={(code) => store.setCountry(question.id, code)} />
-        </div>
-        <div className="part">
-          <label htmlFor={p.id}>Phone number</label>
+        <div className="phone-row">
+          <label className="sr-only" htmlFor={countryId}>
+            Country
+          </label>
+          <CountryField brief id={countryId} value={country} describedBy={undefined} invalid={false} autoComplete="tel-country-code" onChoose={(code) => store.setCountry(question.id, code)} />
+          <label className="sr-only" htmlFor={p.id}>
+            Phone number
+          </label>
           <input id={p.id} type="tel" inputMode="tel" autoComplete="tel-national" value={typed} aria-invalid={p.error ? true : undefined} aria-describedby={p.describedBy} onChange={(e) => store.set(question.id, e.target.value)} />
-          {p.mistake}
         </div>
+        {p.mistake}
       </fieldset>
     </div>
   );

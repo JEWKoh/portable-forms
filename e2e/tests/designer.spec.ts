@@ -267,10 +267,10 @@ test('T-TYP-006: limits on the number of choices are set in the editor and held 
   // The question is optional, so the fewest counts only when something was ticked.
   await page.getByRole('checkbox', { name: 'Cheese', exact: true }).check();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Choose at least 2.')).toBeVisible();
+  await expect(page.getByText('Choose at least 2 of these')).toBeVisible();
   for (const name of ['Cheese', 'Ham', 'Olives']) await page.getByRole('checkbox', { name, exact: true }).check();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Choose at most 2.')).toBeVisible();
+  await expect(page.getByText('Choose at most 2 of these')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Olives', exact: true }).uncheck();
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
@@ -294,7 +294,7 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   // The question opens, with the message under its field and the focus in it.
-  await expect(page.getByText('Give this question a text.')).toBeVisible();
+  await expect(page.getByText('Give this question a text')).toBeVisible();
   await expect(label).toBeFocused();
   await expectNoAxeViolations(page);
   // The list repeats the refusal under the row. On a phone the open question covers it, but the row is there.
@@ -306,7 +306,7 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   // Typed, cleared and typed again: the placeholder comes back, and nothing has to be deleted.
   await openUnnamed(page);
   await label.fill('Will you come?');
-  await expect(page.getByText('Give this question a text.')).toHaveCount(0);
+  await expect(page.getByText('Give this question a text')).toHaveCount(0);
   await label.fill('');
   await expect(label).toHaveAttribute('placeholder', 'Untitled question');
   await label.fill('Will you come?');
@@ -316,10 +316,10 @@ test('T-QST-013: a new question and its options show placeholders, and Publish n
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const second = page.getByLabel('Option 2', { exact: true });
-  await expect(page.getByText('At least 2 options are needed.')).toHaveCount(1);
+  await expect(page.getByText('At least 2 options are needed')).toHaveCount(1);
   await expect(second).toBeFocused();
   await second.fill('No');
-  await expect(page.getByText('At least 2 options are needed.')).toHaveCount(0);
+  await expect(page.getByText('At least 2 options are needed')).toHaveCount(0);
   await backToList(page);
   await publish(page);
   await expect(page.getByRole('link', { name: 'Responses' })).toBeVisible();
@@ -360,8 +360,8 @@ test('T-QST-014: a text that starts like a placeholder keeps every letter while 
   await expect(page.getByLabel('Option 1', { exact: true })).toHaveValue('Option 1 with rice');
 });
 
-const NO_TEXT = 'Give this question a text.';
-const TWO_NEEDED = 'At least 2 options are needed.';
+const NO_TEXT = 'Give this question a text';
+const TWO_NEEDED = 'At least 2 options are needed';
 
 /** The sentence of a mistake as the panel shows it: an alert under its field. */
 const sentence = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text });
@@ -420,7 +420,7 @@ test('T-QST-015: with more than two options an empty one may be removed, and the
   await page.getByRole('button', { name: 'Add option' }).click();
   await page.getByLabel('Option 3', { exact: true }).focus();
   await page.getByLabel('Help text (optional)').focus();
-  await expect(sentence(page, 'Fill in this option or remove it.')).toHaveCount(1);
+  await expect(sentence(page, 'Fill in this option or remove it')).toHaveCount(1);
 });
 
 test('T-QST-016: a new question shows no red, only the field that was left is marked, and a reload clears the marks', async ({ page }) => {

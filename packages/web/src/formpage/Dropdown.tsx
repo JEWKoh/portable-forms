@@ -23,6 +23,8 @@ export function Dropdown(props: {
   search?: (query: string) => readonly Option[];
   /** The autocomplete token of the box. Off by default. */
   autoComplete?: string;
+  /** A short form of the choice, shown while nobody types, where the box is narrow. The box itself keeps the whole text. */
+  short?: string | undefined;
 }): ReactNode {
   const listId = `${useId()}-list`;
   const chosen = props.options.find((o) => o.value === props.value);
@@ -75,7 +77,7 @@ export function Dropdown(props: {
 
   const activeOption = open ? shown[current] : undefined;
   return (
-    <div className="dropdown">
+    <div className={props.short === undefined ? 'dropdown' : 'dropdown brief'}>
       <input
         id={props.id}
         type="text"
@@ -93,10 +95,20 @@ export function Dropdown(props: {
           setOpen(true);
           setActive(-1);
         }}
+        // The whole text is selected, so the first letter typed starts a new search.
+        onFocus={(e) => e.target.select()}
         onClick={() => setOpen(true)}
         onBlur={close}
         onKeyDown={keys}
       />
+      {props.short === undefined ? null : (
+        <span className="dropdown-short" aria-hidden="true">
+          {props.short}
+        </span>
+      )}
+      <svg className="field-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M6 9.5l6 6 6-6" />
+      </svg>
       {open ? (
         <ul id={listId} role="listbox" aria-label="Options" className="dropdown-list">
           {shown.length === 0 ? (

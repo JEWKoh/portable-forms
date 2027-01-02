@@ -94,13 +94,13 @@ test('T-LIM-008: limits set in the editor show on the fill page before typing, c
   await field.fill('ab');
   await expect(page.getByText('2 of 10 characters')).toBeVisible();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('1 more character needed')).toBeVisible();
+  await expect(page.getByText('Your answer is 1 character too short')).toBeVisible();
   await expectNoAxeViolations(page);
 
   await field.fill('abcdefghijkl');
   await expect(field).toHaveValue('abcdefghijkl');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('2 characters too many')).toBeVisible();
+  await expect(page.getByText('Your answer is 2 characters too long')).toBeVisible();
   await expect(field).toHaveValue('abcdefghijkl');
   await expectNoAxeViolations(page);
 

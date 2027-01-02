@@ -15,8 +15,11 @@ export function CountryField(props: {
   describedBy: string | undefined;
   invalid: boolean;
   autoComplete: string;
+  /** Shows only the calling code, such as +65, while nobody types. */
+  brief?: boolean;
   onChoose: (code: string) => void;
 }): ReactNode {
   const options = useMemo(() => countryList().map(toOption), []);
-  return <Dropdown id={props.id} options={options} value={props.value} describedBy={props.describedBy} invalid={props.invalid} autoComplete={props.autoComplete} search={(query) => findCountries(query).map(toOption)} onChoose={props.onChoose} />;
+  const code = props.brief ? options.find((o) => o.value === props.value)?.label.match(/\+\d+/)?.[0] : undefined;
+  return <Dropdown short={code} id={props.id} options={options} value={props.value} describedBy={props.describedBy} invalid={props.invalid} autoComplete={props.autoComplete} search={(query) => findCountries(query).map(toOption)} onChoose={props.onChoose} />;
 }

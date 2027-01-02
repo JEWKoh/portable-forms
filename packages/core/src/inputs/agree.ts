@@ -1,6 +1,6 @@
 import type { InputHandler } from './types.js';
 
-const TICK = 'Tick the box to agree.';
+const TICK = 'Tick the box to agree';
 
 /** "I agree": the answer is `true` when the box is ticked, and there is no answer otherwise. Never ticked in advance (D-45). */
 export const agree: InputHandler = {

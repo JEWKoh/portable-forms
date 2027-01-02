@@ -71,7 +71,12 @@ The server checks the shape first (text or list of texts), then the handler, the
 | T-PHN-001, T-URL-001 | F-INP-01, 02 | core, api | Phone and address rules, forbidden schemes, shown as text |
 | T-NUM-001, T-NUM-002 | F-INP-03 | core, web | Decimal rules and limits; comma or dot by language; 1,234 is asked about |
 | T-YNO-001, T-DRP-001, T-RAT-001, T-AGR-001 | F-INP-04 to 07 | core, web | Only existing values; two options with text; 3 to 10 stars; never ticked in advance, required must be ticked |
-| T-SLD-001, T-RSL-001 | F-INP-08, 09 | core, web | Limits and step, lower not above upper, starts empty, number box |
+| T-SLD-001, T-RSL-001 | F-INP-08, 09 | core, web | Limits and step, "From" not above "To", starts empty, number box |
+| T-SLD-003 | F-INP-08 | web | A number from 10,000 on is short above its thumb (10K, 12.5K, 1.5M, 2B), and a number that would lose digits stays whole while it fits |
+| T-RSL-003 | F-INP-09 | e2e | The numbers travel with the thumbs, long ones are short until typed into, and the two boxes never cover each other, also at 320 px |
+| T-LOK-001 | D-68 | e2e | A phone is one row, and the open country search takes the whole row until a country is chosen |
+| T-LOK-002 | D-68 | e2e | The calendar lies over the page, moves nothing, and closes on a press outside it |
+| T-LOK-003 | D-68 | e2e | Each mistake is one line of 5 to 12 words, right aligned under its field, on a phone of 390 px |
 | T-DAT-001, T-DRA-001, T-TIM-001, T-DTM-001 | F-INP-10 to 13 | core, web | Real day (29 February in 2024 and not in 2023), range order, 00:00 to 23:59, offset, earliest and latest, typing beside the calendar |
 | T-RNK-001 | F-INP-14 | core, web | Every option once; drag and buttons give the same order |
 | T-SUG-001 | F-SUG-01 | core, web | Suggestion by number of options, no change without a tap |
@@ -87,7 +92,7 @@ The server checks the shape first (text or list of texts), then the handler, the
 | T-PHC-003 | F-INP-15 | web | The country field finds a country by name, ISO code and calling code, shows no flag, works with the keyboard, and the message names the country with its example |
 | T-PHC-004 | F-INP-15 | core, web | The start country is set in the editor, is allowed on a phone only, is kept by the JSON file and is said in the history |
 | T-ADR-001 | F-INP-16 | core | Both shapes (Singapore and another country): each part missing, a postal code with a space, a too long part, required against not required, an unknown part name, the same results from the server and the schema |
-| T-ADR-002 | F-INP-16 | web | One group with a legend, a visible label for each part, each error under its own field, autocomplete tokens and keyboards, fields stacked at 320 px |
+| T-ADR-002 | F-INP-16 | web | One group with a legend, a visible label for each part, each error under its own field, autocomplete tokens and keyboards, parts one under the other at every width |
 | T-ADR-003 | F-INP-16 | core | Conditions only "is given", the type change only to the message box with a notice, the CSV column for each part with the guard, the overview counts only |
 | T-A11Y-001 | NF-A11Y-01 | e2e | axe and keyboard on each new control |
 

@@ -11,7 +11,7 @@ afterEach(async () => {
   delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
-const NO_TEXT = 'Give this question a text.';
+const NO_TEXT = 'Give this question a text';
 const alerts = (view: HTMLElement): string => [...view.querySelectorAll('[role="alert"]')].map((a) => a.textContent).join(' | ');
 const invalid = (view: HTMLElement): HTMLElement[] => [...view.querySelectorAll<HTMLElement>('[aria-invalid="true"]')];
 const field = (view: HTMLElement, label: string): HTMLInputElement => getByLabel(view, label) as HTMLInputElement;
@@ -49,7 +49,7 @@ describe('the open question marks a field when it is left (F-QST-09)', () => {
     await typeInto(field(view, 'Question'), 'Will you come?');
     act(() => field(view, 'Option 2').focus());
     await leave(field(view, 'Option 2'));
-    expect(alerts(view)).toBe('At least 2 options are needed.');
+    expect(alerts(view)).toBe('At least 2 options are needed');
     expect(invalid(view)).toEqual([field(view, 'Option 2')]);
   });
 
@@ -86,7 +86,7 @@ describe('the open question marks a field when it is left (F-QST-09)', () => {
     await click(getButton(view, 'Back to the list'));
     expect(view.querySelector('.panel')).not.toBeNull();
     expect(alerts(view)).toContain(NO_TEXT);
-    expect(alerts(view)).toContain('At least 2 options are needed.');
+    expect(alerts(view)).toContain('At least 2 options are needed');
     expect(invalid(view)).toHaveLength(3);
     expect(document.activeElement).toBe(field(view, 'Question'));
 

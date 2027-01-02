@@ -65,13 +65,13 @@ export interface UnfinishedField {
  */
 export function unfinishedFields(question: Question): UnfinishedField[] {
   const found: UnfinishedField[] = [];
-  if (question.label === UNNAMED_QUESTION) found.push({ field: 'label', rule: 'unnamed', message: 'Give this question a text.' });
+  if (question.label === UNNAMED_QUESTION) found.push({ field: 'label', rule: 'unnamed', message: 'Give this question a text' });
   const options = question.options;
   if (options) {
     if (options.length < MIN_OPTIONS) {
       found.push({ field: 'options', rule: 'options-few', message: `Add at least ${MIN_OPTIONS} options.` });
     } else {
-      const message = options.length > MIN_OPTIONS ? 'Fill in this option or remove it.' : `At least ${MIN_OPTIONS} options are needed.`;
+      const message = options.length > MIN_OPTIONS ? 'Fill in this option or remove it' : `At least ${MIN_OPTIONS} options are needed`;
       for (const o of options) if (isUnnamedOption(o.label)) found.push({ field: `option:${o.id}`, rule: 'options-unnamed', message });
     }
   }

@@ -39,8 +39,8 @@ Feature: Address input, built around the country in the answer
   Scenario: Each part missing is named under its own field
     Given a required address question with the country Singapore
     When a person sends with every part empty
-    Then the message "Enter the block or house number and street." stands under "Block or house number and street"
-    And the message "Enter a postal code of 6 digits, like 238801." stands under "Postal code"
+    Then the message "Please fill in this field" stands under "Block or house number and street"
+    And the message "Enter a postal code of 6 digits" stands under "Postal code"
     And no message stands under "Unit number" or "Building name"
 
   @F-INP-16 @T-ADR-001

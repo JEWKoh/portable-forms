@@ -136,9 +136,9 @@ describe('fill page: all mistakes at once', () => {
     await typeInto(control(view, 'Email'), 'not-an-email');
     await click(getButton(view, 'Send'));
     await settle();
-    expect(errorOf(view, 'Main dish')).toBe('This field is required.');
-    expect(errorOf(view, 'Name')).toBe('This field is required.');
-    expect(errorOf(view, 'Email')).toBe('Enter an email address, for example name@example.com.');
+    expect(errorOf(view, 'Main dish')).toBe('Please fill in this field');
+    expect(errorOf(view, 'Name')).toBe('Please fill in this field');
+    expect(errorOf(view, 'Email')).toBe('Enter an email like name@example.com');
     expect(view.querySelector('[role="alert"]')?.textContent).toContain('3');
     const first = field(view, 'Main dish').querySelector('input');
     expect(document.activeElement).toBe(first);
@@ -152,7 +152,7 @@ describe('fill page: all mistakes at once', () => {
     const name = control(view, 'Name');
     expect(name.getAttribute('aria-invalid')).toBe('true');
     const described = (name.getAttribute('aria-describedby') ?? '').split(' ');
-    expect(described.map((id) => document.getElementById(id)?.textContent)).toContain('This field is required.');
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toContain('Please fill in this field');
     const group = field(view, 'Main dish').querySelector('fieldset');
     expect(group?.getAttribute('aria-describedby')).toBeTruthy();
   });
@@ -164,8 +164,8 @@ describe('fill page: all mistakes at once', () => {
     await settle();
     await typeInto(control(view, 'Email'), 'sam@example.com');
     expect(errorOf(view, 'Email')).toBeUndefined();
-    expect(errorOf(view, 'Name')).toBe('This field is required.');
-    expect(errorOf(view, 'Main dish')).toBe('This field is required.');
+    expect(errorOf(view, 'Name')).toBe('Please fill in this field');
+    expect(errorOf(view, 'Main dish')).toBe('Please fill in this field');
     expect(view.querySelector('[role="alert"].sr-only')?.textContent).toBe('Please check 2 answers before sending.');
     // No box repeats the questions: a mistake stands under its own field only.
     expect(view.querySelector('.problem')).toBeNull();

@@ -43,13 +43,13 @@ describe('the verdict on a length', () => {
 
 describe('the sentences of a length problem', () => {
   it('T-LIM-002: too many, singular and plural', () => {
-    expect(lengthMessage({ kind: 'over', by: 1 })).toBe('1 character too many');
-    expect(lengthMessage({ kind: 'over', by: 2 })).toBe('2 characters too many');
+    expect(lengthMessage({ kind: 'over', by: 1 })).toBe('Your answer is 1 character too long');
+    expect(lengthMessage({ kind: 'over', by: 2 })).toBe('Your answer is 2 characters too long');
   });
 
   it('T-LIM-002: more needed, singular and plural', () => {
-    expect(lengthMessage({ kind: 'under', by: 1 })).toBe('1 more character needed');
-    expect(lengthMessage({ kind: 'under', by: 3 })).toBe('3 more characters needed');
+    expect(lengthMessage({ kind: 'under', by: 1 })).toBe('Your answer is 1 character too short');
+    expect(lengthMessage({ kind: 'under', by: 3 })).toBe('Your answer is 3 characters too short');
   });
 
   it('T-LIM-003: the hint before typing follows the limits the designer set', () => {

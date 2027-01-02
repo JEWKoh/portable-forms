@@ -55,10 +55,10 @@ describe('T-PHC-003: the country list for the web side', () => {
 
 describe('T-PHC-001: the phone check of one country, with the example of the package', () => {
   it.each([
-    ['SG', 'Enter a phone number for Singapore, like 8123 4567.'],
-    ['MY', 'Enter a phone number for Malaysia, like 012-345 6789.'],
-    ['GB', 'Enter a phone number for United Kingdom, like 07400 123456.'],
-    ['US', 'Enter a phone number for United States, like (201) 555-0123.'],
+    ['SG', 'Enter a number like 8123 4567'],
+    ['MY', 'Enter a number like 012-345 6789'],
+    ['GB', 'Enter a number like 07400 123456'],
+    ['US', 'Enter a number like (201) 555-0123'],
   ])('the message for %s', (code, message) => {
     expect(phoneMessage(code)).toBe(message);
   });
@@ -126,7 +126,7 @@ describe('T-PHC-002: a number with a country code sets the country', () => {
 
   it('a change of country with the same typed text gives the new country message', () => {
     expect(readPhone('8123 4567', 'SG').message).toBeUndefined();
-    expect(readPhone('8123 4567', 'US').message).toBe('Enter a phone number for United States, like (201) 555-0123.');
+    expect(readPhone('8123 4567', 'US').message).toBe('Enter a number like (201) 555-0123');
   });
 
   it('a number with a plus and a wrong length keeps the chosen country and says its message', () => {

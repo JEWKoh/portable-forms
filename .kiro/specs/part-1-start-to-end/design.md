@@ -133,7 +133,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-QST-012 | F-QST-02 | unit | options "18 or over", "Under 18" and a clash | derive values, publish, edit labels, delete and add | digit start allowed, unique, frozen, never reused |
 | T-FRM-014 | F-FRM-04 | unit, API | a choice with no option, one option with a text, or an option without a text | publish | E_VALIDATION "Question 1 needs at least 2 options." or "Question 1 has an option without a text.", nothing is published, the same on the server and the device |
 | T-INP-010 | F-FIL-02 | unit | addresses such as `a..b@x.com`, `.a@x.com`, `a@x`, `a@x.c`, `a@-x.com` and valid ones such as `o'neil@x.org` | check | the wrong ones are refused, the valid ones pass, a long wrong address is refused at once |
-| T-QST-013 | F-QST-02, F-FRM-04 | e2e | a new question and a new choice question | look at the fields, type, clear, press Publish | empty fields with the placeholders "Untitled question" and "Option 1", clearing brings the placeholder back, Publish names "Question 2 has no text yet.", shows "This field is required." under each empty field (question text, options), focuses the first, and the messages go when the fields are filled, the button "Responses" shows only after publishing |
+| T-QST-013 | F-QST-02, F-FRM-04 | e2e | a new question and a new choice question | look at the fields, type, clear, press Publish | empty fields with the placeholders "Untitled question" and "Option 1", clearing brings the placeholder back, Publish names "Question 2 has no text yet.", shows "Please fill in this field" under each empty field (question text, options), focuses the first, and the messages go when the fields are filled, the button "Responses" shows only after publishing |
 | T-QST-004 | F-QST-03 | unit | a question with options | copy | new ids, copy right after, no link from others |
 | T-QST-005 | F-QST-04 | unit | a question in a chain | delete | removed from children, dependants flagged |
 | T-QST-006 | F-QST-05 | unit | three questions | move one down, and the last one down | one id moved, second is refused |
@@ -158,7 +158,7 @@ Files that hold tests carry the T-ID in the test name, for example `it("T-FRM-00
 | T-CND-009 | F-CND-07 | unit | a form with conditions | generate the schema and check answers | schema is draft 2020-12, valid and invalid answers are told apart |
 | T-CND-010 | F-CND-07 | unit | an answer with an object for text | check | E_VALIDATION, no throw |
 | T-FIL-001 | F-FIL-01 | e2e | published form | open the link, answer, send | thank-you text, one answer stored |
-| T-FIL-002 | F-FIL-02 | e2e | three mistakes | press Send | all three show under their fields with a red edge and "This field is required." for the empty one, no box lists them, a spoken count, the page scrolls to the first and focus is on it |
+| T-FIL-002 | F-FIL-02 | e2e | three mistakes | press Send | all three show under their fields with a thin red edge and "Please fill in this field" for the empty one, no box lists them, a spoken count, the page scrolls to the first and focus is on it |
 | T-FIL-003 | F-FIL-03 | e2e | half-filled page | reload | values are back |
 | T-FIL-004 | F-FIL-03 | e2e | network cut while sending | send, restore, send | kept, one answer stored |
 | T-FIL-005 | F-FIL-04 | API | stored answer | send the same id again, then with other values | 200 one answer, E_CONFLICT |

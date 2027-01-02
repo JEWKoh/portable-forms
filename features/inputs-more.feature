@@ -226,7 +226,7 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A slider is one line with one thumb, and a press or a drag sets it
     Given a published slider question from 0 to 10 with step 2
     When a person opens the link
-    Then the slider is one line with a hollow thumb and the words "Not answered yet"
+    Then the slider is one line with a grey thumb and a grey number above it
     When the person presses the line near 7, or drags along it with a mouse or a finger
     Then the number box reads 6 or 8, a number on a step, and the thumb is filled
     And a finger that scrolls the page sets nothing
@@ -235,13 +235,30 @@ Feature: More inputs: slider, range slider, dates, time, ranking, overview
   Scenario: A range slider is one line with two thumbs
     Given a published range slider question from 10 to 60 with step 5
     When a person opens the link
-    Then there is one line with two hollow thumbs and the words "Not answered yet"
+    Then there is one line with two grey thumbs and the grey ends of the scale above them
     When the person presses or drags the line
     Then the nearer thumb moves in steps of 5 and the thumbs never cross
-    And the number boxes "Lower value" and "Upper value" show the same values
+    And the number boxes "From" and "To" show the same values
 
   @F-INP-08 @F-LIM-01 @T-SLD-002
   Scenario: The settings of a slider are open when the question is opened
     Given a slider question in the editor
     When the designer opens the question
     Then "Smallest number", "Largest number" and "Step" are shown without opening "Limits"
+
+  @F-INP-10 @T-LOK-002
+  Scenario: The calendar lies over the page and closes on a press outside it
+    Given a published form with a date question above a short text question
+    When a person presses the calendar button inside the date field
+    Then the calendar opens over the page and the short text question does not move
+    When the person presses outside the calendar
+    Then the calendar closes
+
+  @F-INP-09 @T-RSL-003
+  Scenario: The numbers travel with the thumbs and never cover each other
+    Given a published range slider from 0 to 2,000,000 with step 1,000, on a screen 320 px wide
+    When the person types 500,000 in "From" and 1,500,000 in "To"
+    Then the numbers above the thumbs read "500K" and "1.5M" and stand above their thumbs
+    And the form does not become taller
+    When the two values are equal, or both at an end of the line
+    Then the two numbers stand side by side, inside the line, and do not cover each other

@@ -34,7 +34,7 @@ function characters(n: number): string {
 }
 
 export function lengthMessage(problem: LengthProblem): string {
-  return problem.kind === 'over' ? `${problem.by} ${characters(problem.by)} too many` : `${problem.by} more ${characters(problem.by)} needed`;
+  return problem.kind === 'over' ? `Your answer is ${problem.by} ${characters(problem.by)} too long` : `Your answer is ${problem.by} ${characters(problem.by)} too short`;
 }
 
 /** The sentence before typing, from the limits the designer set. The cap alone is not said. */

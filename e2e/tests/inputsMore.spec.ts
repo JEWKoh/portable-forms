@@ -71,16 +71,16 @@ async function journey(page: Page): Promise<void> {
   // The slider and the range slider start empty. Not answered never looks like an answer.
   await expect(page.getByLabel('Volume', { exact: true })).toHaveValue('');
   await expect(page.getByRole('slider', { name: 'Volume slider' })).toHaveAttribute('data-empty', 'true');
-  await expect(page.getByLabel('Lower value', { exact: true })).toHaveValue('');
-  await expect(page.getByLabel('Upper value', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('');
   await expect(field(page, 'Volume').locator('.hint')).toHaveText('Between 0 and 10, in steps of 2');
   await expect(page.locator('ol.ranking')).toHaveClass(/unranked/);
   await expectNoAxeViolations(page);
 
   // Wrong values stand in red under their field, and nothing is sent.
   await page.getByLabel('Volume', { exact: true }).fill('5');
-  await page.getByLabel('Lower value', { exact: true }).fill('40');
-  await page.getByLabel('Upper value', { exact: true }).fill('10');
+  await page.getByLabel('From', { exact: true }).fill('40');
+  await page.getByLabel('To', { exact: true }).fill('10');
   await page.getByLabel('Birthday', { exact: true }).fill('2023-02-29');
   await page.getByLabel('Start', { exact: true }).fill('2024-03-05');
   await page.getByLabel('End', { exact: true }).fill('2024-03-01');
@@ -88,12 +88,12 @@ async function journey(page: Page): Promise<void> {
   await page.getByLabel('Day', { exact: true }).fill('2024-02-29');
   await page.getByRole('button', { name: 'Send' }).click();
   for (const [label, words] of [
-    ['Volume', /step of 2/],
-    ['Budget', /lower value cannot be above/i],
+    ['Volume', /^Use steps of 2, starting from 0$/],
+    ['Budget', /^From cannot be higher than To$/],
     ['Birthday', /real day as YYYY-MM-DD/],
-    ['Holiday', /end cannot be before the start/i],
+    ['Holiday', /^The end is before the start$/],
     ['Alarm', /between 06:00 and 22:00/i],
-    ['Meeting', /day and a time with its time zone/],
+    ['Meeting', /^Enter both a day and a time$/],
   ] as const) {
     await expect(mistake(page, label)).toHaveText(words);
     await expect(mistake(page, label)).toHaveCSS('color', RED);
@@ -106,12 +106,12 @@ async function journey(page: Page): Promise<void> {
   await expect(page.getByRole('slider', { name: 'Volume slider' })).toHaveValue('6');
   await expect(page.getByRole('slider', { name: 'Volume slider' })).not.toHaveAttribute('data-empty', 'true');
   const lower = page.getByRole('slider', { name: 'Lower value slider' });
-  await page.getByLabel('Lower value', { exact: true }).fill('');
-  await page.getByLabel('Upper value', { exact: true }).fill('40');
+  await page.getByLabel('From', { exact: true }).fill('');
+  await page.getByLabel('To', { exact: true }).fill('40');
   await lower.focus();
   await lower.press('ArrowRight');
   await lower.press('ArrowRight');
-  await expect(page.getByLabel('Lower value', { exact: true })).toHaveValue('10');
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('10');
 
   // The date: typed, or picked from the calendar, and it is one answer. The keyboard works in the calendar.
   await page.getByLabel('Birthday', { exact: true }).fill('2024-02-10');
