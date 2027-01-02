@@ -70,6 +70,12 @@ export class AnswerStore {
     return fillMarks(this.form, id, this.byName());
   }
 
+  /** Whether an information text has a mark in it, so it must follow the answers. A text without a mark never changes. */
+  infoHasMarks(id: string): boolean {
+    const item = Object.hasOwn(this.form.items, id) ? this.form.items[id] : undefined;
+    return item?.kind === 'info' && item.text.includes('{{');
+  }
+
   /** What one answer is in words, for the Page to check answers. Nothing when it has none or is not shown. */
   answerWords(id: string): string {
     const q = getQuestion(this.form, id);
