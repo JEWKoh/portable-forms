@@ -2209,3 +2209,55 @@ ol.answers dd.lines {
 .fill.attempted .field.wrong fieldset {
   margin-bottom: 0;
 }
+
+/* Information text, declaration Page, Page to check answers and closing words (D-84, D-96 to D-100). Words only: an answer inside them is text. */
+.info-text,
+.closing,
+.review-answer {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.info-text {
+  margin: 1rem 0;
+}
+
+.declaration {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-wash);
+}
+
+.review-page {
+  margin: 1rem 0;
+}
+
+.review-stage {
+  margin: 1.5rem 0 0;
+}
+
+.review-list {
+  margin: 0;
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-item dt {
+  color: var(--muted);
+}
+
+.review-item dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+}

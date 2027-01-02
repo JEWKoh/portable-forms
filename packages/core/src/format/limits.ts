@@ -15,6 +15,13 @@ export function questionCount(form: Form): number {
   return n;
 }
 
+/** Information texts do not count as questions, and have a limit of their own. */
+export function infoCount(form: Form): number {
+  let n = 0;
+  for (const item of Object.values(form.items)) if (item.kind === 'info') n++;
+  return n;
+}
+
 function containersOf(form: Form, level: 'page' | 'stage' | undefined): number {
   let n = 0;
   for (const item of Object.values(form.items)) if (item.kind === 'container' && item.id !== form.root && item.level === level) n++;

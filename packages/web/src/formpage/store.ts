@@ -1,4 +1,4 @@
-import { addressStartCountry, DEFAULT_COUNTRY, decimalSeparatorOf, getQuestion, isCountryCode, orderedQuestionIds, readNumber, readPhone, visibleItems, type AddressValue, type Answers, type Form, type NumberReading } from '@portable-forms/core';
+import { addressStartCountry, answerText, DEFAULT_COUNTRY, decimalSeparatorOf, fillMarks, getQuestion, isCountryCode, orderedQuestionIds, readNumber, readPhone, visibleItems, type AddressValue, type Answers, type Form, type NumberReading } from '@portable-forms/core';
 
 /** A typed text, a list of texts, or the typed parts of an address. */
 export type Value = string | string[] | AddressValue;
@@ -30,6 +30,7 @@ export class AnswerStore {
   private shown: string[] = [];
   private keyListeners = new Map<string, Set<Listener>>();
   private shownListeners = new Set<Listener>();
+  private anyListeners = new Set<Listener>();
   private errorCount = 0;
   private errorListeners = new Set<Listener>();
   /** Called after a value changed, with the question id. */
@@ -62,6 +63,18 @@ export class AnswerStore {
       if (!isBlank(value)) out[q.dataName] = value;
     }
     return out;
+  }
+
+  /** The words of an information text with the answers of earlier questions in it, as plain text (D-84, D-96). */
+  infoText(id: string): string {
+    return fillMarks(this.form, id, this.byName());
+  }
+
+  /** What one answer is in words, for the Page to check answers. Nothing when it has none or is not shown. */
+  answerWords(id: string): string {
+    const q = getQuestion(this.form, id);
+    const answers = this.answersToSend();
+    return q && Object.hasOwn(answers, q.dataName) ? answerText(q, answers[q.dataName]) : '';
   }
 
   /** The answers to send: shown questions only, no empty values. */
@@ -167,6 +180,12 @@ export class AnswerStore {
     return () => void this.shownListeners.delete(listener);
   };
 
+  /** Wakes after any value changed. Only an information text with a mark in it listens. */
+  subscribeAny = (listener: Listener): (() => void) => {
+    this.anyListeners.add(listener);
+    return () => void this.anyListeners.delete(listener);
+  };
+
   subscribeErrors = (listener: Listener): (() => void) => {
     this.errorListeners.add(listener);
     return () => void this.errorListeners.delete(listener);
@@ -184,6 +203,7 @@ export class AnswerStore {
     if (changed) this.shown = next;
     this.wake(id);
     if (changed) for (const listener of this.shownListeners) listener();
+    for (const listener of this.anyListeners) listener();
     this.onChange(id);
   }
 
@@ -211,6 +231,7 @@ export class AnswerStore {
     this.shown = this.computeShown();
     for (const set of this.keyListeners.values()) for (const listener of set) listener();
     for (const listener of this.shownListeners) listener();
+    for (const listener of this.anyListeners) listener();
     for (const listener of this.errorListeners) listener();
   }
 }

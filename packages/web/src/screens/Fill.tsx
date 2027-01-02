@@ -9,6 +9,9 @@ import { useLoader } from '../hooks/useLoader';
 
 const DRAFT_DELAY_MS = 300;
 
+/** What the closing Page says when the designer wrote no words (D-84). */
+const CLOSING = 'Your answer was sent.';
+
 export interface FillProps {
   backend: FormsBackend;
   formId: string;
@@ -132,7 +135,7 @@ function FillForm(props: FillProps & { published: PublicForm }): ReactNode {
     return (
       <div className="page">
         <h1>Thank you</h1>
-        <p>Your answer was sent.</p>
+        <p className="closing">{form.closing ?? CLOSING}</p>
         <button
           type="button"
           onClick={() => {

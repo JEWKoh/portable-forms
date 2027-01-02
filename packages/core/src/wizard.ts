@@ -11,6 +11,8 @@ export interface WizardPage {
   stageTitle?: string;
   /** Shown questions in reading order, also those inside the Sections of the Page. */
   questionIds: string[];
+  /** The last step, the Page to check answers. It is no item of the form (D-86). */
+  review?: true;
 }
 
 export interface WizardStage {
@@ -20,7 +22,8 @@ export interface WizardStage {
   pageIds: string[];
 }
 
-function questionsIn(form: Form, container: Container, shown: ReadonlySet<string>, out: string[], seen: Set<string>): void {
+/** Collects the shown questions of a Page in reading order. `info.shown` turns true when a shown information text stands in it. */
+function questionsIn(form: Form, container: Container, shown: ReadonlySet<string>, out: string[], seen: Set<string>, info: { shown: boolean }): void {
   for (const id of container.children) {
     if (seen.has(id)) continue;
     seen.add(id);
@@ -28,14 +31,19 @@ function questionsIn(form: Form, container: Container, shown: ReadonlySet<string
       if (shown.has(id)) out.push(id);
       continue;
     }
+    if (form.items[id]?.kind === 'info') {
+      if (shown.has(id)) info.shown = true;
+      continue;
+    }
     const inner = getContainer(form, id);
-    if (inner && inner.level === undefined) questionsIn(form, inner, shown, out, seen);
+    if (inner && inner.level === undefined) questionsIn(form, inner, shown, out, seen, info);
   }
 }
 
 /**
- * The steps of a Wizard for the questions that are shown now. A Page with nothing shown is no step, so a Page that a condition
- * hides is not counted (F-WIZ-02). A form that is not a Wizard has no steps.
+ * The steps of a Wizard for the questions and information texts that are shown now (`shown` is what `visibleItems` gives).
+ * A Page with nothing shown is no step, so a Page that a condition hides is not counted (F-WIZ-02). A Page that holds only a shown
+ * information text is a step (D-97). A form that is not a Wizard has no steps. The Page to check answers is added by `wizardSteps`.
  */
 export function wizardPages(form: Form, shown: readonly string[]): WizardPage[] {
   if (form.layout !== 'wizard') return [];
@@ -46,8 +54,9 @@ export function wizardPages(form: Form, shown: readonly string[]): WizardPage[] 
   const take = (page: Container, stage?: { id: string; title: string }): void => {
     pageNumber += 1;
     const questionIds: string[] = [];
-    questionsIn(form, page, visible, questionIds, new Set());
-    if (questionIds.length === 0) return;
+    const info = { shown: false };
+    questionsIn(form, page, visible, questionIds, new Set(), info);
+    if (questionIds.length === 0 && !info.shown) return;
     out.push({ id: page.id, title: page.title ?? `Page ${pageNumber}`, ...(stage ? { stageId: stage.id, stageTitle: stage.title } : {}), questionIds });
   };
   for (const id of getContainer(form, form.root)?.children ?? []) {
@@ -110,7 +119,11 @@ export function stageCompletedBy(pages: readonly WizardPage[], from: string, to:
 /** The id of the last step, the Page to check answers (D-86). It is no item of the form. */
 export const REVIEW_STEP_ID = 'review-step';
 
+export const REVIEW_TITLE = 'Check your answers';
+
 /** The steps of a Wizard and, last, the Page to check answers unless the form switched it off (D-86). */
 export function wizardSteps(form: Form, shown: readonly string[]): WizardPage[] {
-  return wizardPages(form, shown);
+  const pages = wizardPages(form, shown);
+  if (pages.length === 0 || form.review === false) return pages;
+  return [...pages, { id: REVIEW_STEP_ID, title: REVIEW_TITLE, questionIds: [], review: true }];
 }

@@ -107,7 +107,7 @@ describe('T-SCN-013: from the review to a form', () => {
     expect(form.status).toBe('draft');
     const root = form.items[form.root];
     const top = root?.kind === 'container' ? root.children.map((c) => form.items[c]) : [];
-    expect(top.map((i) => (i?.kind === 'container' ? [i.title, i.children.length] : i?.label))).toEqual(['Name', ['Food', 2], ['Money', 1], 'End']);
+    expect(top.map((i) => (i?.kind === 'container' ? [i.title, i.children.length] : i?.kind === 'question' ? i.label : undefined))).toEqual(['Name', ['Food', 2], ['Money', 1], 'End']);
     const q = questionsInOrder(form);
     expect(q[1]).toMatchObject({ required: true, options: [{ label: 'Rice', value: 'rice' }, { label: 'Soup', value: 'soup' }] });
     expect(q[2]).toMatchObject({ stars: 7, help: 'From Poor to Excellent' });

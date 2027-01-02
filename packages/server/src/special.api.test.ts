@@ -53,8 +53,11 @@ describe('T-DCL-001: a declaration Page on the server (F-DCL-01)', () => {
   it('the server refuses a declaration flag that is not on a Page, a closing text that is too long or broken, and a review that is not true or false', async () => {
     const t = await makeApp();
     const body = declarationBody(FORM);
-    const flagged = { ...body, items: { ...body.items, 'q-wiz-0001': { ...items(body)['q-wiz-0001'], declaration: true } } };
-    expect((await call(t.app, 'POST', '/api/forms', { body: flagged })).status).toBe(422);
+    const flagged = await call(t.app, 'POST', '/api/forms', { body: { ...body, items: { ...body.items, [ROOT]: { ...items(body)[ROOT], declaration: true } } } });
+    expect(flagged.status).toBe(422);
+    expect(flagged.as<Problem>().problems?.[0]).toMatchObject({ path: ROOT, rule: 'declaration' });
+    const text = await call(t.app, 'POST', '/api/forms', { body: { ...body, items: { ...body.items, 'page-wiz-0001': { ...items(body)['page-wiz-0001'], declaration: 'yes' } } } });
+    expect(text.as<Problem>().problems?.[0]?.rule).toBe('declaration');
     const longer = await call(t.app, 'POST', '/api/forms', { body: { ...body, closing: 'x'.repeat(2001) } });
     expect(longer.status).toBe(422);
     expect(longer.as<Problem>().problems?.[0]?.rule).toBe('closing');

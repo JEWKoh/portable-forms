@@ -36,10 +36,12 @@ export function describeChanges(before: Form | undefined, after: Form): string[]
   const diff = diffForms(before, after);
   return [
     ...count(diff.added, 'question', 'added'),
+    ...count(diff.added, 'information text', 'added'),
     ...count(diff.added, 'section', 'added'),
     ...count(diff.added, 'page', 'added'),
     ...count(diff.added, 'stage', 'added'),
     ...count(diff.removed, 'question', 'removed'),
+    ...count(diff.removed, 'information text', 'removed'),
     ...count(diff.removed, 'section', 'removed'),
     ...count(diff.removed, 'page', 'removed'),
     ...count(diff.removed, 'stage', 'removed'),

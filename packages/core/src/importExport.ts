@@ -30,8 +30,9 @@ function conditionOut(c: Condition): Doc {
 }
 
 function itemOut(item: Item): Doc {
+  if (item.kind === 'info') return pick(item, ['id', 'kind', 'text']);
   if (item.kind === 'container') {
-    const out = pick(item, ['id', 'kind', 'level', 'title']);
+    const out = pick(item, ['id', 'kind', 'level', 'title', 'declaration']);
     if (item.condition) out['condition'] = conditionOut(item.condition);
     return { ...out, children: item.children };
   }
@@ -51,7 +52,7 @@ export function exportForm(form: Form): string {
     const item = Object.hasOwn(form.items, id) ? form.items[id] : undefined;
     if (item) items[id] = itemOut(item);
   }
-  const doc = { formatVersion: form.formatVersion, ...pick(form, ['title', 'description', 'closesAt', 'maxAnswers', 'layout', 'root']), items };
+  const doc = { formatVersion: form.formatVersion, ...pick(form, ['title', 'description', 'closesAt', 'maxAnswers', 'layout', 'review', 'closing', 'root']), items };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
@@ -107,7 +108,7 @@ function findForbidden(value: unknown, path: string, depth: number, out: ImportP
   }
 }
 
-const FORM_KEYS = ['formatVersion', 'title', 'description', 'closesAt', 'maxAnswers', 'layout', 'root', 'items'] as const;
+const FORM_KEYS = ['formatVersion', 'title', 'description', 'closesAt', 'maxAnswers', 'layout', 'review', 'closing', 'root', 'items'] as const;
 
 /** Reads the text of a file into a new draft form, or says where and why it cannot (F-IMP-02). Nothing is stored here. */
 export function parseImport(text: string, options: ImportOptions): ImportResult {

@@ -191,10 +191,11 @@ describe('T-WIZ-004: one response, at the end (F-WIZ-04)', () => {
     await typeInto(control(view, 'Email'), 'sam@example.com');
     await click(getButton(view, 'Next'));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(queryButton(view, 'Next')).toBeUndefined();
+    expect(queryButton(view, 'Send')).toBeUndefined();
     await typeInto(control(view, 'Notes'), 'Good');
     await click(getButton(view, 'Next'));
     expect(title(view).textContent).toBe('Check your answers');
+    expect(queryButton(view, 'Next')).toBeUndefined();
     expect(onSubmit).not.toHaveBeenCalled();
     await click(getButton(view, 'Send'));
     expect(onSubmit).toHaveBeenCalledTimes(1);

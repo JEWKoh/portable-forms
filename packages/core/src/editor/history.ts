@@ -3,7 +3,7 @@ import type { Form, Item } from '../format/types.js';
 /** A change of one item (undefined = absent), or of the title or description. */
 type Patch =
   | { kind: 'item'; id: string; before: Item | undefined; after: Item | undefined }
-  | { kind: 'field'; key: 'title' | 'description'; before: string | undefined; after: string | undefined };
+  | { kind: 'field'; key: 'title' | 'description' | 'closing' | 'review'; before: string | boolean | undefined; after: string | boolean | undefined };
 
 const MAX_STEPS = 100;
 
@@ -13,7 +13,7 @@ function same(a: unknown, b: unknown): boolean {
 
 function diff(before: Form, after: Form): Patch[] {
   const patches: Patch[] = [];
-  for (const key of ['title', 'description'] as const) {
+  for (const key of ['title', 'description', 'closing', 'review'] as const) {
     if (before[key] !== after[key]) patches.push({ kind: 'field', key, before: before[key], after: after[key] });
   }
   const ids = new Set([...Object.keys(before.items), ...Object.keys(after.items)]);
@@ -33,7 +33,7 @@ function apply(form: Form, patches: Patch[], forward: boolean): Form {
       if (value === undefined) delete next.items[p.id];
       else next.items[p.id] = value as Item;
     } else if (value === undefined) delete next[p.key];
-    else next[p.key] = value as string;
+    else (next as unknown as Record<string, unknown>)[p.key] = value;
   }
   return next;
 }

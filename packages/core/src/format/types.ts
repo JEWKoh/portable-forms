@@ -102,9 +102,11 @@ export interface InfoItem {
   id: string;
   kind: 'info';
   text: string;
+  /** An information text has no condition, so that every item that has one is a question or a container. */
+  condition?: undefined;
 }
 
-export type Item = Question | Container;
+export type Item = Question | Container | InfoItem;
 
 /** What was published for one question id: its data name and the values of its options, for good. */
 export interface FrozenName {

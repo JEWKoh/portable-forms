@@ -39,7 +39,7 @@ function holds(condition: Condition, source: Question, answers: Answers): boolea
 }
 
 /**
- * The ids of the questions that are shown for these answers, in order.
+ * The ids of the questions and the information texts that are shown for these answers, in order.
  * A question is shown when it has no condition, or when its source is shown and the condition holds, and when every Section, Page
  * and Stage around it is shown (F-CND-09). A Section, a Page or a Stage has a condition like a question.
  * A source that is missing or not earlier cannot be read, so its dependant is hidden.
@@ -56,9 +56,9 @@ export function visibleItems(form: Form, answers: Answers): string[] {
     const c = item.condition;
     const source = c && shown.has(c.questionId) ? getQuestion(form, c.questionId) : undefined;
     const open = parentShown && (!c || (source !== undefined && holds(c, source, answers)));
-    if (item.kind === 'question') {
+    if (item.kind === 'question' || item.kind === 'info') {
       if (open) {
-        shown.add(id);
+        if (item.kind === 'question') shown.add(id);
         order.push(id);
       }
       return;
@@ -109,6 +109,7 @@ const WORDS = { question: 'Question', section: 'Section', page: 'Page', stage: '
 
 function nameOf(item: Item): string {
   if (item.kind === 'question') return `${WORDS.question} '${item.label}'`;
+  if (item.kind === 'info') return `Information text '${item.text.slice(0, 40)}'`;
   return `${WORDS[item.level ?? 'section']} '${item.title ?? 'without a title'}'`;
 }
 

@@ -9,7 +9,7 @@ export interface Context {
   now: () => Date;
 }
 
-const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'frozenNames', 'items', 'closesAt', 'maxAnswers', 'layout']);
+const FORM_KEYS = new Set(['formatVersion', 'id', 'revision', 'title', 'description', 'status', 'publishedVersion', 'createdAt', 'updatedAt', 'root', 'frozenNames', 'items', 'closesAt', 'maxAnswers', 'layout', 'review', 'closing']);
 
 /** The form of a body: an object with a format number, only known keys, then the core rules. */
 function bodyForm(body: unknown): Form {

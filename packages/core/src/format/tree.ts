@@ -1,10 +1,11 @@
 import type { Form, Item, Layout } from './types.js';
 
 /** What an item is in the tree (D-79). A container without a level is a Section. */
-export type Role = 'root' | 'stage' | 'page' | 'section' | 'question';
+export type Role = 'root' | 'stage' | 'page' | 'section' | 'question' | 'info';
 
 export function roleOf(item: Item, isRoot: boolean): Role {
   if (item.kind === 'question') return 'question';
+  if (item.kind === 'info') return 'info';
   if (isRoot) return 'root';
   return item.level ?? 'section';
 }
@@ -13,14 +14,15 @@ export function roleOf(item: Item, isRoot: boolean): Role {
 export function mayHold(parent: Role, child: Role, layout: Layout | undefined): boolean {
   switch (parent) {
     case 'root':
-      return layout === 'wizard' ? child === 'page' || child === 'stage' : child === 'section' || child === 'question';
+      return layout === 'wizard' ? child === 'page' || child === 'stage' : child === 'section' || child === 'question' || child === 'info';
     case 'stage':
       return child === 'page';
     case 'page':
-      return child === 'section' || child === 'question';
+      return child === 'section' || child === 'question' || child === 'info';
     case 'section':
-      return child === 'question';
+      return child === 'question' || child === 'info';
     case 'question':
+    case 'info':
       return false;
   }
 }

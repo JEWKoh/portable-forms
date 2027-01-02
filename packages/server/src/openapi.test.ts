@@ -220,7 +220,7 @@ describe('format 4 in the contract', () => {
 
   it('T-INF-001: the contract has the information text, the declaration, the review switch and the closing words', () => {
     const schemas = spec.components.schemas as unknown as Record<string, { properties?: Record<string, Record<string, unknown>> }>;
-    expect(schemas['InfoItem']?.properties?.['kind']).toMatchObject({ enum: ['info'] });
+    expect(schemas['InfoItem']?.properties?.['kind']).toMatchObject({ const: 'info' });
     expect(schemas['InfoItem']?.properties?.['text']).toMatchObject({ type: 'string', minLength: 1, maxLength: 2000 });
     expect(schema('Container').properties['declaration']).toMatchObject({ type: 'boolean' });
     expect(schema('Form').properties['review']).toMatchObject({ type: 'boolean' });

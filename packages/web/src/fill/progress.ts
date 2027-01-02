@@ -1,4 +1,4 @@
-import { getContainer, type Form } from '@portable-forms/core';
+import { getContainer, REVIEW_STEP_ID, type Form } from '@portable-forms/core';
 import type { Progress } from '../formpage';
 
 const PREFIX = 'pf-wizard';
@@ -22,7 +22,9 @@ export function loadProgress(storage: Storage, formId: string, version: number, 
   const { page, stages } = parsed as Record<string, unknown>;
   const levelOf = (id: unknown): string | undefined => (typeof id === 'string' ? getContainer(form, id)?.level : undefined);
   const kept = Array.isArray(stages) ? [...new Set(stages.filter((id): id is string => levelOf(id) === 'stage'))] : [];
-  return typeof page === 'string' && levelOf(page) === 'page' ? { page, stages: kept } : { stages: kept };
+  // The Page to check answers is no item of the form, so it is named by its own id, and only when the form has one (D-86).
+  const known = typeof page === 'string' && (levelOf(page) === 'page' || (page === REVIEW_STEP_ID && form.review !== false));
+  return typeof page === 'string' && known ? { page, stages: kept } : { stages: kept };
 }
 
 /** Keeps the progress. A full or blocked storage is not an error for the person: the Wizard still works. */

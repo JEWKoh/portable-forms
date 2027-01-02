@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { getContainer, getQuestion, jsonSchemaFor, orderedQuestionIds, type Answers, type Form, type Version } from '@portable-forms/core';
 import { check } from './check';
 import { Field } from './Field';
+import { Info } from './Info';
 import { MistakeLine } from './MistakeLine';
+import { ReviewPage } from './ReviewPage';
 import { StageList } from './Stages';
 import { useWizard, type Progress } from './useWizard';
 import { AnswerStore, questionOf } from './store';
@@ -53,12 +55,13 @@ function Body(props: { form: Form; containerId: string; shown: readonly string[]
   const Heading = props.level;
   const field = (id: string): ReactNode => {
     const question = getQuestion(form, id);
-    return question ? <Field key={id} question={question} store={store} onRender={props.onRender} /> : null;
+    if (question) return <Field key={id} question={question} store={store} onRender={props.onRender} />;
+    return form.items[id]?.kind === 'info' ? <Info key={id} id={id} store={store} /> : null;
   };
   return (
     <>
       {(getContainer(form, props.containerId)?.children ?? []).map((id) => {
-        if (getQuestion(form, id)) return shown.has(id) ? field(id) : null;
+        if (getQuestion(form, id) || form.items[id]?.kind === 'info') return shown.has(id) ? field(id) : null;
         const section = getContainer(form, id);
         const inside = (section?.children ?? []).filter((c) => shown.has(c));
         if (!section || inside.length === 0) return null;
@@ -135,7 +138,8 @@ export function FormPage(props: FormPageProps): ReactNode {
     const failing = new Set(store.errorList().map(([key]) => questionOf(key)));
     const id = orderedQuestionIds(form).find((q) => failing.has(q));
     const there = id === undefined ? undefined : wizard.pages.find((p) => p.questionIds.includes(id));
-    if (wizard.active && there && there.id !== wizard.current?.id) wizard.move(there.id, { focus: false });
+    // From the Page to check answers the person goes to the Page with the mistake, and Next then comes back (D-76).
+    if (wizard.active && there && there.id !== wizard.current?.id) wizard.move(there.id, { focus: false, returning: wizard.current?.review === true });
     setFocusRound((n) => n + 1);
   };
 
@@ -155,8 +159,10 @@ export function FormPage(props: FormPageProps): ReactNode {
       return;
     }
     markAttempted(false);
-    const completed = wizard.completes(next);
-    wizard.move(next.id, completed === undefined ? {} : { completed });
+    // After a Change the person goes back to the Page to check answers, and skips the Pages between (D-76).
+    const target = wizard.returning && wizard.review ? wizard.review : next;
+    const completed = wizard.completes(target);
+    wizard.move(target.id, completed === undefined ? {} : { completed });
   };
 
   /** Back checks nothing and keeps every answer (F-WIZ-01). The mistakes of the Page it leaves are not shown again until Next. */
@@ -205,6 +211,8 @@ export function FormPage(props: FormPageProps): ReactNode {
   const total = mistakes.size + general.length;
   const wizardMode = wizard.active;
   const Heading = Title === 'h1' ? 'h2' : 'h3';
+  const declaration = wizardMode && wizard.current !== undefined && getContainer(form, wizard.current.id)?.declaration === true;
+  const body = <Body form={form} containerId={wizardMode && wizard.current ? wizard.current.id : form.root} shown={shown} store={store} onRender={onFieldRender} level={wizardMode ? (Title === 'h1' ? 'h3' : 'h4') : Title === 'h1' ? 'h2' : 'h3'} />;
   return (
     <form className={`page fill${wizardMode ? ' wizard' : ''}${attempted ? ' attempted' : ''}`} onSubmit={send} noValidate>
       <Title>{form.title}</Title>
@@ -233,7 +241,13 @@ export function FormPage(props: FormPageProps): ReactNode {
         </div>
       ) : null}
       {orderedQuestionIds(form).length === 0 ? <p>This form has no questions.</p> : null}
-      <Body form={form} containerId={wizardMode && wizard.current ? wizard.current.id : form.root} shown={shown} store={store} onRender={onFieldRender} level={wizardMode ? (Title === 'h1' ? 'h3' : 'h4') : Title === 'h1' ? 'h2' : 'h3'} />
+      {wizardMode && wizard.current?.review ? (
+        <ReviewPage pages={wizard.pages} store={store} level={Title === 'h1' ? 'h3' : 'h4'} onChange={(id) => wizard.move(id, { returning: true })} />
+      ) : declaration ? (
+        <div className="declaration">{body}</div>
+      ) : (
+        body
+      )}
       {notice ? (
         <p className="problem" role="alert">
           {notice}

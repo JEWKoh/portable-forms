@@ -3,12 +3,12 @@ import type { Form, Item } from '../format/types.js';
 
 export interface ItemRef {
   id: string;
-  kind: 'question' | 'section' | 'page' | 'stage';
+  kind: 'question' | 'information text' | 'section' | 'page' | 'stage';
   label: string;
 }
 
 export interface ItemChange extends ItemRef {
-  /** label, help, required, type, options, condition, limits (question), title (section). */
+  /** label, help, required, type, options, condition, limits (question), title and declaration (section, Page), text (information text). */
   fields: string[];
 }
 
@@ -17,7 +17,7 @@ export interface FormDiff {
   removed: ItemRef[];
   changed: ItemChange[];
   moved: ItemRef[];
-  /** title, description, closing date, response limit, layout. */
+  /** title, description, closing date, response limit, layout, closing text, page to check answers. */
   settings: string[];
 }
 
@@ -25,8 +25,11 @@ const SECTION_WORD = 'Untitled section';
 const PAGE_WORD = 'Untitled page';
 const STAGE_WORD = 'Untitled stage';
 
+const MAX_INFO_LABEL = 100;
+
 function refOf(item: Item): ItemRef {
   if (item.kind === 'question') return { id: item.id, kind: 'question', label: item.label };
+  if (item.kind === 'info') return { id: item.id, kind: 'information text', label: item.text.slice(0, MAX_INFO_LABEL) };
   if (item.level === 'page') return { id: item.id, kind: 'page', label: item.title ?? PAGE_WORD };
   if (item.level === 'stage') return { id: item.id, kind: 'stage', label: item.title ?? STAGE_WORD };
   return { id: item.id, kind: 'section', label: item.title ?? SECTION_WORD };
@@ -39,8 +42,12 @@ function same(a: unknown, b: unknown): boolean {
 const SETTING_KEYS = ['unit', 'min', 'max', 'decimals', 'stars', 'step', 'earliest', 'latest'] as const;
 
 function fieldsChanged(before: Item, after: Item): string[] {
+  if (before.kind === 'info' || after.kind === 'info') {
+    return before.kind === 'info' && after.kind === 'info' && before.text !== after.text ? ['text'] : [];
+  }
   if (before.kind === 'container' || after.kind === 'container') {
-    return before.kind === 'container' && after.kind === 'container' && before.title !== after.title ? ['title'] : [];
+    if (before.kind !== 'container' || after.kind !== 'container') return [];
+    return [...(before.title !== after.title ? ['title'] : []), ...((before.declaration ?? false) !== (after.declaration ?? false) ? ['declaration'] : [])];
   }
   const out: string[] = [];
   if (before.label !== after.label) out.push('label');
@@ -107,6 +114,8 @@ function settingsChanged(before: Form | undefined, after: Form): string[] {
   if (before.closesAt !== after.closesAt) out.push('closing date');
   if (before.maxAnswers !== after.maxAnswers) out.push('response limit');
   if ((before.layout ?? 'all') !== (after.layout ?? 'all')) out.push('layout');
+  if (before.closing !== after.closing) out.push('closing text');
+  if ((before.review ?? true) !== (after.review ?? true)) out.push('page to check answers');
   return out;
 }
 

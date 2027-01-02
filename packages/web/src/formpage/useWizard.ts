@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { pageAfter, pageBefore, stageCompletedBy, stepOf, stepText, wizardPages, wizardStages, type Form, type WizardPage, type WizardStage } from '@portable-forms/core';
+import { pageAfter, pageBefore, stageCompletedBy, stepOf, stepText, wizardSteps, wizardStages, type Form, type WizardPage, type WizardStage } from '@portable-forms/core';
 
 /** Where a person is in a Wizard: the open Page and the Stages that are completed. It holds no answers (D-85). */
 export interface Progress {
@@ -20,8 +20,15 @@ export interface WizardState {
   next: WizardPage | undefined;
   previous: WizardPage | undefined;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  /** Opens a Page. `completed` is the Stage that the move completes. The focus goes to the title of the Page unless `focus` is false. */
-  move: (id: string, options?: { completed?: string; focus?: boolean }) => void;
+  /** The Page to check answers, when the Wizard has one (D-86). */
+  review: WizardPage | undefined;
+  /** The person came from the Page to check answers to change something, so Next goes back there (D-76). */
+  returning: boolean;
+  /**
+   * Opens a Page. `completed` is the Stage that the move completes. The focus goes to the title of the Page unless `focus` is false.
+   * `returning` says that Next goes back to the Page to check answers. Any other move ends that.
+   */
+  move: (id: string, options?: { completed?: string; focus?: boolean; returning?: boolean }) => void;
   /** The Page of a Stage that is completed, opened again. */
   openStage: (stage: WizardStage) => void;
   completes: (to: WizardPage | undefined) => string | undefined;
@@ -33,7 +40,8 @@ export interface WizardState {
  * when a person moves, never when the page opens, and it holds no answers (D-85).
  */
 export function useWizard(form: Form, shown: readonly string[], options: { initial: Progress | undefined; onChange: ((progress: Progress) => void) | undefined; readOnly: boolean }): WizardState {
-  const pages = useMemo(() => wizardPages(form, shown), [form, shown]);
+  const pages = useMemo(() => wizardSteps(form, shown), [form, shown]);
+  const [returning, setReturning] = useState(false);
   const [open, setOpen] = useState(options.initial?.page);
   const [done, setDone] = useState<string[]>(options.initial?.stages ?? []);
   const { index, count } = stepOf(pages, open);
@@ -50,6 +58,7 @@ export function useWizard(form: Form, shown: readonly string[], options: { initi
     focusTitle.current = moveOptions.focus !== false && id !== current?.id;
     setOpen(id);
     setDone(stages);
+    setReturning(moveOptions.returning === true);
     report.current?.({ page: id, stages });
   };
 
@@ -83,6 +92,8 @@ export function useWizard(form: Form, shown: readonly string[], options: { initi
     step,
     stages: useMemo(() => wizardStages(pages), [pages]),
     done,
+    review: pages.find((p) => p.review === true),
+    returning,
     next,
     previous: current ? pageBefore(pages, current.id) : undefined,
     titleRef,
